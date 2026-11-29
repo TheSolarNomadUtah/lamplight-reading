@@ -1,21 +1,21 @@
 {
-  "version": 195,
+  "version": 196,
   "generated_from": [
-    "LICENSE",
-    "LICENSE-CONTENT",
+    "LICENSE.txt",
+    "LICENSE-CONTENT.txt",
     "_archive/v192/README-v191-changelog.md",
     "gallery/core/manifest.json",
     "gallery/app-pack/manifest.json",
     "soundcards-u13.js",
     "soundcards-u13.js"
   ],
-  "note": "Every asset path appears once and points at a credit template. Templates are taken only from existing Lamplight credit and license files (LICENSE, LICENSE-CONTENT including the former LICENSES.md map, gallery manifests, soundcards-u13.js CREDITS, and the Credits section of the previous README). If an asset is not named in those sources, source/author/license/url are \"unknown\". Nothing here was guessed. The app's visible credits were not changed. A rule with a prefix applies to every shipped file under that path. Assets listed under \"assets\" are the ones not covered by a prefix rule.",
+  "note": "Every asset path appears once and points at a credit template. Templates are taken only from existing Lamplight credit and license files (LICENSE, LICENSE-CONTENT.txt including the former LICENSES.md map, gallery manifests, soundcards-u13.js CREDITS, and the Credits section of the previous README). If an asset is not named in those sources, source/author/license/url are \"unknown\". Nothing here was guessed. The app's visible credits were not changed. A rule with a prefix applies to every shipped file under that path. Assets listed under \"assets\" are the ones not covered by a prefix rule.",
   "counts": {
-    "assets": 4764,
+    "assets": 4765,
     "templates": 53,
     "unknown_or_partial": 1,
     "rules": 12,
-    "listed_paths": 227
+    "listed_paths": 228
   },
   "templates": [
     {
@@ -32,7 +32,7 @@
       "author": "Creative Commons Corporation (legal code); Lamplight Learning (map text)",
       "license": "CC BY-SA 4.0 legal code plus third-party notices as listed in the map",
       "url": "unknown",
-      "notes": "v192 merged LICENSE-CONTENT and LICENSES.md into this one content file. Notices were not edited."
+      "notes": "v192 merged LICENSE-CONTENT.txt and LICENSES.md into this one content file. Notices were not edited."
     },
     {
       "id": "t003",
@@ -40,7 +40,7 @@
       "author": "Ignacio Valero / Lamplight Learning",
       "license": "GPL-3.0-or-later",
       "url": "https://lamplightlearn.org",
-      "notes": "LICENSE-CONTENT: All app code (JavaScript, HTML, CSS, the service worker, and tools) is licensed under the GNU General Public License, version 3 or later. Copyright (C) 2026 Ignacio Valero / Lamplight Learning."
+      "notes": "LICENSE-CONTENT.txt: All app code (JavaScript, HTML, CSS, the service worker, and tools) is licensed under the GNU General Public License, version 3 or later. Copyright (C) 2026 Ignacio Valero / Lamplight Learning."
     },
     {
       "id": "t004",
@@ -48,7 +48,7 @@
       "author": "unknown",
       "license": "AI-made clips stay under their own model terms and are not licensed as CC BY-SA 4.0, pending Ignacio's decision",
       "url": "unknown",
-      "notes": "LICENSE-CONTENT Audio voices and recordings; also the Credits section of the previous README. The owner has not decided on CC BY-SA (\"Im not sure,\" 13 Nov 2026)."
+      "notes": "LICENSE-CONTENT.txt Audio voices and recordings; also the Credits section of the previous README. The owner has not decided on CC BY-SA (\"Im not sure,\" 13 Nov 2026)."
     },
     {
       "id": "t005",
@@ -56,7 +56,7 @@
       "author": "unknown",
       "license": "AI-made clips stay under their own model terms and are not licensed as CC BY-SA 4.0, pending Ignacio's decision",
       "url": "unknown",
-      "notes": "LICENSE-CONTENT Audio voices and recordings; also the Credits section of the previous README. The owner has not decided on CC BY-SA (\"Im not sure,\" 13 Nov 2026)."
+      "notes": "LICENSE-CONTENT.txt Audio voices and recordings; also the Credits section of the previous README. The owner has not decided on CC BY-SA (\"Im not sure,\" 13 Nov 2026)."
     },
     {
       "id": "t006",
@@ -64,7 +64,7 @@
       "author": "unknown",
       "license": "AI-made clips stay under their own model terms and are not licensed as CC BY-SA 4.0, pending Ignacio's decision",
       "url": "unknown",
-      "notes": "LICENSE-CONTENT Audio voices and recordings; also the Credits section of the previous README. The owner has not decided on CC BY-SA (\"Im not sure,\" 13 Nov 2026)."
+      "notes": "LICENSE-CONTENT.txt Audio voices and recordings; also the Credits section of the previous README. The owner has not decided on CC BY-SA (\"Im not sure,\" 13 Nov 2026)."
     },
     {
       "id": "t007",
@@ -72,7 +72,7 @@
       "author": "unknown",
       "license": "AI-made clips stay under their own model terms and are not licensed as CC BY-SA 4.0, pending Ignacio's decision",
       "url": "unknown",
-      "notes": "LICENSE-CONTENT Audio voices and recordings; also the Credits section of the previous README. The owner has not decided on CC BY-SA (\"Im not sure,\" 13 Nov 2026)."
+      "notes": "LICENSE-CONTENT.txt Audio voices and recordings; also the Credits section of the previous README. The owner has not decided on CC BY-SA (\"Im not sure,\" 13 Nov 2026)."
     },
     {
       "id": "t008",
@@ -80,7 +80,7 @@
       "author": "unknown",
       "license": "AI-made clips stay under their own model terms and are not licensed as CC BY-SA 4.0, pending Ignacio's decision",
       "url": "unknown",
-      "notes": "LICENSE-CONTENT Audio voices and recordings; also the Credits section of the previous README. The owner has not decided on CC BY-SA (\"Im not sure,\" 13 Nov 2026)."
+      "notes": "LICENSE-CONTENT.txt Audio voices and recordings; also the Credits section of the previous README. The owner has not decided on CC BY-SA (\"Im not sure,\" 13 Nov 2026)."
     },
     {
       "id": "t009",
@@ -88,7 +88,7 @@
       "author": "Versilian Community Sample Library",
       "license": "CC0",
       "url": "unknown",
-      "notes": "LICENSE-CONTENT Audio samples. No VCSL URL is written there."
+      "notes": "LICENSE-CONTENT.txt Audio samples. No VCSL URL is written there."
     },
     {
       "id": "t010",
@@ -96,7 +96,7 @@
       "author": "Xavimart, Gonzalo, Roberto / FreePats; congas from VCSL",
       "license": "CC0",
       "url": "unknown",
-      "notes": "LICENSE-CONTENT Audio samples. No pack URL is written there."
+      "notes": "LICENSE-CONTENT.txt Audio samples. No pack URL is written there."
     },
     {
       "id": "t011",
@@ -104,7 +104,7 @@
       "author": "Gonzalo & Roberto / FreePats",
       "license": "CC0",
       "url": "unknown",
-      "notes": "LICENSE-CONTENT Audio samples. No FreePats URL is written there."
+      "notes": "LICENSE-CONTENT.txt Audio samples. No FreePats URL is written there."
     },
     {
       "id": "t012",
@@ -112,7 +112,7 @@
       "author": "unknown",
       "license": "AI-made clips stay under their own model terms and are not licensed as CC BY-SA 4.0, pending Ignacio's decision",
       "url": "unknown",
-      "notes": "LICENSE-CONTENT Audio voices and recordings; also the Credits section of the previous README. The owner has not decided on CC BY-SA (\"Im not sure,\" 13 Nov 2026)."
+      "notes": "LICENSE-CONTENT.txt Audio voices and recordings; also the Credits section of the previous README. The owner has not decided on CC BY-SA (\"Im not sure,\" 13 Nov 2026)."
     },
     {
       "id": "t013",
@@ -120,7 +120,7 @@
       "author": "unknown",
       "license": "AI-made clips stay under their own model terms and are not licensed as CC BY-SA 4.0, pending Ignacio's decision",
       "url": "unknown",
-      "notes": "LICENSE-CONTENT Audio voices and recordings; also the Credits section of the previous README. The owner has not decided on CC BY-SA (\"Im not sure,\" 13 Nov 2026)."
+      "notes": "LICENSE-CONTENT.txt Audio voices and recordings; also the Credits section of the previous README. The owner has not decided on CC BY-SA (\"Im not sure,\" 13 Nov 2026)."
     },
     {
       "id": "t014",
@@ -128,7 +128,7 @@
       "author": "unknown",
       "license": "AI-made clips stay under their own model terms and are not licensed as CC BY-SA 4.0, pending Ignacio's decision",
       "url": "unknown",
-      "notes": "LICENSE-CONTENT Audio voices and recordings; also the Credits section of the previous README. The owner has not decided on CC BY-SA (\"Im not sure,\" 13 Nov 2026)."
+      "notes": "LICENSE-CONTENT.txt Audio voices and recordings; also the Credits section of the previous README. The owner has not decided on CC BY-SA (\"Im not sure,\" 13 Nov 2026)."
     },
     {
       "id": "t015",
@@ -232,7 +232,7 @@
       "author": "Kenney",
       "license": "CC0",
       "url": "https://kenney.nl",
-      "notes": "LICENSE-CONTENT and the README Credits section: Interface and page sounds: Kenney (kenney.nl), CC0. This filename names Kenney."
+      "notes": "LICENSE-CONTENT.txt and the README Credits section: Interface and page sounds: Kenney (kenney.nl), CC0. This filename names Kenney."
     },
     {
       "id": "t028",
@@ -252,11 +252,11 @@
     },
     {
       "id": "t030",
-      "source": "AI-made Luna mix / singing (SoulX-Singer with Kokoro-82M timbres), as documented in LICENSE-CONTENT and the previous README Credits section",
+      "source": "AI-made Luna mix / singing (SoulX-Singer with Kokoro-82M timbres), as documented in LICENSE-CONTENT.txt and the previous README Credits section",
       "author": "shown in the app as Luna",
       "license": "AI-made audio stays under its own model terms and is not licensed as CC BY-SA 4.0, pending Ignacio's decision",
       "url": "unknown",
-      "notes": "Tune origins (traditional vs original Lamplight words) are listed per title in the LICENSE-CONTENT song table. This row is for the recording file only."
+      "notes": "Tune origins (traditional vs original Lamplight words) are listed per title in the LICENSE-CONTENT.txt song table. This row is for the recording file only."
     },
     {
       "id": "t031",
@@ -271,7 +271,7 @@
       "author": "Lamplight Learning (lamplightlearn.org)",
       "license": "CC BY-SA 4.0",
       "url": "https://lamplightlearn.org",
-      "notes": "LICENSE-CONTENT class for original art, including code-drawn companions and patterns. Individual filenames are not listed there."
+      "notes": "LICENSE-CONTENT.txt class for original art, including code-drawn companions and patterns. Individual filenames are not listed there."
     },
     {
       "id": "t033",
@@ -279,15 +279,15 @@
       "author": "The Playwrite Project Authors",
       "license": "SIL Open Font License, Version 1.1",
       "url": "unknown",
-      "notes": "From LICENSE-CONTENT Fonts section. The license text is in fonts/PlaywriteUSTrad-OFL.txt. No project URL is given there."
+      "notes": "From LICENSE-CONTENT.txt Fonts section. The license text is in fonts/PlaywriteUSTrad-OFL.txt. No project URL is given there."
     },
     {
       "id": "t034",
       "source": "Ernst Haeckel; lithograph by Adolf Giltsch. Kunstformen der Natur, 1904. Scan: Wikimedia Commons.",
       "author": "Ernst Haeckel (lithograph by Adolf Giltsch)",
-      "license": "Public domain (as stated in the gallery manifest and LICENSE-CONTENT)",
+      "license": "Public domain (as stated in the gallery manifest and LICENSE-CONTENT.txt)",
       "url": "https://commons.wikimedia.org/wiki/File:Haeckel_Spumellaria.jpg",
-      "notes": "From gallery/app-pack/manifest.json (title: Kunstformen der Natur, Plate 91 (Spumellaria)). Also described in the LICENSE-CONTENT Quiet Gallery section."
+      "notes": "From gallery/app-pack/manifest.json (title: Kunstformen der Natur, Plate 91 (Spumellaria)). Also described in the LICENSE-CONTENT.txt Quiet Gallery section."
     },
     {
       "id": "t035",
@@ -295,7 +295,7 @@
       "author": "ESA/Webb, NASA and CSA, J. Lee and the PHANGS-JWST Team; ESA/Hubble and NASA, R. Chandar",
       "license": "CC BY 4.0",
       "url": "https://esawebb.org/images/potm2208b/",
-      "notes": "From gallery/app-pack/manifest.json (title: The Phantom Galaxy Across the Spectrum (M74)). Also described in the LICENSE-CONTENT Quiet Gallery section."
+      "notes": "From gallery/app-pack/manifest.json (title: The Phantom Galaxy Across the Spectrum (M74)). Also described in the LICENSE-CONTENT.txt Quiet Gallery section."
     },
     {
       "id": "t036",
@@ -311,63 +311,63 @@
       "author": "ambientCG (Lennart Demes)",
       "license": "CC0",
       "url": "https://ambientcg.com/a/Bark014",
-      "notes": "From gallery/core/manifest.json (title: Bark 014). Also described in the LICENSE-CONTENT Quiet Gallery section."
+      "notes": "From gallery/core/manifest.json (title: Bark 014). Also described in the LICENSE-CONTENT.txt Quiet Gallery section."
     },
     {
       "id": "t038",
       "source": "Ernst Florens Friedrich Chladni, Entdeckungen über die Theorie des Klanges, 1787. Scan: e-rara / Wikimedia Commons.",
       "author": "Ernst Florens Friedrich Chladni",
-      "license": "Public domain (as stated in the gallery manifest and LICENSE-CONTENT)",
+      "license": "Public domain (as stated in the gallery manifest and LICENSE-CONTENT.txt)",
       "url": "https://commons.wikimedia.org/wiki/File:Ernst_Florens_Friedrich_Chladni_-_Entdeckungen_über_die_Theorie_des_Klanges_-_1787.pdf",
-      "notes": "From gallery/core/manifest.json (title: Entdeckungen über die Theorie des Klanges, Tab. IX). Also described in the LICENSE-CONTENT Quiet Gallery section."
+      "notes": "From gallery/core/manifest.json (title: Entdeckungen über die Theorie des Klanges, Tab. IX). Also described in the LICENSE-CONTENT.txt Quiet Gallery section."
     },
     {
       "id": "t039",
       "source": "Ernst Florens Friedrich Chladni, Entdeckungen über die Theorie des Klanges, 1787. Scan: e-rara / Wikimedia Commons.",
       "author": "Ernst Florens Friedrich Chladni",
-      "license": "Public domain (as stated in the gallery manifest and LICENSE-CONTENT)",
+      "license": "Public domain (as stated in the gallery manifest and LICENSE-CONTENT.txt)",
       "url": "https://commons.wikimedia.org/wiki/File:Ernst_Florens_Friedrich_Chladni_-_Entdeckungen_über_die_Theorie_des_Klanges_-_1787.pdf",
-      "notes": "From gallery/core/manifest.json (title: Entdeckungen über die Theorie des Klanges, Tab. VIII). Also described in the LICENSE-CONTENT Quiet Gallery section."
+      "notes": "From gallery/core/manifest.json (title: Entdeckungen über die Theorie des Klanges, Tab. VIII). Also described in the LICENSE-CONTENT.txt Quiet Gallery section."
     },
     {
       "id": "t040",
       "source": "Ernst Florens Friedrich Chladni, Entdeckungen über die Theorie des Klanges, 1787. Scan: e-rara / Wikimedia Commons.",
       "author": "Ernst Florens Friedrich Chladni",
-      "license": "Public domain (as stated in the gallery manifest and LICENSE-CONTENT)",
+      "license": "Public domain (as stated in the gallery manifest and LICENSE-CONTENT.txt)",
       "url": "https://commons.wikimedia.org/wiki/File:Ernst_Florens_Friedrich_Chladni_-_Entdeckungen_über_die_Theorie_des_Klanges_-_1787.pdf",
-      "notes": "From gallery/core/manifest.json (title: Entdeckungen über die Theorie des Klanges, Tab. X). Also described in the LICENSE-CONTENT Quiet Gallery section."
+      "notes": "From gallery/core/manifest.json (title: Entdeckungen über die Theorie des Klanges, Tab. X). Also described in the LICENSE-CONTENT.txt Quiet Gallery section."
     },
     {
       "id": "t041",
       "source": "Wenzel Jamnitzer (design) and Jost Amman (etchings), 1568. Scan: The Metropolitan Museum of Art, Open Access (CC0).",
       "author": "Wenzel Jamnitzer (design) and Jost Amman (etchings)",
-      "license": "Public domain (as stated in the gallery manifest and LICENSE-CONTENT)",
+      "license": "Public domain (as stated in the gallery manifest and LICENSE-CONTENT.txt)",
       "url": "https://www.metmuseum.org/art/collection/search/339008",
-      "notes": "From gallery/core/manifest.json (title: Perspectiva Corporum Regularium, plate F.III). Also described in the LICENSE-CONTENT Quiet Gallery section."
+      "notes": "From gallery/core/manifest.json (title: Perspectiva Corporum Regularium, plate F.III). Also described in the LICENSE-CONTENT.txt Quiet Gallery section."
     },
     {
       "id": "t042",
       "source": "Wenzel Jamnitzer (design) and Jost Amman (etchings), 1568. Scan: The Metropolitan Museum of Art, Open Access (CC0).",
       "author": "Wenzel Jamnitzer (design) and Jost Amman (etchings)",
-      "license": "Public domain (as stated in the gallery manifest and LICENSE-CONTENT)",
+      "license": "Public domain (as stated in the gallery manifest and LICENSE-CONTENT.txt)",
       "url": "https://www.metmuseum.org/art/collection/search/339008",
-      "notes": "From gallery/core/manifest.json (title: Perspectiva Corporum Regularium, plate F.VI). Also described in the LICENSE-CONTENT Quiet Gallery section."
+      "notes": "From gallery/core/manifest.json (title: Perspectiva Corporum Regularium, plate F.VI). Also described in the LICENSE-CONTENT.txt Quiet Gallery section."
     },
     {
       "id": "t043",
       "source": "Johannes Kepler, Harmonices Mundi, 1619. Scan: Internet Archive / Wikimedia Commons.",
       "author": "Johannes Kepler",
-      "license": "Public domain (as stated in the gallery manifest and LICENSE-CONTENT)",
+      "license": "Public domain (as stated in the gallery manifest and LICENSE-CONTENT.txt)",
       "url": "https://commons.wikimedia.org/wiki/File:Ioanniskepplerih00kepl_0081.jpg",
-      "notes": "From gallery/core/manifest.json (title: Harmonices Mundi, platonic solids plate). Also described in the LICENSE-CONTENT Quiet Gallery section."
+      "notes": "From gallery/core/manifest.json (title: Harmonices Mundi, platonic solids plate). Also described in the LICENSE-CONTENT.txt Quiet Gallery section."
     },
     {
       "id": "t044",
       "source": "Maria Sibylla Merian, Metamorphosis insectorum Surinamensium, 1705. Scan: Minneapolis Institute of Art / Wikimedia Commons.",
       "author": "Maria Sibylla Merian",
-      "license": "Public domain (as stated in the gallery manifest and LICENSE-CONTENT)",
+      "license": "Public domain (as stated in the gallery manifest and LICENSE-CONTENT.txt)",
       "url": "https://commons.wikimedia.org/wiki/File:Maria_Merian_Metamorphosis_Insectorum_Surinamensium_MIA_P18717.jpg",
-      "notes": "From gallery/core/manifest.json (title: Metamorphosis insectorum Surinamensium, Plate 11). Also described in the LICENSE-CONTENT Quiet Gallery section."
+      "notes": "From gallery/core/manifest.json (title: Metamorphosis insectorum Surinamensium, Plate 11). Also described in the LICENSE-CONTENT.txt Quiet Gallery section."
     },
     {
       "id": "t045",
@@ -375,7 +375,7 @@
       "author": "Greg Zaal (Poly Haven)",
       "license": "CC0",
       "url": "https://polyhaven.com/a/rogland_clear_night",
-      "notes": "From gallery/core/manifest.json (title: Rogland Clear Night). Also described in the LICENSE-CONTENT Quiet Gallery section."
+      "notes": "From gallery/core/manifest.json (title: Rogland Clear Night). Also described in the LICENSE-CONTENT.txt Quiet Gallery section."
     },
     {
       "id": "t046",
@@ -383,7 +383,7 @@
       "author": "unknown",
       "license": "ENABLE stays public domain",
       "url": "unknown",
-      "notes": "LICENSE-CONTENT Word lists section. No ENABLE URL is written there."
+      "notes": "LICENSE-CONTENT.txt Word lists section. No ENABLE URL is written there."
     },
     {
       "id": "t047",
@@ -391,7 +391,7 @@
       "author": "Lamplight Learning (lamplightlearn.org)",
       "license": "CC BY-SA 4.0 (stories and lessons); the file is also app code under GPL-3.0-or-later",
       "url": "https://lamplightlearn.org",
-      "notes": "LICENSE-CONTENT: Original stories, art, lessons, and lyrics written for Lamplight are licensed under Creative Commons Attribution-ShareAlike 4.0 International."
+      "notes": "LICENSE-CONTENT.txt: Original stories, art, lessons, and lyrics written for Lamplight are licensed under Creative Commons Attribution-ShareAlike 4.0 International."
     },
     {
       "id": "t048",
@@ -399,7 +399,7 @@
       "author": "Stellarium",
       "license": "Text and data CC BY-SA 4.0",
       "url": "unknown",
-      "notes": "LICENSE-CONTENT: Stick-figure constellation lines. Stellarium's illustrations (Free Art License) are not used. No project URL is written in that file."
+      "notes": "LICENSE-CONTENT.txt: Stick-figure constellation lines. Stellarium's illustrations (Free Art License) are not used. No project URL is written in that file."
     },
     {
       "id": "t049",
@@ -407,7 +407,7 @@
       "author": "Lamplight Learning (lamplightlearn.org)",
       "license": "CC BY-SA 4.0 (original lyrics); recordings are listed separately",
       "url": "https://lamplightlearn.org",
-      "notes": "LICENSE-CONTENT: original lyrics are CC BY-SA 4.0. This does not change the license of any AI-made recording."
+      "notes": "LICENSE-CONTENT.txt: original lyrics are CC BY-SA 4.0. This does not change the license of any AI-made recording."
     },
     {
       "id": "t050",
@@ -422,7 +422,7 @@
       "author": "unknown",
       "license": "unknown",
       "url": "unknown",
-      "notes": "LICENSE-CONTENT describes star, constellation, and sky-math files by name, but does not name sky/cities.min.json."
+      "notes": "LICENSE-CONTENT.txt describes star, constellation, and sky-math files by name, but does not name sky/cities.min.json."
     },
     {
       "id": "t052",
@@ -430,7 +430,7 @@
       "author": "Professor Pi / Lamplight Learning",
       "license": "GPL-3.0-or-later",
       "url": "https://lamplightlearn.org",
-      "notes": "LICENSE-CONTENT: Sun, Moon and planet positions follow Paul Schlyter's published method, \"How to compute planetary positions\" (stjarnhimlen.se); no code was copied."
+      "notes": "LICENSE-CONTENT.txt: Sun, Moon and planet positions follow Paul Schlyter's published method, \"How to compute planetary positions\" (stjarnhimlen.se); no code was copied."
     },
     {
       "id": "t053",
@@ -438,7 +438,7 @@
       "author": "Astronomy Nexus",
       "license": "CC BY-SA 4.0",
       "url": "https://codeberg.org/astronexus/hyg",
-      "notes": "LICENSE-CONTENT: Look Up star places and brightness. Positions are for the year 2000. Already credited in the app."
+      "notes": "LICENSE-CONTENT.txt: Look Up star places and brightness. Positions are for the year 2000. Already credited in the app."
     }
   ],
   "assets": [
@@ -447,7 +447,11 @@
       "use": "t001"
     },
     {
-      "path": "LICENSE-CONTENT",
+      "path": "LICENSE.txt",
+      "use": "t001"
+    },
+    {
+      "path": "LICENSE-CONTENT.txt",
       "use": "t002"
     },
     {

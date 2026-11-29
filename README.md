@@ -38,8 +38,8 @@ The app also calls `navigator.storage.persist()` quietly (feature-detected, neve
 
 ## License and credits
 
-- **Code** is GNU GPL 3.0 or later. The legal text is in `LICENSE`. Copyright (C) 2026 Ignacio Valero / Lamplight Learning.
-- **Original stories, art, lessons, and lyrics** are CC BY-SA 4.0. The legal text, then the plain-language third-party map (formerly `LICENSES.md`, copied word for word), is in `LICENSE-CONTENT`.
+- **Code** is GNU GPL 3.0 or later. The legal text is in `LICENSE` (GitHub's copy) and `LICENSE.txt` (the same text, which the app opens as readable text). Copyright (C) 2026 Ignacio Valero / Lamplight Learning.
+- **Original stories, art, lessons, and lyrics** are CC BY-SA 4.0. The legal text, then the plain-language third-party map (formerly `LICENSES.md`, copied word for word), is in `LICENSE-CONTENT.txt`.
 - **Machine-readable provenance** for shipped files is in `credits.json`. If a source is not already documented, that row says `unknown`. Do not guess. The credits people already see in the app must stay as they are.
 
 ## Release process
