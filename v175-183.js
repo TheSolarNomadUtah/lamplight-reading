@@ -2228,6 +2228,7 @@ else install();
 
 root.IL181={
   version:181,
+  paintHideUI:paintHideUI181,
   flags:{removeHoneycomb:!!root.V181_REMOVE_HONEYCOMB,soundDrawsUpgrade:!!root.V181_SOUND_DRAWS_UPGRADE},
   palettes:PAL,
   t:t181,

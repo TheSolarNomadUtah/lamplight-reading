@@ -169,7 +169,7 @@ function paintSeg(a,b){const x=$('pcv').getContext('2d');brushStyle(x);x.lineWid
 function paintStamp(p){const x=$('pcv').getContext('2d');x.font=`bold ${PT.size*3*PT.dpr}px Verdana, sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillStyle=PT.col;symPts(p).forEach(q=>x.fillText(PT.stamp,q[0],q[1]))}
 function pushUndo(){const c=$('pcv');try{PT.undo.push(c.getContext('2d').getImageData(0,0,c.width,c.height));if(PT.undo.length>12)PT.undo.shift()}catch(e){}}
 function paintUndo(){const u=PT.undo.pop();if(u)$('pcv').getContext('2d').putImageData(u,0,0)}
-function paintClear(noAsk){if(!noAsk&&!confirm('Clear the whole picture?'))return;pushUndo();if(noAsk){renderPaint();return}paintBg($('pcv').getContext('2d'))}
+function paintClear(noAsk){if(!noAsk&&!confirm(typeof gT==='function'?gT('Clear the whole picture?'):'Clear the whole picture?'))return;pushUndo();if(noAsk){renderPaint();return}paintBg($('pcv').getContext('2d'))}
 function paintSave(){const a=document.createElement('a');a.href=$('pcv').toDataURL('image/png');a.download='lamplight-painting-'+dkey()+'.png';document.body.appendChild(a);a.click();a.remove();markDay('paint')}
 function toggleLab(){const l=$('plab');l.classList.toggle('hidden');if(!l.classList.contains('hidden'))renderLab()}
 function renderLab(){const names=PCOL.map(c=>c[1]),k=[PT.mixA,PT.mixB].sort().join('+'),hx=n=>(PCOL.find(c=>c[1]===n)||[])[0];

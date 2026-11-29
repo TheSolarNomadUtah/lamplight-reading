@@ -312,5 +312,164 @@ growChrome193();
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',growChrome193);
 window.addEventListener('load',function(){ growChrome193(); setTimeout(growChrome193,0); setTimeout(growChrome193,400); });
 
-try{ window.IL193={version:193, fixLinks:fixLinks193, patchJar:patchJar193, copies:copies193, inGrow:inGrow193, stripGrow:stripGrow193}; }catch(e){}
+
+/* ---- Paint toolbar: .on, Singing On/Off, Hide and the bar gap must follow every tap (LESSON 31) ----
+   v191/v192 turned renderPaintBar into "refit and return" while Paint is open. That stopped the old
+   canvas thinning, but it also stopped the toolbar being rebuilt, so the lit tool, colour, Singing, chalk
+   row and Hide never updated. The bars are now rebuilt through renderPaint (no toDataURL round trip);
+   v192's in-memory master puts the picture back 1:1. Then --pbar0h is set, Hide is made sure of,
+   and Hide is kept in view. */
+function $p193(id){try{return document.getElementById(id)}catch(e){return null}}
+function pOpen193(){var a=$p193('paint');return !!(a&&!a.classList.contains('hidden')&&$p193('pstudio'))}
+function ensureHide193(){
+  try{
+    var s=$p193('pstudio'); if(!s) return;
+    /* Rarely (about 1 cold boot in 25 on a busy page, also on v192) the render finishes without the second
+       bar (Chalk, Sparkle, Palette) and v181 parks Hide on the first bar, off-screen at 1280. Build it. */
+    if(!s.querySelector('.pbar101')&&typeof window.paintBar101==='function'){ try{window.paintBar101()}catch(e){} }
+    if(!(s.querySelector('.paint-hidebtn181')&&s.querySelector('.paint-tab181')&&s.querySelector('.paint-leave181'))){
+      if(window.IL181&&typeof IL181.paintHideUI==='function') IL181.paintHideUI();
+    }
+    /* v181 puts Hide on the first bar when the second one does not exist yet; that bar scrolls sideways and
+       Hide ends up off-screen. Keep it on the second bar. */
+    var hb=s.querySelector('.paint-hidebtn181'), b2=s.querySelector('.pbar101');
+    if(hb&&b2&&hb.parentNode!==b2) b2.appendChild(hb);
+  }catch(e){}
+}
+function fitHide193(){
+  try{
+    var s=$p193('pstudio'); if(!s) return;
+    var b=s.querySelector('.paint-hidebtn181'), b1=s.querySelector('.pbar'), b2=s.querySelector('.pbar101');
+    s.classList.remove('v193-compact');
+    if(!b||s.classList.contains('paint-hide181')) return;
+    /* Natural stack (wrapped bars, Hide in flow). If it leaves less than ~320 px of paper (a 320x568 iPod,
+       a phone turned sideways) the bars become two one-line strips that scroll sideways (~125 px total)
+       and Hide is pinned bottom-right, so the kid can always draw and always reach Hide. The canvas is
+       not resized: the bars still overlay it, so nothing is erased. */
+    var ih=window.innerHeight||document.documentElement.clientHeight;
+    var stack=(b1?b1.offsetHeight:0)+(b2?b2.scrollHeight:0);
+    if(stack>ih-320) s.classList.add('v193-compact');
+  }catch(e){}
+}
+function syncBar0h193(){
+  try{
+    var s=$p193('pstudio'), b=s&&s.querySelector('.pbar'); if(!b||s.classList.contains('paint-hide181')) return;
+    var h=Math.ceil(b.offsetHeight||b.getBoundingClientRect().height||58)+'px';
+    if(s.style.getPropertyValue('--pbar0h')!==h) s.style.setProperty('--pbar0h',h);
+    /* --pbh (v185) is forced to 0 by the v191 overlay CSS; keep the inline value honest anyway */
+    var top=s.getBoundingClientRect().top, mb=0;
+    ['.pbar','.pbar101'].forEach(function(q){var e=s.querySelector(q); if(e&&getComputedStyle(e).display!=='none') mb=Math.max(mb,e.getBoundingClientRect().bottom-top);});
+    var ph=Math.ceil(mb)+'px'; if(mb>0&&s.style.getPropertyValue('--pbh')!==ph) s.style.setProperty('--pbh',ph);
+    fitHide193();
+  }catch(e){}
+}
+var _ro193=null,_roB1=null,_roB2=null;
+function watchBarSize193(){
+  try{
+    if(typeof ResizeObserver!=='function') return;
+    var s=$p193('pstudio'); if(!s) return;
+    var b1=s.querySelector('.pbar'), b2=s.querySelector('.pbar101');
+    if(!_ro193) _ro193=new ResizeObserver(function(){ syncBar0h193(); });
+    if(b1&&b1!==_roB1){ _ro193.observe(b1); _roB1=b1; }
+    if(b2&&b2!==_roB2){ _ro193.observe(b2); _roB2=b2; }
+  }catch(e){}
+}
+/* A phone turned sideways drops the paint backing to 1x and v192 keeps that 1x when it turns back.
+   Put the normal ratio back before refitting so the picture returns sharp (master is never shrunk). */
+function dpr193(){
+  try{
+    if(!pOpen193()||typeof PT!=='object') return;
+    var want=Math.min(window.devicePixelRatio||1,1.5);
+    if(PT.dpr!==want){ PT.dpr=want; if(window.IL192&&IL192.paintRefit) IL192.paintRefit(); }
+  }catch(e){}
+}
+function css193(){
+  try{
+    if(document.getElementById('v193css')) return;
+    var st=document.createElement('style'); st.id='v193css';
+    st.textContent='#pstudio.v193-compact>.pbar,#pstudio.v193-compact>.pbar101{flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;-webkit-overflow-scrolling:touch;height:auto!important;min-height:0!important;padding:3px 6px!important;row-gap:0!important;gap:4px!important}'+
+      '#pstudio.v193-compact>.pbar>*,#pstudio.v193-compact>.pbar101>*{flex:0 0 auto}'+
+      '#pstudio.v193-compact>.pbar101>.p101-lab,#pstudio.v193-compact>.pbar101 span{white-space:nowrap}'+
+      
+      '#pstudio.v193-compact .paint-hidebtn181{position:fixed;right:8px;bottom:8px;z-index:9;margin:0}';
+    (document.head||document.documentElement).appendChild(st);
+  }catch(e){}
+}
+function finishPaint193(){
+  if(!pOpen193()) return;
+  dpr193();
+  try{ if(window.IL192&&IL192.paintRefit) IL192.paintRefit(); }catch(e){}
+  ensureHide193();
+  watchBarSize193();
+  syncBar0h193();
+  fitHide193();
+}
+function rebuildBar193(){
+  var u; try{u=PT.undo}catch(e){}
+  renderPaint();
+  try{PT.undo=u}catch(e){}
+  finishPaint193();
+}
+function guardBar193(){
+  try{
+    var cur=window.renderPaintBar;
+    if(typeof cur==='function'&&!cur._v193){
+      var fn=function(){
+        if(pOpen193()){ rebuildBar193(); return; }
+        return cur.apply(this,arguments);
+      };
+      fn._v193=1; fn._v192p=1; window.renderPaintBar=fn;
+    }
+  }catch(e){}
+  try{
+    var pb=window.paintBar101;
+    if(typeof pb==='function'&&!pb._v193){
+      var pw=function(){
+        var s=$p193('pstudio'), h=s&&s.querySelector('.paint-hidebtn181');
+        if(h&&h.parentNode) h.parentNode.removeChild(h);
+        var r=pb.apply(this,arguments);
+        try{ if(h){ var bar=s.querySelector('.pbar101')||s.querySelector('.pbar'); if(bar) bar.appendChild(h); } }catch(e){}
+        return r;
+      };
+      pw._v193=1; window.paintBar101=pw;
+    }
+  }catch(e){}
+  try{
+    var as=window.afterShow95;
+    if(typeof as==='function'&&!as._v193){
+      var aw=function(id){
+        var r=as.apply(this,arguments);
+        if(id==='paint'){ finishPaint193(); setTimeout(finishPaint193,60); setTimeout(finishPaint193,400); }
+        return r;
+      };
+      aw._v193=1; window.afterShow95=aw;
+    }
+  }catch(e){}
+}
+var _pobs193=null,_ptim193=0;
+function checkPaint193(){
+  _ptim193=0;
+  if(!pOpen193()) return;
+  var s=$p193('pstudio');
+  var hb0=s.querySelector('.paint-hidebtn181'), b20=s.querySelector('.pbar101');
+  var miss=!b20||!hb0||!s.querySelector('.paint-tab181')||!s.style.getPropertyValue('--pbar0h')||(b20&&hb0.parentNode!==b20);
+  if(miss) finishPaint193(); else { watchBarSize193(); fitHide193(); }
+}
+function watchPaint193(){
+  try{
+    var a=$p193('paint');
+    if(!a||_pobs193||typeof MutationObserver!=='function') return;
+    _pobs193=new MutationObserver(function(){ if(!_ptim193) _ptim193=setTimeout(checkPaint193,30); });
+    _pobs193.observe(a,{childList:true,subtree:true});
+  }catch(e){}
+}
+function paintInit193(){ css193(); guardBar193(); watchPaint193(); if(pOpen193()) finishPaint193(); }
+paintInit193();
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',paintInit193);
+window.addEventListener('load',function(){ paintInit193(); setTimeout(paintInit193,0); setTimeout(paintInit193,400); });
+function onResize193(){ if(pOpen193()) setTimeout(function(){ dpr193(); ensureHide193(); syncBar0h193(); fitHide193(); },0); }
+window.addEventListener('resize',onResize193);
+try{ var vv=window.visualViewport; if(vv) vv.addEventListener('resize',onResize193); }catch(e){}
+
+try{ window.IL193={version:193, fixLinks:fixLinks193, patchJar:patchJar193, copies:copies193, inGrow:inGrow193, stripGrow:stripGrow193, paintRebuild:rebuildBar193, paintFinish:finishPaint193}; }catch(e){}
 })();
