@@ -1,5 +1,5 @@
 {
-  "version": 194,
+  "version": 195,
   "generated_from": [
     "LICENSE",
     "LICENSE-CONTENT",
@@ -11,11 +11,11 @@
   ],
   "note": "Every asset path appears once and points at a credit template. Templates are taken only from existing Lamplight credit and license files (LICENSE, LICENSE-CONTENT including the former LICENSES.md map, gallery manifests, soundcards-u13.js CREDITS, and the Credits section of the previous README). If an asset is not named in those sources, source/author/license/url are \"unknown\". Nothing here was guessed. The app's visible credits were not changed. A rule with a prefix applies to every shipped file under that path. Assets listed under \"assets\" are the ones not covered by a prefix rule.",
   "counts": {
-    "assets": 4763,
+    "assets": 4764,
     "templates": 53,
     "unknown_or_partial": 1,
     "rules": 12,
-    "listed_paths": 226
+    "listed_paths": 227
   },
   "templates": [
     {
@@ -772,6 +772,10 @@
     },
     {
       "path": "music-box-data-v5.js",
+      "use": "t003"
+    },
+    {
+      "path": "music-box-data-v6.js",
       "use": "t003"
     },
     {
