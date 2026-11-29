@@ -1846,7 +1846,7 @@ function seedCardHTML145(){
     '<p>'+e145(t145('The constellation look follows Sidney Hall’s Urania’s Mirror star cards (1824, public domain).'))+'</p>'+
     '<p>'+e145(t145('The sky chart follows Andreas Cellarius’s 1660 planisphere (public domain).'))+'</p>'+
     '<p class="soft">'+e145(t145('We draw our own lines. The old plates are the models, not copies pasted in.'))+'</p>'+
-    '<p class="soft"><a href="LICENSES.md">'+e145(t145('Read the licenses'))+'</a></p>'+
+    '<p class="soft"><a href="LICENSE-CONTENT">'+e145(t145('Read the licenses'))+'</a></p>'+
   '</div>';
 }
 

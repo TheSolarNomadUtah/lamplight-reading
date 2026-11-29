@@ -731,7 +731,7 @@ if(typeof document!=='undefined'&&!document.getElementById('il122css')){
 
 function licensesHTML122(){
  const t=typeof gT==='function'?gT:s=>s,e=typeof esc==='function'?esc:s=>String(s);
- return `<div class="card" data-licenses122="1"><h3 class="kline">${e(t('Licenses'))}</h3><p class="soft">${e(t('The app\'s code is licensed under GPL-3.0. The original stories, art, and lessons are licensed under CC BY-SA 4.0. Some pictures and data keep their own licenses, shown with the credits already in the app.'))}</p><p class="soft"><a href="LICENSES.md">${e(t('License map'))}</a> · <a href="LICENSE">${e(t('GPL-3.0'))}</a> · <a href="LICENSE-CONTENT">${e(t('CC BY-SA 4.0'))}</a></p></div>`;
+ return `<div class="card" data-licenses122="1"><h3 class="kline">${e(t('Licenses'))}</h3><p class="soft">${e(t('The app\'s code is licensed under GPL-3.0. The original stories, art, and lessons are licensed under CC BY-SA 4.0. Some pictures and data keep their own licenses, shown with the credits already in the app.'))}</p><p class="soft"><a href="LICENSE-CONTENT">${e(t('License map'))}</a> · <a href="LICENSE">${e(t('GPL-3.0'))}</a> · <a href="LICENSE-CONTENT">${e(t('CC BY-SA 4.0'))}</a></p></div>`;
 }
 
 function licensesAttach122(){
@@ -1050,16 +1050,10 @@ function normaAttach123(){
 
 function licensesTxtHref123(html){
  if(!html||typeof html!=='string')return html;
- return html.replace(/href="LICENSE-CONTENT"/g,'href="LICENSE-CONTENT.txt"')
-            .replace(/href="LICENSE"/g,'href="LICENSE.txt"');
+ return html;
 }
 function licensesTxtLinks123(root){
- const host=root&&root.querySelectorAll?root:document;
- host.querySelectorAll('[data-licenses122] a').forEach(a=>{
-  const h=(a.getAttribute('href')||'').split('?')[0];
-  if(h==='LICENSE-CONTENT')a.setAttribute('href','LICENSE-CONTENT.txt');
-  else if(h==='LICENSE')a.setAttribute('href','LICENSE.txt');
- });
+ /* v193: license files are LICENSE and LICENSE-CONTENT (no .txt / .md). Do not rewrite hrefs. */
 }
 {const prevLic=typeof window.licensesHTML122==='function'?licensesHTML122:(typeof IL122==='object'&&IL122.html);
  if(typeof prevLic==='function'){
@@ -1088,7 +1082,7 @@ window.IL123={
 })();
 // SPDX-License-Identifier: GPL-3.0-or-later
 /* v124: Sunflower Garden and Honeycomb Builder in Patterns Everywhere,
- * plus a song list in LICENSES.md. Earned glass patterns are recorded
+ * plus a song list in LICENSE-CONTENT. Earned glass patterns are recorded
  * locally only; the full earned-patterns picker is not in this release. */
 (function(){
 'use strict';

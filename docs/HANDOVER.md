@@ -20,7 +20,7 @@ Some files are **not** in those bundles and must stay their own tags:
 
 - Non-IIFE files in the v76–v111 range that share lexical bindings (for example anything that would trip a TDZ if it were concatenated the same way — historically `ghTrim92` / `ghTrim100`).
 - `companions-v167.js` is still its own script.
-- Frozen later files such as `v186.js` … `v191.js`, then `v192.js` last.
+- Frozen later files such as `v186.js` … `v191.js`, then `v192.js`, then `v193.js` last.
 - Named modules (`pack.js`, `math.js`, Music Box, looks, and so on) stay separate.
 
 **LESSON 12:** an IIFE’s private `onclick` can skip a later hook. Kid-path tests must click the real control and check pixels. Do not put new behavior only behind a test hook.
@@ -33,7 +33,7 @@ v192 itself is a small last file: it calls `navigator.storage.persist()` quietly
 
 File: `sw.js`.
 
-- The cache name is `const C='lamplight-vNN'` (v192: `lamplight-v192`). A new release must bump this, `APP_VERSION`, and `version.json` together.
+- The cache name is `const C='lamplight-vNN'` (v193: `lamplight-v193`). A new release must bump this, `APP_VERSION`, and `version.json` together.
 - `F` is the precache list. Audio in `F` is split by format: the worker stores one of Opus or MP3 in `lamplight-fmt` and remembers the choice (`__afmt189`).
 - **LESSON 23:** never delete a *newer* `lamplight-vNN` cache. An older worker can activate late; wiping a newer cache leaves the device offline-broken. `coreOk` / `coreFill` make sure `./` and `index.html` are in the main cache at install, at activate, and on online navigations. The offline fallback searches every cache, not only `C`.
 - Extra downloaded media lives in `lamplight-extra` (“Save everything”). Language packs would use `lamplight-pack-*`.
@@ -48,6 +48,9 @@ There is no single in-repo test runner that is the whole ship set. Use the audit
 - Golden capture and compare: `/workspace/golden-v187/tools/capture.js` and `compare.py`. Baseline for v192 is a same-day same-box capture of live v191, kept under `/workspace/audit-v192/golden-v191today`.
 - Permanent checks added in v191 and still required: Language card on a first cold Home load with the service worker allowed (`hub-lang-first.js`); Share nowrap; Paint Tools must not erase ink (`paint-tools-ink.js`, LESSON 25); Paint crash-loop breaker (`paint-boot-loop.js`, LESSON 26, `localStorage` only, count `#paint` boots).
 - Permanent checks added in v192 (LESSON 27): Paint must restore the session bitmap after Home and back (`paint-home-back.js`, 0 ink lost at 320, 390, 1280); a 390 landscape/back rotate in `paint-tools-ink.js` must not thin the ink (full-resolution master, never shrink); Grow chrome must not leak onto other Patterns units (`grow-chrome-leftover.js`); golden classify may call a bottom-of-page diff a footer shift only if both sides still show the app footer (Online pill), and may allow the v192 license href remaps (`LICENSE.txt` → `LICENSE`, etc.) as `license_hrefs`. A Lamp-glow flake is a rerun, not a blanket allow.
+
+- Permanent checks added in v193 (LESSON 28 and 29): Grow "How many?" must show a number that matches the expected copies for each seed after a few Grow steps at 320, 390 and 1280, and the off-screen line only when parts really leave the canvas. The jar text is C9-sampled at 4.5:1 in every look (`grow-count.js`). Every shipped href/src/fetch/precache entry must point at a path that exists in the tree; `LICENSES.md`, `LICENSE.txt`, and `LICENSE-CONTENT.txt` must not be referenced as paths (the Seed card "Read the licenses" / "Leer las licencias" points at `LICENSE-CONTENT`; visible text unchanged). `scan-shipped-refs.py` fails on a missing path or a removed name. `scan-404.py` fails on any request to a removed or archived file (no soft CHECK exit 0). persist-and-licenses must see the Seed card href as `LICENSE-CONTENT`.
+- Grow chrome stays on Grow (LESSON 30): `v193.js` puts an `inGrow` check outermost on `patGrowDraw106` (re-asserted after `load`) and watches `#patterns` with a `MutationObserver` that removes `[data-gaf3ctrl]`, `[data-gaf3hold]`, `[data-gaf3more]`, `[data-gaf3friends]` and `[data-gaf3jar]` whenever Grow isn't the open unit. Why: a resize (rotation, URL bar, full-page screenshot) runs the v170/v171 `onResize`, then `patGrowDraw106`, then the v154 hook, which calls its IIFE-local `extraUI()` after the draw. The v187 guard sits under those wrappers. `grow-chrome-leftover.js` checks the list and every non-Grow unit, before and after a real Grow draw, each with a resize and a full-page screenshot, at 390 and 1280.
 - Pre-ship: `bash tools/preship.sh` (JSON-parse `lang/*.json`, `node --check` on the versioned scripts, manifest shape checks).
 - Lessons that explain why those gates exist: `/workspace/team/LESSONS.md`. Rollback: `/workspace/team/RUNBOOK.md`.
 
@@ -61,7 +64,7 @@ See the README. In one line: bump `vNN.js` + `sw.js` `C` + `F` + `APP_VERSION` +
 
 - **AI audio and traditional-song relicensing.** Ignacio has not decided whether Kokoro / SoulX / Luna mixes should be CC BY-SA 4.0 (“Im not sure,” 13 Nov 2026). Until he does, those recordings keep their model terms. That is already written in `LICENSE-CONTENT` and in `credits.json`.
 - **`sky/cities.min.json`.** No existing credit file names this path, so `credits.json` lists it as `unknown`. Do not invent a source.
-- **Seed publishing is on hold.** The offline zip is built and tested locally under `/workspace/audit-v192/release/`. Do not publish a GitHub release or upload the zip unless Ignacio asks. Where the public Seed copy should live (site, GitHub, Internet Archive) is still his call.
+- **Seed publishing is on hold.** The offline zip is built and tested locally under `/workspace/audit-v193/release/ (and the v192 private zip under audit-v192).`. Do not publish a GitHub release or upload the zip unless Ignacio asks. Where the public Seed copy should live (site, GitHub, Internet Archive) is still his call.
 - **Spanish review, and any voice change,** still wait on him.
 - **Part 3 leftovers.** `companions-v167.js` remains a separate tag on purpose. Do not fold non-IIFE files into a bundle just to shorten the list.
 - **Golden flakes.** Pixel compares can flake on Lamp glow and tight 390 layout. If a Grow or Kids screen diffs, recapture that screen before treating it as a product bug. Grow must match the previous live version at 0 px when the layout is unchanged.
