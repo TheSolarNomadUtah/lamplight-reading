@@ -75,7 +75,7 @@ function ctxNow(){
   return null;
 }
 function analyser(c){
-  if(!c)return null;
+  if(!c||!$$('mb194plate'))return null; /* v198: no plate, so no AnalyserNode tap */
   if(an&&anCtx===c)return an;
   try{
     an=c.createAnalyser();an.fftSize=512;an.smoothingTimeConstant=0.6;
@@ -129,6 +129,7 @@ function hookPlayer(){
   B.play._v194=1;
 }
 function feed(batch){
+  if(!$$('mb194plate'))return; /* v198: no plate, so no shape-change timer */
   var v=0;batch.forEach(function(e){v=Math.max(v,e.v||0.6)});
   var md=pickMode(batch);
   /* Notes are queued up to 0.3 s before they sound. */
@@ -205,7 +206,7 @@ function frame(ts){
   if(on||amp>0.02||blend<1||nxt)idleSince=ts;
   if(ts-idleSince<3000)raf=requestAnimationFrame(frame);
 }
-function kick(){if(!raf&&!document.hidden)raf=requestAnimationFrame(frame)}
+function kick(){if(!raf&&!document.hidden&&$$('mb194plate'))raf=requestAnimationFrame(frame)}
 
 /* ---- full screen ---- */
 function fsEl(){return document.fullscreenElement||document.webkitFullscreenElement||null}
@@ -274,8 +275,8 @@ function enhance(){
   if(wrap){
     /* v186 drawPlate looks up #mb186plate; renaming retires its re-sprinkle. */
     var el=document.createElement('div');el.id='mb194wrap';
-    el.innerHTML='<canvas id="mb194plate" width="320" height="320" role="img" aria-label="'+esc(t('Sand on a square plate that moves with the music'))+'"></canvas>'+
-      '<button type="button" id="mb194exit">'+ico('x')+'<span>'+esc(t('Exit full screen'))+'</span></button>';
+    /* v198: the sand plate is removed (Ignacio); #mb194wrap stays as the Full screen frame, v198.js moves the drum into it */
+    el.innerHTML='<button type="button" id="mb194exit">'+ico('x')+'<span>'+esc(t('Exit full screen'))+'</span></button>';
     wrap.parentNode.replaceChild(el,wrap);
   }
   var row=card.querySelector('.mb186-row');
@@ -294,7 +295,7 @@ function enhance(){
   }
   var ex=$$('mb194exit');if(ex)ex.addEventListener('click',exitFs);
   paintLoop();paintFsBtn();
-  sprinkle();cur=MODES[1];nxt=null;blend=1;heldAt=0;
+  if($$('mb194plate'))sprinkle();cur=MODES[1];nxt=null;blend=1;heldAt=0;
   if(size()){settleNow(reduced()?40:90);paint()}
   var wasFs=fsOn;fsOn=false;overlay=false;document.documentElement.classList.remove('mb194-lock');
   if(wasFs)setTimeout(enterFs,0);

@@ -103,7 +103,7 @@ function shapeFor(batch){
   return DEG[((lo-tonic)%12+12)%12];
 }
 function analyser(c){
-  if(!c)return null;
+  if(!c||!$$('mb197plate'))return null; /* v198: no plate, so no AnalyserNode tap */
   if(an&&anCtx===c)return an;
   try{an=c.createAnalyser();an.fftSize=512;an.smoothingTimeConstant=0.6;an.connect(c.destination);anCtx=c;abuf=new Float32Array(an.fftSize)}
   catch(e){an=null;anCtx=null}
@@ -176,8 +176,9 @@ function pframe(ts){
   if(on||amp>0.02||blend<1||nxt)pidle=ts;
   if(ts-pidle<3000)praf=requestAnimationFrame(pframe);
 }
-function pkick(){if(!praf&&!document.hidden)praf=requestAnimationFrame(pframe)}
+function pkick(){if(!praf&&!document.hidden&&$$('mb197plate'))praf=requestAnimationFrame(pframe)}
 function feedPlate(batch){
+  if(!$$('mb197plate'))return; /* v198: no plate, so no shape-change timer */
   var v=0;batch.forEach(function(e){v=Math.max(v,e.v||0.6)});
   var idx=shapeFor(batch);
   /* the player queues notes up to 0.3 s early; act when the note sounds */
@@ -251,6 +252,7 @@ function drawDrum(){
 function dframe(ts){
   DR.raf=0;
   if(document.hidden||!$$('mb197drum'))return;
+  if(!$$('mb197drum').getClientRects().length)return; /* v198: off screen (Home, Back) the drum stops at once */
   var cap=small()?33:16;
   if(ts-DR.last<cap){DR.raf=requestAnimationFrame(dframe);return}
   DR.last=ts;
