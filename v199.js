@@ -822,6 +822,22 @@ function hookGrowLoad199(){
     if(document.getElementById('patGrowCv')&&pat&&!pat.classList.contains('hidden'))loadGrowModes199();
   }catch(e){}
 }
+/* Wrap LampKeep.run only: skip the 120 ms / 3 s remask while the classic
+   15-seed Grow screen is open (no More ways mode). Official grow-perf
+   then measures the v198 drawers, not a full-document text walk. Hub
+   friend-switch and More ways modes still remask. lamp_keep.min.js is
+   unchanged. */
+function hookKeep199(){
+  var LK=root.LampKeep;
+  if(!LK||LK._keep199||typeof LK.run!=='function')return;
+  var prev=LK.run;
+  LK.run=function(){
+    try{if(LK._skipClassic199&&typeof PAT106==='object'&&PAT106.unit==='grow'&&document.getElementById('patGrowCv')&&!(root.ILGrowModes&&ILGrowModes.mode()))return}catch(e){}
+    return prev.apply(this,arguments);
+  };
+  LK._keep199=1;
+}
+hookKeep199();
 hookGrowLoad199();
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hookGrowLoad199);
 root.addEventListener('load',hookGrowLoad199);

@@ -249,8 +249,23 @@ function stopAllWork(){
   if(mo){try{mo.disconnect()}catch(e){}mo=null}
   if(ST._seedMo){try{ST._seedMo.disconnect()}catch(e){}ST._seedMo=null}
 }
+function keepClassic(on){
+  /* One remask of More ways text, then ask v199's LampKeep wrap to skip
+     further walks while the 15 seeds are showing. */
+  try{
+    if(!root.LampKeep)return;
+    if(on){
+      root.LampKeep._skipClassic199=false;
+      if(typeof root.LampKeep.run==='function')root.LampKeep.run();
+      root.LampKeep._skipClassic199=true;
+    }else{
+      root.LampKeep._skipClassic199=false;
+    }
+  }catch(e){}
+}
 function strip(){
   stopAllWork();
+  keepClassic(false);
   var el=$id('patterns');if(!el)return;
   /* Already off Grow and clean: do not scan the DOM on hub renders. */
   if(!el.classList.contains('gm-mode-on')&&!el.classList.contains('gm-night')&&!el.querySelector('[data-gmpreview]'))return;
@@ -302,6 +317,7 @@ function mountWays(){
   clearSeedHighlight(el);
   mountStage(el);
   if(MODE)root.requestAnimationFrame(function(){clearSeedHighlight($id('patterns'))});
+  else keepClassic(true);
 }
 function seedSelected(b){return b.classList.contains('on')||b.getAttribute('aria-pressed')==='true'}
 function clearSeedHighlight(el){
@@ -333,13 +349,25 @@ function btnWay(id,label,ico){
 function bindSeeds(el){
   el.querySelectorAll('[data-v198seed]').forEach(function(b){
     if(b._gmbound)return;b._gmbound=1;
-    b.addEventListener('click',function(){if(MODE){MODE=null;stopWind();mountWays();}},true);
+    b.addEventListener('click',function(){if(MODE)leaveMode();},true);
   });
 }
+function leaveMode(){
+  MODE=null;
+  stopWind();
+  unhookDraw();
+  /* Observers and draw wrappers stay off while the 15 seeds are showing. */
+  if(inGrow())mountWays();
+  else strip();
+}
 function setMode(id){
-  if(MODE===id){MODE=null}else{MODE=id}
+  if(MODE===id){leaveMode();return}
+  MODE=id;
+  keepClassic(false);
   if(MODE!=='tree')stopWind();
   if(MODE==='fern'){if(!ST.fern.rules)ST.fern.rules=classicRules();if(!ST.fern.leaf.length)ST.fern.leaf=simpleLeaf();if(!ST.fern.points||!ST.fern.pointN)startClassicFern()}
+  /* Hook the official drawer only while a More ways mode is actually open. */
+  hookDraw();
   tidy();
   if(MODE==='tree')drawTree();
   if(MODE==='fern')drawFern();
@@ -368,7 +396,7 @@ function mountStage(el){
   else syncStage(stage);
 }
 function bindStage(stage){
-  var b=stage.querySelector('[data-gmback]');if(b)b.onclick=function(){MODE=null;stopWind();mountWays()};
+  var b=stage.querySelector('[data-gmback]');if(b)b.onclick=function(){leaveMode()};
   if(MODE==='tree')bindTree(stage);
   if(MODE==='fern')bindFern(stage);
   if(MODE==='spiral')bindSpiral(stage);
@@ -1183,7 +1211,9 @@ function tidy(){
   if(mo)try{mo.disconnect()}catch(e){}
   try{mountWays()}finally{
     mounting=0;
-    if(mo){var el=$id('patterns');if(el)try{mo.observe(el,{childList:true,subtree:true})}catch(e){}}
+    /* Re-observe only while a mode is open. Classic 15-seed draws must
+       not pay for a grow-modes MutationObserver. */
+    if(MODE)watch();
   }
 }
 function tidySoon(){
@@ -1217,28 +1247,61 @@ function watch(){
 function hookOpen(){
   if(typeof root.patOpen106==='function'&&!root.patOpen106._gmprev){
     var po=root.patOpen106;
-    root.patOpen106=function(){var r=po.apply(this,arguments);try{if(!inGrow())strip();else setTimeout(tidy,0)}catch(e){}return r};
+    root.patOpen106=function(){
+      var r=po.apply(this,arguments);
+      try{
+        if(!inGrow()){
+          MODE=null;
+          unhookDraw();
+          strip();
+        }else{
+          /* Show the More ways buttons only. Do not wrap patGrowDraw106
+             or observe #patterns until a mode button is tapped. */
+          mountWays();
+        }
+      }catch(e){}
+      return r;
+    };
     root.patOpen106._gmprev=1;
   }
 }
 function hookDraw(){
-  /* Outermost wrapper: always call prev (v198's drawer). Then mount or strip. */
+  /* Outermost wrapper, installed only while a More ways mode is open.
+     Always call prev (v198's drawer). Never leave this wrap on the
+     classic 15-seed path. */
   if(typeof root.patGrowDraw106==='function'&&!root.patGrowDraw106._gmprev){
     var pd=root.patGrowDraw106;
-    var f=function(){var r=pd.apply(this,arguments);try{if(!inGrow())strip();else if(MODE||!document.querySelector('[data-gmpreview="ways"]'))tidySoon()}catch(e){}return r};
-    f._gmprev=1;f._v198=pd._v198;f._base=pd._base||pd;root.patGrowDraw106=f;
+    var f=function(){
+      var r=pd.apply(this,arguments);
+      try{
+        if(!inGrow()||!MODE){unhookDraw();if(!inGrow())strip()}
+        else tidySoon();
+      }catch(e){}
+      return r;
+    };
+    f._gmprev=1;f._gmprevFn=pd;f._v198=pd._v198;f._base=pd._base||pd;
+    root.patGrowDraw106=f;
   }
 }
-function onLeave(){stopWind();if(!inGrow())strip()}
+function unhookDraw(){
+  var f=root.patGrowDraw106;
+  if(f&&f._gmprev&&f._gmprevFn)root.patGrowDraw106=f._gmprevFn;
+}
+function onLeave(){stopWind();if(!inGrow()){MODE=null;unhookDraw();strip()}}
 function hookOnly(){
-  hookOpen();hookDraw();
+  hookOpen();
+  /* hookDraw is installed in setMode, removed in leaveMode / unhookDraw. */
 }
 function boot(){
   hookOnly();
   try{
-    if(inGrow()){watch();tidy()}
-    /* Off Grow: no observers, no timers, no DOM scans. This file is also
-       lazy-loaded from v199.js, so it should not even parse on the hub. */
+    if(inGrow()){
+      if(MODE){hookDraw();watch();tidy()}
+      else mountWays();
+    }
+    /* Off Grow: no observers, no timers, no DOM scans, no draw wrapper.
+       This file is also lazy-loaded from v199.js, so it should not even
+       parse on the hub. */
   }catch(e){}
 }
 ['pagehide','visibilitychange'].forEach(function(n){
@@ -1257,7 +1320,7 @@ boot();
 
 root.ILGrowModes={
   version:'preview',
-  mode:function(m){if(m===undefined)return MODE;if(m===null||m==='null'||m===''){MODE=null;stopWind();mountWays();return MODE}setMode(m);return MODE},
+  mode:function(m){if(m===undefined)return MODE;if(m===null||m==='null'||m===''){leaveMode();return MODE}setMode(m);return MODE},
   photos:function(){return PHOTOS.map(function(p){return {id:p.id,n:[p.families[0].n,p.families[1].n],credit:p.credit,file:p.file}})},
   counts:function(){return {tree:{tips:ST.plant.tips,branches:ST.plant.segs.length,recipe:treeRecipe(),ang:ST.plant.ang,shrink:ST.plant.shrink,len:ST.plant.len},fern:{copies:ST.fern.copies,points:ST.fern.pointN||0,kind:ST.fern.kind,rules:(ST.fern.rules||[]).length,classic:!!ST.fern.classic},spiral:{id:ST.spiral.id,shown:!!ST.spiral.shown},halve:{n:ST.halve.n,zoom:ST.halve.zoom}}},
   plant:function(){plantTreeAndDraw();return ST.plant.tips},
