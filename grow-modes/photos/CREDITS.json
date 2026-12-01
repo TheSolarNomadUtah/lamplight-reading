@@ -1,0 +1,38 @@
+{
+  "note": "Bundled public-domain / CC0 photographs for the Count the spiral preview only. The app makes no network requests. Images were cropped and resized; that is noted in each credit.",
+  "photos": [
+    {
+      "file": "grow-modes/photos/sunflower-new-mexico.webp",
+      "title": "Close-up sunflower head, New Mexico, U.S.",
+      "author": "NathanScientific",
+      "date": "30 June 2020",
+      "license": "CC0 1.0 Universal (public-domain dedication)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Close-up_sunflower_head,_New_Mexico,_U.S.jpg",
+      "changes": "Cropped slightly and resized to 1280px on the long side, then converted to WebP."
+    },
+    {
+      "file": "grow-modes/photos/pine-cone.webp",
+      "title": "Pine cone detail 1",
+      "author": "RoRo",
+      "license": "CC0 1.0 Universal (public-domain dedication)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Pine_cone_detail_1.jpg",
+      "changes": "Cropped to the main cone (the photographer's hand is outside the crop) and resized, then converted to WebP."
+    },
+    {
+      "file": "grow-modes/photos/aloe-polyphylla.webp",
+      "title": "Aloe polyphylla, Auckland Botanic Gardens",
+      "author": "Daderot",
+      "date": "7 October 2024",
+      "license": "CC0 1.0 Universal (public-domain dedication)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Aloe_polyphylla_-_Auckland_Botanic_Gardens_-_Auckland,_NZ_-_DSC08556.jpg",
+      "changes": "Cropped slightly and resized to 1280px on the long side, then converted to WebP."
+    }
+  ],
+  "study_cited_in_copy": {
+    "claim": "Most sunflower heads show a Fibonacci pair, but not all. In a large study, about 1 in 5 heads did not.",
+    "source": "Swinton, O'Brien, 2016. Royal Society Open Science 3(5):160091. Watchtower fact-check 2026-11-29, row W3B-1."
+  }
+}

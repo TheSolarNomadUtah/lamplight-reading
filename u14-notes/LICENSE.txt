@@ -1,0 +1,100 @@
+U14 — Notes that got us here
+Licenses for the 14 WebP cards in this folder.
+Verified 2026-11-15. Each work's age and the scan's own license are listed separately.
+See NOTES.md for kid-friendly credits, sources, and file sizes.
+
+1. 01-leonardo-codex-flight-of-birds.webp
+   Leonardo da Vinci, Codex on the Flight of Birds, c. 1505, Biblioteca Reale, Turin.
+   Work: public domain (Leonardo d. 1519).
+   Scan: Wikimedia Commons LicenseShortName “Public domain” (PD-Art / PD-old-100), from the Web Gallery of Art.
+   https://commons.wikimedia.org/wiki/File:Leonardo_da_vinci,_Codex_on_the_flight_of_birds.jpg
+
+2. 02-galileo-moon-phases-1610.webp
+   Galileo Galilei, Moon drawings in Sidereus Nuncius, 1610.
+   Work: public domain (published 1610; Galileo d. 1642).
+   Scan: Commons LicenseShortName “Public domain”.
+   https://commons.wikimedia.org/wiki/File:Galileo_moon_phases.jpg
+
+3. 03-copernicus-heliocentric-autograph.webp
+   Nicolaus Copernicus, heliocentric diagram in the De revolutionibus autograph, Jagiellonian Library, Kraków, BJ 10 000.
+   Work: public domain (Copernicus d. 1543).
+   Scan: Commons LicenseShortName “Public domain” (PD-Art / PD-old-100), photograph from www.bj.uj.edu.pl.
+   https://commons.wikimedia.org/wiki/File:De_Revolutionibus_manuscript_p9b.jpg
+
+4. 04-lovelace-note-g-bernoulli.webp
+   Ada Lovelace, diagram for the computation of Bernoulli numbers, Note G, 1843.
+   Work: public domain (published 1843; Lovelace d. 1852).
+   Scan: Commons LicenseShortName “Public domain”.
+   https://commons.wikimedia.org/wiki/File:Diagram_for_the_computation_of_Bernoulli_numbers.jpg
+
+5. 05-hooke-micrographia-cork.webp
+   Robert Hooke, Micrographia, Scheme XI (cork), 1665.
+   Work: public domain (published 1665; Hooke d. 1703).
+   Scan: Commons LicenseShortName “Public domain”. Credit: National Library of Wales.
+   https://commons.wikimedia.org/wiki/File:Micrographia_Schem_11.jpg
+
+6. 06-cajal-hippocampus-1911.webp
+   Santiago Ramón y Cajal, drawing of hippocampal neurons, Histologie du Système Nerveux…, Paris: A. Maloine, 1911.
+   Work: public domain (published 1911, before 1930; Cajal d. 1934, life+70 expired 2005).
+   Scan: Commons LicenseShortName “Public domain” (PD-old).
+   https://commons.wikimedia.org/wiki/File:CajalHippocampus.jpeg
+
+7. 07-aljazari-elephant-clock.webp
+   al-Jazari, The Elephant Clock; this folio by Farrukh ibn Abd al-Latif, 1315.
+   Metropolitan Museum of Art, 57.51.23 (object 451402).
+   Work: public domain (14th century).
+   Scan: Met isPublicDomain=true; Met Open Access / CC0. Credit: Bequest of Cora Timken Burnett, 1956.
+   https://www.metmuseum.org/art/collection/search/451402
+
+8. 08-wright-telegram-1903.webp
+   Orville Wright, telegram to Bishop Milton Wright, 17 December 1903.
+   Library of Congress, Wright Brothers Papers.
+   Work: public domain (1903; also published by 1928).
+   Scan: LoC rights, “No known restrictions on use or reproduction.” Commons LicenseShortName “Public domain”.
+   https://www.loc.gov/item/mcc.061/
+
+9. 09-dunhuang-star-chart.webp
+   Dunhuang star atlas, British Library Or.8210/S.3326, one section.
+   Work: public domain (medieval Chinese).
+   Scan: Commons LicenseShortName “CC0”, provided by the International Dunhuang Project.
+   Credit: International Dunhuang Project / British Library; no implied endorsement.
+   https://commons.wikimedia.org/wiki/File:Dunhuang_Star_Chart_BLX273_OR8210S3326R2_8.jpg
+
+10. 10-lilavati-bhaskara-manuscript.webp
+    Bhaskara II, Lilavati; this 16th-century Sanskrit / Newar-script copy, unknown scribe. Cropped to one geometry leaf.
+    Work: public domain (PD-old-70).
+    Scan: Commons LicenseShortName “Public domain”, credited “Asa Archive.” The archive has not published a separate open-access statement on this page; scan rights are less fully documented than the museum CC0 items.
+    https://commons.wikimedia.org/wiki/File:Lilavati_of_Bhaskaracharya_II,_Sanskrit_language,_Newar_script.jpg
+
+11. 11-newton-principia-manuscript-p341.webp
+    Printer's manuscript of Newton's Principia, p. 341, in the hand of Humphrey Newton (Isaac Newton's assistant). Royal Society MS/69.
+    Work: public domain (published 1687; Isaac Newton d. 1727).
+    Scan: photograph by Mike Peel, 19 June 2014, at the Royal Society Library, released as CC0 (file permission: PD-old, CC-0).
+    Credit: Royal Society Library; photograph Mike Peel (CC0).
+    https://commons.wikimedia.org/wiki/File:Royal_Society_-_Isaac_Newton%E2%80%99s_Philosophiae_Naturalis_Principia_Mathematica_manuscript_2.jpg
+
+12. 12-atkins-dictyota-dichotoma.webp
+    Anna Atkins, Dictyota dichotoma cyanotype, from Photographs of British Algae: Cyanotype Impressions (1843–53).
+    Rijksmuseum RP-F-2016-133-144.
+    Work: public domain (published 1843–53; Atkins d. 1871).
+    Scan: Commons LicenseShortName “CC0”, Rijksmuseum.
+    http://hdl.handle.net/10934/RM0001.COLLECT.652085
+
+13. 13-chopin-berceuse-autograph.webp
+    Frédéric Chopin, autograph manuscript of the Berceuse, Op. 57, first page of music.
+    Bibliothèque nationale de France, Gallica ark:/12148/btv1b55002551s.
+    Work: public domain (Chopin d. 1849; published 1845).
+    Scan: Commons LicenseShortName “Public domain” (PD-France, PD-US-expired). Credit: Bibliothèque nationale de France / Gallica.
+    https://gallica.bnf.fr/ark:/12148/btv1b55002551s
+
+14. 14-mozart-k467-andante-autograph.webp
+    Wolfgang Amadeus Mozart, autograph of Piano Concerto No. 21, K. 467, opening of the Andante.
+    The Morgan Library & Museum.
+    Work: public domain (Mozart d. 1791; concerto 1785).
+    Scan: Commons LicenseShortName “Public domain” (PD-Art / PD-old-auto-expired). Credit: The Morgan Library & Museum.
+    https://commons.wikimedia.org/wiki/File:Mozart_-_Piano_Concerto_No._21_-_Second_Movement_in_the_Autograph_Manuscript.jpg
+
+Not in this folder, and not cleared for shipping:
+- Darwin 1837 "I think" tree: work is PD; Cambridge University Library / Darwin Online reserve rights in the scan.
+- Bach WTC I Prelude autograph from Bach Digital: work is PD; Bach Digital content is CC BY-NC 4.0.
+- Faraday Wellcome letters and Mary Somerville manuscript photos: CC BY 4.0.
