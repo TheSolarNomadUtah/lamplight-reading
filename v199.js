@@ -1244,7 +1244,49 @@ function recGain199(kind,tok){
   })();
 }
 
-function boot199(){try{css199()}catch(e){}try{hookPaint199()}catch(e){}try{hookTrace199()}catch(e){}try{hookSound199()}catch(e){}}
+
+/* ---------- 9. Letters lines with a recorded voice (code only; no clip is added, changed or generated) ----------
+   clipKey() only knew one-word lines, so these were silent with a recorded voice:
+   'Yes!' (-> w_yes, which no voice has), 'Yes! A.' / 'Yes! A!', 'Find the little letter for A', 'All matched.'.
+   Now: 'Yes!' -> p_yes; 'Yes! A.' -> p_yes then n_a; 'Find the little letter for A' -> n_a (the letter to find);
+   'That is S.' (a wrong pick) -> n_s;
+   'All matched.' -> p_great ("Great job!") unless LAMP_LETTERS_PRAISE_SUB===false.
+   A clip the voice does not have stays silent exactly as v52 does today; the device voice path is unchanged. English only. */
+function enLang199(){try{return typeof LANG==='undefined'||!LANG||LANG==='en'}catch(e){return true}}
+function recVoice199(){try{var v=curVoice();return VOICES.some(function(x){return x[0]===v&&x[0]!=='device'})}catch(e){return false}}
+function hookLetters199(){
+  if(typeof root.clipKey==='function'&&!root.clipKey._fb199){
+    var ck=root.clipKey;
+    var k2=function(t){
+      var k=ck.apply(this,arguments);
+      if(!enLang199()||(k&&k!=='w_yes'))return k;
+      var l=String(t==null?'':t).trim().toLowerCase(),m;
+      if(/^yes[!.]?$/.test(l))return 'p_yes';
+      if((m=l.match(/^find the (?:little|big) letter for ([a-z])[.!?]?$/)))return 'n_'+m[1];
+      if((m=l.match(/^that is ([a-z])[.!]?$/)))return 'n_'+m[1];
+      if(/^all matched[.!]?$/.test(l)&&root.LAMP_LETTERS_PRAISE_SUB!==false)return 'p_great';
+      return k;
+    };
+    k2._fb199=1;root.clipKey=k2;
+  }
+  if(typeof root.speak==='function'&&!root.speak._fb199){
+    var sp=root.speak;
+    var s2=function(t,rate){
+      var m=enLang199()&&recVoice199()&&String(t==null?'':t).trim().match(/^(yes[!.]?)\s+([a-z])[.!]?$/i);
+      if(!m)return sp.apply(this,arguments);
+      /* "Yes! A." = the Yes clip, then the letter's name clip, each through the normal speak() path
+         (so screen guards and the silent-if-missing rule still apply) */
+      var fake={onend:null,onerror:null},self=this;
+      var first=sp.call(self,'Yes!',rate);
+      var next=function(){var u=sp.call(self,m[2].toUpperCase(),rate);if(u&&typeof u==='object')u.onend=function(){fake.onend&&fake.onend()};else if(fake.onend)fake.onend()};
+      if(first&&typeof first==='object')first.onend=next;else return first;
+      return fake;
+    };
+    s2._fb199=1;root.speak=s2;
+  }
+}
+
+function boot199(){try{css199()}catch(e){}try{hookPaint199()}catch(e){}try{hookTrace199()}catch(e){}try{hookSound199()}catch(e){}try{hookLetters199()}catch(e){}}
 boot199();
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot199);
 window.addEventListener('load',function(){boot199();setTimeout(boot199,0)});
