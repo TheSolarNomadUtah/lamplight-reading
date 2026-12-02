@@ -302,7 +302,7 @@ try{
 }catch(e){}
 document.addEventListener('pointerup', onPointerUp192, true);
 document.addEventListener('pointercancel', onPointerUp192, true);
-try{ window.IL192 = Object.assign(window.IL192||{}, {version:192, paintRefit:refit192, paintSnapshot:snapshot192, paintRestore:restore192}); }catch(e){}
+try{ window.IL192 = Object.assign(window.IL192||{}, {version:192, paintRefit:refit192, paintSnapshot:snapshot192, paintRestore:restore192, paintMaster:function(){return master}, paintDropMaster:function(){master=null}}); }catch(e){}
 
 /* ---- 2. Grow controls stay on Grow; never append Breathe to other Pattern units ---- */
 function stripGrowChrome192(el){

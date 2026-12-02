@@ -856,3 +856,396 @@ root.IL199={
   markXs:markXs199
 };
 })(typeof window!=='undefined'?window:this);
+
+/* ===== v199 feedback: Ignacio's v198 notes (2026-12-01). Wraps only; every earlier render function stays a function. =====
+   1. Paint first bar: Glow, Stamp and Neon all showed the same star (art63 maps the emoji to one "star"), so each gets its own art.
+   2. Night/day paper only worked one way (v192's session copy put the old paper back). Fixed. The "Glow brush on night paper"
+      button repeated the Glow tool (and the paper button), so it is hidden (LAMP_PAINT_NIGHTGLOW_BTN=true brings it back).
+   3. Pattern draws a soft wallpaper ribbon; drawn stamps get a soft sticker look (LAMP_PATTERN_RIBBON / LAMP_STAMP_RICH = false = old look).
+   4. Sparkle and Constellation work on night paper (they were locked to Glow there and looked broken).
+   5. Clear (and night/day) now resets v192's session copy, and strokes made while the canvas is smaller than the copy
+      (Android URL bar shown) are kept, so a later resize can no longer bring an old picture back.
+   6. Trace: bigger canvas on phones, letters in one sideways row, a finger-size catch zone and a soft finger trail.
+   7. Sound cards: a tap after a sound has finished always plays (the card no longer stays "playing" for 5.6 s), and an old
+      stop timer can no longer cut a new sound. No clip or voice changed. */
+(function(root){
+'use strict';
+function $(id){try{return document.getElementById(id)}catch(e){return null}}
+function T(s,o){try{return typeof gT==='function'?gT(s,o):s}catch(e){return s}}
+function esc(s){return String(s).replace(/[&<>"]/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]})}
+function paintOpen(){var a=$('paint');return !!(a&&!a.classList.contains('hidden')&&$('pstudio'))}
+function hex2rgb(h){h=String(h||'').trim();var m=/^#?([0-9a-f]{6})$/i.exec(h);if(!m){m=/^#?([0-9a-f]{3})$/i.exec(h);if(m){var s=m[1];h='#'+s[0]+s[0]+s[1]+s[1]+s[2]+s[2];m=/^#?([0-9a-f]{6})$/i.exec(h)}}
+  if(!m)return [30,136,229];var n=parseInt(m[1],16);return [n>>16&255,n>>8&255,n&255]}
+function mix(a,b,t){var A=hex2rgb(a),B=hex2rgb(b);return 'rgb('+[0,1,2].map(function(i){return Math.round(A[i]+(B[i]-A[i])*t)}).join(',')+')'}
+function rgba(a,al){var A=hex2rgb(a);return 'rgba('+A[0]+','+A[1]+','+A[2]+','+al+')'}
+var NIGHT='#0d0f1a',DAY='#fffdf8';
+
+/* ---------- 1. Paint icons: original art, one look per tool ---------- */
+var BR='#72583f';
+function wheel(){var c=['#e5534b','#f39a3d','#f2cf4a','#5cae6a','#4a90d9','#9a5cc6'],s='',i;
+  for(i=0;i<6;i++){var a0=(i*60-90)*Math.PI/180,a1=((i+1)*60-90)*Math.PI/180;
+    s+='<path d="M50 50 L'+(50+28*Math.cos(a0)).toFixed(1)+' '+(50+28*Math.sin(a0)).toFixed(1)+' A28 28 0 0 1 '+(50+28*Math.cos(a1)).toFixed(1)+' '+(50+28*Math.sin(a1)).toFixed(1)+' Z" fill="'+c[i]+'"/>'}
+  return s+'<circle cx="50" cy="50" r="28" fill="transparent" stroke="'+BR+'" stroke-width="3"/><circle cx="50" cy="50" r="9" fill="#fff2d8" stroke="'+BR+'" stroke-width="3"/>'+
+    '<path d="M50 14 A36 36 0 0 1 84 40" fill="transparent" stroke="'+BR+'" stroke-width="4" stroke-linecap="round"/><path d="M86 30 L84 41 L74 36" fill="transparent" stroke="'+BR+'" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'}
+var ICON199={
+ brush:'<g transform="rotate(38 50 50)"><rect x="44" y="10" width="12" height="42" rx="6" fill="#c98b52" stroke="'+BR+'" stroke-width="3"/><rect x="42" y="50" width="16" height="11" rx="2" fill="#d9d2c4" stroke="'+BR+'" stroke-width="3"/><path d="M42 61 Q41 80 50 90 Q59 80 58 61 Z" fill="#3f86d1" stroke="'+BR+'" stroke-width="3" stroke-linejoin="round"/></g>',
+ glow:'<path d="M22 70 Q44 26 78 32" fill="transparent" stroke="#f5b83d" stroke-opacity=".45" stroke-width="28" stroke-linecap="round"/><path d="M22 70 Q44 26 78 32" fill="transparent" stroke="#b86e10" stroke-width="15" stroke-linecap="round"/><path d="M22 70 Q44 26 78 32" fill="transparent" stroke="#f3a62c" stroke-width="11" stroke-linecap="round"/><path d="M22 70 Q44 26 78 32" fill="transparent" stroke="#fff3c4" stroke-width="4.5" stroke-linecap="round"/>',
+ stamp:'<circle cx="50" cy="22" r="10" fill="#c98b52" stroke="'+BR+'" stroke-width="3"/><rect x="44" y="30" width="12" height="14" fill="#c98b52" stroke="'+BR+'" stroke-width="3"/><rect x="25" y="44" width="50" height="17" rx="4" fill="#d9574a" stroke="'+BR+'" stroke-width="3"/><path d="M28 75 H72" stroke="#d9574a" stroke-width="7" stroke-linecap="round"/><path d="M36 84 H64" stroke="#d9574a" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/>',
+ neon:'<path d="M18 66 C26 40 44 38 48 52" fill="transparent" stroke="#d63fb6" stroke-opacity=".4" stroke-width="9" stroke-linecap="round"/><path d="M48 52 C52 66 70 70 82 34" fill="transparent" stroke="#9c1f86" stroke-width="13" stroke-linecap="round"/><path d="M48 52 C52 66 70 70 82 34" fill="transparent" stroke="#e24fc4" stroke-width="9" stroke-linecap="round"/><path d="M48 52 C52 66 70 70 82 34" fill="transparent" stroke="#ffe3f7" stroke-width="3" stroke-linecap="round"/><circle cx="82" cy="34" r="7" fill="#ffe3f7" stroke="#9c1f86" stroke-width="3"/>',
+ drift:wheel()
+};
+var ICONMAP199=[
+ {sel:'button[onclick^="PT.tool=\'brush\'"]',k:'brush',lab:'Brush'},
+ {sel:'button[onclick^="PT.tool=\'glow\'"]',k:'glow',lab:'Glow'},
+ {sel:'button[onclick^="PT.tool=\'stamp\'"]',k:'stamp',lab:'Stamp'},
+ {sel:'button[onclick^="PT.tool=\'neon\'"]',k:'neon',lab:'Neon trails (light that fades)'},
+ {sel:'button[onclick^="PT.trip=!PT.trip"]',k:'drift',lab:'Color drift'}
+];
+var LABELS199=[['rainbow','Rainbow'],['eraser','Eraser'],['flow','Flow field'],['ribbon','Rainbow ribbon']];
+function iconHTML199(k,label){
+  return '<span class="picture63 pfb199" data-lamp-art="'+k+'199" role="img" aria-label="'+esc(label)+'"><svg class="lamp-art63" data-original-art="'+k+'199" viewBox="0 0 100 100" width="100" height="100" aria-hidden="true" focusable="false"><circle class="art-plate63" cx="50" cy="50" r="47" fill="#fff2d8" stroke="'+BR+'" stroke-width="2"/><g class="art-ink63">'+ICON199[k]+'</g></svg></span>';
+}
+function paintIcons199(){
+  var bar=document.querySelector('#pstudio .pbar');if(!bar)return;
+  ICONMAP199.forEach(function(m){
+    bar.querySelectorAll(m.sel).forEach(function(b){
+      var lab=T(m.lab);
+      if(!b.querySelector('.pfb199')){
+        /* drop the old star / rainbow picture and any bare emoji text, keep small labels */
+        Array.prototype.slice.call(b.childNodes).forEach(function(n){
+          if(n.nodeType===3&&!/\p{L}|\p{N}/u.test(n.nodeValue||''))n.parentNode.removeChild(n);
+          else if(n.nodeType===1&&n.classList&&n.classList.contains('picture63'))n.parentNode.removeChild(n);
+        });
+        b.insertAdjacentHTML('afterbegin',iconHTML199(m.k,lab));
+      }
+      if(b.getAttribute('aria-label')!==lab)b.setAttribute('aria-label',lab);
+      /* title is left as the app set it: v16 and older gates find buttons by title */
+    });
+  });
+  LABELS199.forEach(function(l){
+    bar.querySelectorAll('button[onclick^="PT.tool=\''+l[0]+'\'"]').forEach(function(b){var lab=T(l[1]);if(b.getAttribute('aria-label')!==lab)b.setAttribute('aria-label',lab)});
+  });
+}
+
+/* ---------- 2. the duplicate "Glow brush on night paper" button ---------- */
+if(typeof root.LAMP_PAINT_NIGHTGLOW_BTN==='undefined')root.LAMP_PAINT_NIGHTGLOW_BTN=false;
+function nightGlowBtn199(){
+  var s=$('pstudio');if(!s)return;
+  s.querySelectorAll('button[onclick^="paintNightGlow"]').forEach(function(b){
+    if(root.LAMP_PAINT_NIGHTGLOW_BTN){b.hidden=false;b.style.display='';}
+    else if(!b.hidden){b.hidden=true;b.style.display='none';b.setAttribute('aria-hidden','true');}
+  });
+}
+/* ---------- 4. Sparkle and Constellation are real tools on night paper too ---------- */
+root.paintToolIsGlowOnly101=function(){return false};
+function nightNote199(){
+  var b=document.querySelector('#pstudio .pbar101');if(!b)return;
+  var txt=[T('On night paper, brushes stay a soft glow.'),'On night paper, brushes stay a soft glow.'];
+  b.querySelectorAll('.p101-lab').forEach(function(sp){if(sp.tagName!=='LABEL'&&txt.indexOf((sp.textContent||'').trim())>=0&&sp.parentNode)sp.parentNode.removeChild(sp)});
+  b.querySelectorAll('[data-tool101][aria-disabled]').forEach(function(btn){btn.removeAttribute('aria-disabled')});
+}
+/* ---------- 3b. stamp picker: coloured previews on a cream plate ---------- */
+var inStamp199=0;
+function stampPreviews199(){
+  var b=document.querySelector('#pstudio .pbar101 .pstamp101');if(!b||typeof STAMP101!=='object'||typeof PSTAMP_IDS101==='undefined')return;
+  b.querySelectorAll('button').forEach(function(btn,i){
+    var id=PSTAMP_IDS101[i],cv=btn.querySelector('canvas');if(!id||!cv||cv.dataset.fb199===id+'|'+PT.col+'|'+(PT.stampId===id))return;
+    var x=cv.getContext('2d'),W=cv.width,H=cv.height;x.clearRect(0,0,W,H);
+    x.beginPath();x.arc(W/2,H/2,W/2-2,0,Math.PI*2);x.fillStyle='#fff2d8';x.fill();x.lineWidth=2;x.strokeStyle=BR;x.stroke();
+    var col=PT.col||'#1e88e5',A=hex2rgb(col),lum=(A[0]*299+A[1]*587+A[2]*114)/1000;if(lum>215)col='#c98b52';
+    x.fillStyle=col;x.strokeStyle=col;x.lineWidth=1;inStamp199=1;
+    try{STAMP101[id](x,[W/2,H/2],W*.3)}catch(e){}inStamp199=0;
+    cv.dataset.fb199=id+'|'+PT.col+'|'+(PT.stampId===id);
+  });
+}
+var obsPaint199=null,queued199=0;
+function tidyPaint199(){queued199=0;try{paintIcons199()}catch(e){}try{nightGlowBtn199()}catch(e){}try{nightNote199()}catch(e){}try{stampPreviews199()}catch(e){}}
+function queueTidy199(){if(queued199)return;queued199=1;Promise.resolve().then(tidyPaint199)}
+function watchPaint199(){
+  var a=$('paint');if(!a||obsPaint199||typeof MutationObserver!=='function')return;
+  obsPaint199=new MutationObserver(queueTidy199);obsPaint199.observe(a,{childList:true,subtree:true});tidyPaint199();
+}
+
+/* ---------- 5 + 2. Clear, night/day and the v192 session copy ---------- */
+var drew199=0;
+function il192(){return root.IL192||{}}
+function paperReset199(){
+  var cv=$('pcv');if(!cv)return;var x=cv.getContext('2d');
+  try{x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';x.shadowBlur=0;
+    if(typeof paintBg==='function')paintBg(x);else{x.fillStyle=PT.dark?NIGHT:DAY;x.fillRect(0,0,cv.width,cv.height)}x.restore()}catch(e){}
+  try{if(typeof guides==='function')guides()}catch(e){}
+}
+function masterFromCanvas199(){
+  var I=il192();
+  try{if(I.paintDropMaster){I.paintDropMaster();if(I.paintSnapshot)I.paintSnapshot();return}}catch(e){}
+}
+/* Keep the session copy in step with what the kid sees, at the copy's own size. */
+function syncMaster199(){
+  var I=il192(),cv=$('pcv'),m=I.paintMaster&&I.paintMaster();
+  if(!cv||!cv.width)return;
+  if(!m||!m.width){try{I.paintSnapshot&&I.paintSnapshot()}catch(e){}return}
+  try{
+    if(cv.width===m.width&&cv.height===m.height)m.getContext('2d').drawImage(cv,0,0);
+    else if(cv.width<=m.width&&cv.height<=m.height)m.getContext('2d').drawImage(cv,0,0,m.width,m.height);
+    else masterFromCanvas199();
+  }catch(e){}
+}
+function commit199(){
+  if(!drew199)return;drew199=0;
+  if(!paintOpen())return;
+  var I=il192(),cv=$('pcv'),m=I.paintMaster&&I.paintMaster();
+  if(cv&&m&&(cv.width<m.width||cv.height<m.height))syncMaster199();
+}
+function hookPaint199(){
+  if(typeof root.paintClear==='function'&&!root.paintClear._fb199){
+    var pc=root.paintClear;
+    var w=function(noAsk){
+      var u=(typeof PT==='object'&&PT.undo)||[],n=u.length,top=u[n-1];
+      var r=pc.apply(this,arguments);
+      var u2=(typeof PT==='object'&&PT.undo)||[];
+      var done=!!noAsk||u2.length!==n||u2[u2.length-1]!==top;
+      /* drop the session copy and leave it empty: the next stroke or refit copies the real canvas at its real size
+         (snapshotting here could freeze a 300x150 boot-size blank copy that later refits would paint back) */
+      if(done){drew199=0;paperReset199();try{var I=il192();if(I.paintDropMaster)I.paintDropMaster()}catch(e){}queueTidy199();}
+      return r;
+    };
+    w._fb199=1;w._v192p=pc._v192p;root.paintClear=w;
+  }
+  if(typeof root.paintUndo==='function'&&!root.paintUndo._fb199){
+    var pu=root.paintUndo;
+    var wu=function(){var r=pu.apply(this,arguments);try{syncMaster199()}catch(e){}return r};
+    wu._fb199=1;root.paintUndo=wu;
+  }
+  if(typeof root.paintSeg==='function'&&!root.paintSeg._fb199){
+    var ps=root.paintSeg;
+    var wsg=function(a,b){
+      drew199=1;
+      var tool=typeof PT==='object'?PT.tool:'';
+      if(tool==='pattern'&&root.LAMP_PATTERN_RIBBON!==false){
+        segCtx199={A:typeof symPts==='function'?symPts(a):[a],i:0};
+        try{return ps.apply(this,arguments)}finally{segCtx199=null}
+      }
+      if(tool==='sparkle'&&PT.dark){
+        /* night paper: a soft glow line with a few still stars on it (no flicker) */
+        var r;PT.tool='glow';try{r=ps.apply(this,arguments)}finally{PT.tool='sparkle'}
+        try{
+          var x=$('pcv').getContext('2d'),A=symPts(a),B=symPts(b);
+          x.save();x.strokeStyle=PT.col;x.fillStyle=PT.col;x.shadowColor=PT.col;x.shadowBlur=PT.size*(PT.dpr||1)*.6;
+          for(var i=0;i<A.length;i++)paintSparkleSeg101(x,A[i],B[i]);
+          x.restore();
+        }catch(e){}
+        return r;
+      }
+      return ps.apply(this,arguments);
+    };
+    wsg._fb199=1;wsg._v192snap=ps._v192snap;wsg._sb127=ps._sb127;root.paintSeg=wsg;
+  }
+  if(typeof root.paintStamp==='function'&&!root.paintStamp._fb199){
+    var pst=root.paintStamp;
+    var wst=function(){drew199=1;inStamp199=1;try{return pst.apply(this,arguments)}finally{inStamp199=0}};
+    wst._fb199=1;wst._sb127=pst._sb127;root.paintStamp=wst;
+  }
+  if(typeof root.paintPatternStamp101==='function'&&!root.paintPatternStamp101._fb199){
+    var pp=root.paintPatternStamp101;
+    var wpp=function(x,p){
+      if(root.LAMP_PATTERN_RIBBON===false)return pp.apply(this,arguments);
+      var a=segCtx199&&segCtx199.A[segCtx199.i++]||p;
+      try{patternRibbon199(x,a,p)}catch(e){return pp.apply(this,arguments)}
+    };
+    wpp._fb199=1;root.paintPatternStamp101=wpp;
+  }
+  richStamps199();
+  watchPaint199();
+}
+document.addEventListener('pointerup',function(){setTimeout(commit199,0)},true);
+document.addEventListener('pointercancel',function(){setTimeout(commit199,0)},true);
+
+/* ---------- 3a. Pattern: a soft wallpaper ribbon that follows the finger ---------- */
+var segCtx199=null,TILE199={};
+function patTile199(id,col,sz,dark){
+  var key=id+'|'+col+'|'+sz+'|'+(dark?1:0);if(TILE199[key])return TILE199[key];
+  var paper=dark?NIGHT:DAY,bg=mix(col,paper,dark?.72:.8),hi=mix(col,'#ffffff',dark?.25:.5),W=sz,H=sz,c,x;
+  if(id==='shell'){W=Math.round(sz*Math.sqrt(3)/1.5);H=Math.round(sz*2)}
+  c=document.createElement('canvas');c.width=W;c.height=H;x=c.getContext('2d');
+  x.fillStyle=bg;x.fillRect(0,0,W,H);x.fillStyle=col;x.strokeStyle=col;x.lineCap='round';x.lineJoin='round';
+  function dot(cx,cy,r){x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);x.fill()}
+  if(id==='dots'){
+    [[W*.25,H*.25],[W*.75,H*.75]].forEach(function(q){x.fillStyle=col;dot(q[0],q[1],W*.17);x.fillStyle=hi;dot(q[0]-W*.05,q[1]-W*.05,W*.05)});
+  }else if(id==='stripes'){
+    x.lineWidth=W*.17;for(var n=-1;n<=4;n++){x.strokeStyle=col;x.beginPath();x.moveTo(n*W/2,0);x.lineTo(n*W/2-W,H);x.stroke()}
+    x.lineWidth=W*.05;x.strokeStyle=hi;for(n=-1;n<=4;n++){x.beginPath();x.moveTo(n*W/2+W/4,0);x.lineTo(n*W/2+W/4-W,H);x.stroke()}
+  }else if(id==='waves'){
+    [[.3,W*.13,col],[.78,W*.07,hi]].forEach(function(w){x.lineWidth=w[1];x.strokeStyle=w[2];x.beginPath();
+      for(var i=0;i<=24;i++){var px=i/24*W,py=H*w[0]+Math.sin(i/24*Math.PI*2)*H*.12;i?x.lineTo(px,py):x.moveTo(px,py)}x.stroke()});
+  }else if(id==='checks'){
+    x.globalAlpha=.42;x.fillRect(0,0,W/2,H);x.fillRect(0,0,W,H/2);x.globalAlpha=1;
+    x.fillStyle=hi;x.globalAlpha=.5;x.fillRect(W/2+W*.2,H/2+H*.2,W*.1,H*.1);x.globalAlpha=1;
+  }else if(id==='stars'){
+    var st=typeof STAMP101==='object'&&STAMP101.star;
+    [[W*.25,H*.28,.2],[W*.75,H*.78,.2]].forEach(function(q){if(st){x.fillStyle=col;st(x,[q[0],q[1]],W*q[2])}else dot(q[0],q[1],W*.12)});
+    x.fillStyle=hi;dot(W*.75,H*.25,W*.04);dot(W*.25,H*.75,W*.04);
+  }else if(id==='shell'){
+    var r=sz/1.5,w=Math.sqrt(3)*r;x.lineWidth=Math.max(1,sz*.08);
+    for(var row=-1;row<=2;row++)for(var colN=-1;colN<=1;colN++){
+      var cx=colN*w+(row%2?w/2:0),cy=row*1.5*r;x.beginPath();
+      for(var k=0;k<6;k++){var an=Math.PI/6+k*Math.PI/3,px=cx+r*.92*Math.cos(an),py=cy+r*.92*Math.sin(an);k?x.lineTo(px,py):x.moveTo(px,py)}
+      x.closePath();x.fillStyle=hi;x.globalAlpha=.35;x.fill();x.globalAlpha=1;x.stroke();
+    }
+  }else{dot(W/2,H/2,W*.15)}
+  var keys=Object.keys(TILE199);if(keys.length>40)TILE199={};
+  return TILE199[key]=c;
+}
+function patternRibbon199(x,a,b){
+  var s=PT.size*(PT.dpr||1),id=PT.pattern||'dots',col=/^#/.test(PT.col||'')?PT.col:'#1e88e5';
+  var tile=patTile199(id,col,Math.max(10,Math.round(s*1.25)),!!PT.dark),pat=x.createPattern(tile,'repeat');
+  x.save();x.globalAlpha=1;x.globalCompositeOperation='source-over';x.shadowBlur=0;x.lineCap='round';x.lineJoin='round';
+  if(PT.dark){x.shadowColor=rgba(col,.45);x.shadowBlur=s*.25}
+  x.lineWidth=s*1.7;x.strokeStyle=pat;x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0]+.01,b[1]);x.stroke();
+  x.restore();
+}
+/* ---------- 3c. drawn stamps: soft sticker look (shadow, rim, light from the top left) ---------- */
+var GLOSS199={star:1,moon:1,heart:1,fish:1,cloud:1,flower:1,leaf:1};
+function richStamps199(){
+  if(typeof STAMP101!=='object')return;
+  Object.keys(STAMP101).forEach(function(id){
+    var f=STAMP101[id];if(typeof f!=='function'||f._fb199)return;
+    var w=function(x,c,s){
+      if(!inStamp199||root.LAMP_STAMP_RICH===false)return f.apply(this,arguments);
+      var col=String(x.fillStyle||'');if(!/^#/.test(col))col=/^#/.test(PT.col||'')?PT.col:'#1e88e5';
+      x.save();
+      x.shadowColor=PT.dark?rgba(col,.6):'rgba(70,45,20,.3)';x.shadowBlur=s*(PT.dark?.5:.25);x.shadowOffsetY=PT.dark?0:s*.08;
+      x.fillStyle=mix(col,PT.dark?'#ffffff':'#000000',PT.dark?.35:.3);x.strokeStyle=x.fillStyle;f(x,c,s*1.08);
+      x.shadowColor='transparent';x.shadowBlur=0;x.shadowOffsetY=0;
+      var g=x.createLinearGradient(c[0]-s,c[1]-s,c[0]+s,c[1]+s);
+      g.addColorStop(0,mix(col,'#ffffff',.45));g.addColorStop(.55,col);g.addColorStop(1,mix(col,'#000000',.22));
+      x.fillStyle=g;x.strokeStyle=mix(col,'#000000',.3);f(x,c,s);
+      if(GLOSS199[id]){x.globalAlpha*=.3;x.fillStyle='#ffffff';x.strokeStyle='#ffffff';f(x,[c[0]-s*.14,c[1]-s*.16],s*.4)}
+      x.restore();
+    };
+    w._fb199=1;w._orig=f;STAMP101[id]=w;
+  });
+}
+
+/* ---------- 6. Trace a letter: bigger on phones, finger-size catch zone, finger trail ---------- */
+var PAINTCSS='#pstudio.nightsoft101 .pbar101 [data-tool101="sparkle"],#pstudio.nightsoft101 .pbar101 [data-tool101="constellation"]{opacity:1}';
+var TRCSS='@media (max-width:700px){#trace .trrow{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;gap:6px;padding:4px 2px 8px;scroll-snap-type:x proximity}#trace .trrow .pchip{flex:0 0 auto;scroll-snap-align:center}}'+
+  '.trwrap199{position:relative;display:block;margin:6px auto 0;touch-action:none}.trwrap199>#trc{display:block;width:100%!important;height:auto!important;max-width:none!important}'+
+  '.trwrap199>canvas.trfinger199{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;border-radius:20px}';
+function css199(){if($('fb199css'))return;var st=document.createElement('style');st.id='fb199css';st.textContent=TRCSS+PAINTCSS;(document.head||document.documentElement).appendChild(st)}
+var TRMIN_CSS=30;/* catch zone radius in CSS px: about a child's fingertip */
+function trSize199(){
+  var cv=$('trc'),w=cv&&cv.parentNode&&cv.parentNode.classList.contains('trwrap199')?cv.parentNode:null;if(!w)return;
+  var card=w.parentNode,cs=getComputedStyle(card),cr=card.getBoundingClientRect();
+  var vw=document.documentElement.clientWidth||innerWidth,vh=innerHeight;
+  var side=Math.round(Math.min(vw-12,Math.max(260,vh-120),560));
+  var inner=cr.width-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+  w.style.width=side+'px';w.style.height=side+'px';
+  if(side>inner){var contentLeft=cr.left+parseFloat(cs.paddingLeft),want=(vw-side)/2;w.style.marginLeft=Math.round(want-contentLeft)+'px';w.style.marginRight=Math.round(contentLeft+inner-(want+side))+'px'}
+  else{w.style.marginLeft='auto';w.style.marginRight='auto'}
+  var f=w.querySelector('canvas.trfinger199');if(f){var d=Math.min(window.devicePixelRatio||1,2);f.width=Math.round(side*d);f.height=Math.round(side*d)}
+}
+function trUnits199(){var cv=$('trc');if(!cv)return 24;var r=cv.getBoundingClientRect();return r.width?TRMIN_CSS*cv.width/r.width:24}
+function trFinger199(){
+  var cv=$('trc');if(!cv||cv._fb199)return;cv._fb199=1;
+  var w=document.createElement('div');w.className='trwrap199';cv.parentNode.insertBefore(w,cv);w.appendChild(cv);
+  var f=document.createElement('canvas');f.className='trfinger199';f.setAttribute('aria-hidden','true');w.appendChild(f);
+  trSize199();
+  var pts=[],fade=0;
+  function draw(){var x=f.getContext('2d'),W=f.width,H=f.height,d=W/Math.max(1,f.getBoundingClientRect().width||W);x.clearRect(0,0,W,H);
+    if(pts.length){x.lineCap='round';x.lineJoin='round';x.strokeStyle='rgba(63,157,90,.30)';x.lineWidth=16*d;x.beginPath();
+      pts.forEach(function(q,i){i?x.lineTo(q[0]*d,q[1]*d):x.moveTo(q[0]*d,q[1]*d)});if(pts.length===1)x.lineTo(pts[0][0]*d+.1,pts[0][1]*d);x.stroke();
+      var l=pts[pts.length-1];x.fillStyle='rgba(63,157,90,.22)';x.beginPath();x.arc(l[0]*d,l[1]*d,TRMIN_CSS*d,0,Math.PI*2);x.fill()}}
+  function at(e){var r=f.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
+  cv.addEventListener('pointerdown',function(e){clearTimeout(fade);pts=[at(e)];draw()});
+  cv.addEventListener('pointermove',function(e){if(!pts.length)return;pts.push(at(e));if(pts.length>60)pts.shift();draw()});
+  function up(){clearTimeout(fade);fade=setTimeout(function(){pts=[];draw()},350)}
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+}
+/* The catch zone: a touch within about a fingertip of the next part of the line counts as on the line. */
+function snap199(p,cands,R,inner){
+  var best=null,bd=1e9;for(var i=0;i<cands.length;i++){var q=cands[i];if(!q)continue;var d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d<bd){bd=d;best=q}}
+  if(!best||bd>=R||bd<=inner)return p;var k=inner/bd;return [best[0]+(p[0]-best[0])*k,best[1]+(p[1]-best[1])*k];
+}
+var lastTrTap199=0;
+document.addEventListener('pointerdown',function(e){try{var t=e.target;if(t&&t.closest&&t.closest('#trace .trrow'))lastTrTap199=Date.now()}catch(_){}},true);
+function hookTrace199(){
+  if(typeof root.traceDot==='function'&&!root.traceDot._fb199){
+    var td=root.traceDot;
+    var wtd=function(p){
+      try{var s=TR.S&&TR.S[TR.si],R=trUnits199();
+        if(s&&!TR.done&&R>24&&p){var c;
+          if(!s.dir)c=[s.p[0],s.p.length>4?s.p[s.p.length-1]:null];
+          else{var seg=s.dir<0?s.p.slice().reverse():s.p;c=seg.slice(Math.max(0,s.k-2),s.k+4)}
+          p=snap199(p,c,R,20)}}catch(e){}
+      return td.call(this,p);
+    };
+    wtd._fb199=1;root.traceDot=wtd;
+  }
+  if(typeof root.curDot==='function'&&!root.curDot._fb199){
+    var cd=root.curDot;
+    var wcd=function(p){
+      try{var R=trUnits199();if(R>26&&TR.mask&&p){var best=null,bd=1e9;TR.mask.forEach(function(m){var d=(m[0]-p[0])*(m[0]-p[0])+(m[1]-p[1])*(m[1]-p[1]);if(d<bd){bd=d;best=m}});
+        p=snap199(p,[best],R,22)}}catch(e){}
+      return cd.call(this,p);
+    };
+    wcd._fb199=1;root.curDot=wcd;
+  }
+  if(typeof root.renderTrace==='function'&&!root.renderTrace._fb199){
+    var rt=root.renderTrace;
+    var wrt=function(){var r=rt.apply(this,arguments);try{css199();trFinger199();
+      var on=document.querySelector('#trace .trrow .pchip.on');if(on&&innerWidth<=700){var row=on.parentNode;row.scrollLeft=Math.max(0,on.offsetLeft-row.clientWidth/2+on.offsetWidth/2)}
+      /* after a letter tap on a phone, bring the whole tracing square into view (never on the first open) */
+      if(innerWidth<=700&&Date.now()-lastTrTap199<1200){var cv=$('trc'),rr=cv&&cv.getBoundingClientRect();if(rr&&rr.bottom>innerHeight)window.scrollBy(0,Math.min(rr.top-8,rr.bottom-innerHeight+12))}}catch(e){}return r};
+    wrt._fb199=1;root.renderTrace=wrt;try{if(typeof RENDER==='object')RENDER.trace=wrt}catch(e){}
+  }
+}
+window.addEventListener('resize',function(){try{if($('trace')&&!$('trace').classList.contains('hidden'))trSize199()}catch(e){}});
+
+/* ---------- 7. Sound cards: the card is "playing" only while its sound is really playing ---------- */
+function hookSound199(){
+  if(typeof root.scPlay101!=='function'||root.scPlay101._fb199||typeof SC101!=='object')return;
+  var sp=root.scPlay101;
+  var w=function(kind){
+    try{clearTimeout(SC101.t)}catch(e){}
+    var tok={};SC101.tok199=tok;
+    var r=sp.apply(this,arguments);
+    try{
+      var src=SC101.nodes.filter(function(n){return n&&typeof n.start==='function'&&typeof n.addEventListener==='function'});
+      if(src.length&&SC101.playing===kind){
+        var left=src.length;
+        src.forEach(function(n){n.addEventListener('ended',function(){
+          if(--left>0||SC101.tok199!==tok||SC101.playing!==kind)return;
+          try{clearTimeout(SC101.t)}catch(e){}
+          SC101.playing=null;SC101.nodes=[];
+          document.querySelectorAll('.sc101-card.on').forEach(function(el){el.classList.remove('on')});
+        },{once:true})});
+      }
+      if(typeof kind==='string'&&kind.indexOf('rec13:')===0)recGain199(kind,tok);
+    }catch(e){}
+    return r;
+  };
+  w._fb199=1;w._sc13=sp._sc13;root.scPlay101=w;
+}
+/* Recorded cards (soundcards-u13.js): the first tap decodes the file, so the source starts after the
+   gain's "start quiet" step at +20 ms. From the second tap the decoded buffer is cached, the source starts
+   at +10 ms and the later "+20 ms -> 0.0001" step wins over the fade-in, so the clip plays at -80 dB (silent).
+   Once this tap's source exists, re-aim the fade-in from now. Same target and time constant as u13
+   (0.9 x its GAIN of 1, 30 ms); the clip and its loudness are unchanged. */
+function recGain199(kind,tok){
+  var n=0;
+  (function look(){
+    if(SC101.tok199!==tok||SC101.playing!==kind||!SC101.master)return;
+    if(!SC101.nodes.length){if(++n<150)setTimeout(look,20);return}
+    try{
+      var c=ac(),g=SC101.master.gain,now=c.currentTime;
+      g.cancelScheduledValues(now);g.setValueAtTime(Math.max(g.value,.0001),now);g.setTargetAtTime(.9,now+.005,.03);
+    }catch(e){}
+  })();
+}
+
+function boot199(){try{css199()}catch(e){}try{hookPaint199()}catch(e){}try{hookTrace199()}catch(e){}try{hookSound199()}catch(e){}}
+boot199();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot199);
+window.addEventListener('load',function(){boot199();setTimeout(boot199,0)});
+root.IL199FB={version:'199fb',tidyPaint:tidyPaint199,syncMaster:syncMaster199,patTile:patTile199,trUnits:trUnits199,icons:ICON199};
+})(typeof window!=='undefined'?window:this);
