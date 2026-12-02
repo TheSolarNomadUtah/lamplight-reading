@@ -872,6 +872,10 @@ root.IL199={
 'use strict';
 function $(id){try{return document.getElementById(id)}catch(e){return null}}
 function T(s,o){try{return typeof gT==='function'?gT(s,o):s}catch(e){return s}}
+/* 'Brush' and 'Eraser' have no Spanish entry, but the old lower-case keys do (pincel, borrador):
+   use those, first letter capitalised, so no new string is needed. */
+var LOWKEY199={'Brush':'brush','Eraser':'eraser'};
+function TL(s){var k=LOWKEY199[s];if(!k)return T(s);var t=String(T(k));return t.charAt(0).toUpperCase()+t.slice(1)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]})}
 function paintOpen(){var a=$('paint');return !!(a&&!a.classList.contains('hidden')&&$('pstudio'))}
 function hex2rgb(h){h=String(h||'').trim();var m=/^#?([0-9a-f]{6})$/i.exec(h);if(!m){m=/^#?([0-9a-f]{3})$/i.exec(h);if(m){var s=m[1];h='#'+s[0]+s[0]+s[1]+s[1]+s[2]+s[2];m=/^#?([0-9a-f]{6})$/i.exec(h)}}
@@ -909,7 +913,7 @@ function paintIcons199(){
   var bar=document.querySelector('#pstudio .pbar');if(!bar)return;
   ICONMAP199.forEach(function(m){
     bar.querySelectorAll(m.sel).forEach(function(b){
-      var lab=T(m.lab);
+      var lab=TL(m.lab);
       if(!b.querySelector('.pfb199')){
         /* drop the old star / rainbow picture and any bare emoji text, keep small labels */
         Array.prototype.slice.call(b.childNodes).forEach(function(n){
@@ -923,7 +927,7 @@ function paintIcons199(){
     });
   });
   LABELS199.forEach(function(l){
-    bar.querySelectorAll('button[onclick^="PT.tool=\''+l[0]+'\'"]').forEach(function(b){var lab=T(l[1]);if(b.getAttribute('aria-label')!==lab)b.setAttribute('aria-label',lab)});
+    bar.querySelectorAll('button[onclick^="PT.tool=\''+l[0]+'\'"]').forEach(function(b){var lab=TL(l[1]);if(b.getAttribute('aria-label')!==lab)b.setAttribute('aria-label',lab)});
   });
 }
 
