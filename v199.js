@@ -1030,7 +1030,7 @@ function hookPaint199(){
         var r;PT.tool='glow';try{r=ps.apply(this,arguments)}finally{PT.tool='sparkle'}
         try{
           var x=$('pcv').getContext('2d'),A=symPts(a),B=symPts(b);
-          x.save();x.strokeStyle=PT.col;x.fillStyle=PT.col;x.shadowColor=PT.col;x.shadowBlur=PT.size*(PT.dpr||1)*.6;
+          x.save();x.strokeStyle=PT.col;x.fillStyle=PT.col;
           for(var i=0;i<A.length;i++)paintSparkleSeg101(x,A[i],B[i]);
           x.restore();
         }catch(e){}
@@ -1099,7 +1099,8 @@ function patternRibbon199(x,a,b){
   var s=PT.size*(PT.dpr||1),id=PT.pattern||'dots',col=/^#/.test(PT.col||'')?PT.col:'#1e88e5';
   var tile=patTile199(id,col,Math.max(10,Math.round(s*1.25)),!!PT.dark),pat=x.createPattern(tile,'repeat');
   x.save();x.globalAlpha=1;x.globalCompositeOperation='source-over';x.shadowBlur=0;x.lineCap='round';x.lineJoin='round';
-  if(PT.dark){x.shadowColor=rgba(col,.45);x.shadowBlur=s*.25}
+  /* night: a soft halo is a wider faint stroke underneath (shadowBlur on a pattern stroke cost 66 ms per segment at 4x CPU) */
+  if(PT.dark){x.lineWidth=s*2.3;x.strokeStyle=rgba(col,.22);x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0]+.01,b[1]);x.stroke()}
   x.lineWidth=s*1.7;x.strokeStyle=pat;x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0]+.01,b[1]);x.stroke();
   x.restore();
 }
