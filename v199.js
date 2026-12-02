@@ -1296,3 +1296,181 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 window.addEventListener('load',function(){boot199();setTimeout(boot199,0)});
 root.IL199FB={version:'199fb',tidyPaint:tidyPaint199,syncMaster:syncMaster199,patTile:patTile199,trUnits:trUnits199,icons:ICON199};
 })(typeof window!=='undefined'?window:this);
+
+/* ===== v199 ship: QA follow-ups on v199-feedback (QA report 2026-12-01). Wraps only; no clip, voice or Spanish string changed. =====
+   A1. Paint colours: the colour row was 476 px with no wrap, so White and Black sat past the right edge at 360-412 px.
+       It now wraps onto a second line when the bar is narrower than the row (one-line sideways strip mode is unchanged).
+   A2. Night paper: Constellation, Sparkle and Pattern lift a dark colour (same hue, more light) until it reads at least
+       4.5:1 on the night paper, and the constellation lines are drawn stronger, so dark colours stay visible.
+   A3. Color drift shows its on/off state (yellow "on" like the other tools, aria-pressed).
+   A4. Night/day paper asks first when there is a drawing on the page (Undo still brings the picture back).
+   A5. Sound Cards fade out (20 ms time constant, about a 100 ms fade, silent by 120 ms in the graph) within 300 ms when the page is hidden, left, Back, or Soft sounds is turned off.
+   A7. The hub's "Your Lamp is with you tonight." and the friend's truth line stay under the friend (egg or not);
+       on a first visit they could land under the whole Today card. */
+(function(root){
+'use strict';
+function $(id){try{return document.getElementById(id)}catch(e){return null}}
+function T(s,o){try{return typeof gT==='function'?gT(s,o):s}catch(e){return s}}
+var NIGHT=[13,15,26],DAYP=[255,253,248];
+
+/* ---------- A1 ---------- */
+var CSS='#pstudio:not(.v193-compact)>.pbar>.pcols{flex-wrap:wrap;flex-shrink:0;max-width:100%;row-gap:4px}'+
+  /* A4 dialog */
+  '.pask199{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(13,15,26,.45);padding:16px}'+
+  '.pask199-card{background:#fffdf8;color:#2b2620;border:2px solid #72583f;border-radius:20px;max-width:340px;width:100%;padding:18px 18px 16px;text-align:center;box-shadow:0 8px 28px rgba(0,0,0,.35);font-size:1.1rem;line-height:1.4}'+
+  '.pask199-card svg{width:56px;height:56px;display:block;margin:0 auto 8px}'+
+  '.pask199-card p{margin:0 0 14px;color:#2b2620}'+
+  '.pask199-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}'+
+  '.pask199-row button{min-height:48px;min-width:110px;border-radius:14px;font-size:1.05rem;padding:8px 16px;cursor:pointer}'+
+  '.pask199-yes{background:#3f5f4c;color:#fff;border:2px solid #3f5f4c}'+
+  '.pask199-no{background:#fffdf8;color:#2b2620;border:2px solid #72583f}';
+function css(){if($('ship199css'))return;var st=document.createElement('style');st.id='ship199css';st.textContent=CSS;(document.head||document.documentElement).appendChild(st)}
+
+/* ---------- A2: lift a colour on night paper, same hue ---------- */
+function rgbOf(h){h=String(h||'').trim();var m=/^#?([0-9a-f]{6})$/i.exec(h);if(!m){m=/^#?([0-9a-f]{3})$/i.exec(h);if(m){var s=m[1];m=[0,s[0]+s[0]+s[1]+s[1]+s[2]+s[2]]}}
+  if(m){var n=parseInt(m[1],16);return [n>>16&255,n>>8&255,n&255]}
+  m=/rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/i.exec(h);return m?[+m[1],+m[2],+m[3]]:null}
+function lum(c){return c.map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)}).reduce(function(a,v,i){return a+v*[.2126,.7152,.0722][i]},0)}
+function ratio(a,b){var x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
+function toHsl(c){var r=c[0]/255,g=c[1]/255,b=c[2]/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,h=0,s=0,d=mx-mn;
+  if(d){s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h/=6}return [h,s,l]}
+function fromHsl(h,s,l){function f(p,q,t){if(t<0)t+=1;if(t>1)t-=1;return t<1/6?p+(q-p)*6*t:t<1/2?q:t<2/3?p+(q-p)*(2/3-t)*6:p}
+  if(!s)return [l,l,l].map(function(v){return Math.round(v*255)});var q=l<.5?l*(1+s):l+s-l*s,p=2*l-q;return [f(p,q,h+1/3),f(p,q,h),f(p,q,h-1/3)].map(function(v){return Math.round(v*255)})}
+var LIFT={},NIGHT_MIN=4.5;
+function lift199(col){
+  if(LIFT[col])return LIFT[col];var c=rgbOf(col);if(!c)return col;
+  if(ratio(c,NIGHT)>=NIGHT_MIN)return LIFT[col]=col;
+  var h=toHsl(c),l=h[2],o=c;
+  while(l<.97){l+=.01;o=fromHsl(h[0],h[1],l);if(ratio(o,NIGHT)>=NIGHT_MIN)break}
+  return LIFT[col]='#'+o.map(function(v){return ('0'+v.toString(16)).slice(-2)}).join('');
+}
+var LIFTED_TOOLS={constellation:1,sparkle:1,pattern:1};
+function nightLiftOn(){return root.LAMP_NIGHT_LIFT!==false&&typeof PT==='object'&&PT&&PT.dark}
+function hookNight(){
+  var ps=root.paintSeg;
+  if(typeof ps==='function'&&!ps._ship199){
+    var w=function(){
+      if(!nightLiftOn()||!LIFTED_TOOLS[PT.tool])return ps.apply(this,arguments);
+      var keep=PT.col;PT.col=lift199(keep);
+      try{return ps.apply(this,arguments)}finally{PT.col=keep}
+    };
+    Object.keys(ps).forEach(function(k){try{w[k]=ps[k]}catch(e){}});w._ship199=1;root.paintSeg=w;
+  }
+  var pc=root.paintConstellationSeg101;
+  if(typeof pc==='function'&&!pc._ship199){
+    var wc=function(x,a,b){
+      if(!nightLiftOn())return pc.apply(this,arguments);
+      /* same stars and spacing as v101; night paper draws the joining line stronger and a little wider */
+      PT._const=PT._const||[];
+      var last=PT._const[PT._const.length-1],p=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+      if(last&&Math.hypot(p[0]-last[0],p[1]-last[1])<PT.size*PT.dpr*2.2)return;
+      PT._const.push(p);
+      var s=PT.size*PT.dpr*.55;
+      x.save();x.fillStyle=x.strokeStyle;x.globalAlpha=1;
+      if(typeof STAMP101!=='undefined')STAMP101.star(x,p,s);
+      x.globalAlpha=.85;x.lineWidth=Math.max(1.5,PT.dpr*1.5);x.lineCap='round';
+      if(last){x.beginPath();x.moveTo(last[0],last[1]);x.lineTo(p[0],p[1]);x.stroke()}
+      x.restore();
+    };
+    wc._ship199=1;root.paintConstellationSeg101=wc;
+  }
+}
+
+/* ---------- A3: Color drift on/off ---------- */
+function driftState(){
+  var on=!!(typeof PT==='object'&&PT&&PT.trip);
+  document.querySelectorAll('#pstudio button[onclick^="PT.trip=!PT.trip"]').forEach(function(b){
+    if(b.classList.contains('on')!==on)b.classList.toggle('on',on);
+    if(b.getAttribute('aria-pressed')!==String(on))b.setAttribute('aria-pressed',String(on));
+  });
+}
+
+/* ---------- A4: ask before night/day paper wipes a drawing ---------- */
+function hasInk(){
+  var cv=$('pcv');if(!cv||!cv.width||!cv.height)return false;
+  try{
+    var d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data,W=cv.width,H=cv.height,n=0,step=2,pp=(typeof PT==='object'&&PT&&PT.dark)?NIGHT:DAYP;
+    for(var y=0;y<H;y+=step)for(var x=0;x<W;x+=step){var i=(y*W+x)*4;
+      if(Math.abs(d[i]-pp[0])+Math.abs(d[i+1]-pp[1])+Math.abs(d[i+2]-pp[2])>24&&++n>=24)return true}
+  }catch(e){return true}
+  return false;
+}
+var MOON='<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="46" fill="#1a1d2b"/><path d="M60 22a30 30 0 1 0 18 46a24 24 0 1 1-18-46z" fill="#f7e3a1"/><circle cx="30" cy="30" r="2.6" fill="#f7e3a1"/><circle cx="74" cy="34" r="2" fill="#f7e3a1"/></svg>';
+var SUN='<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="46" fill="#fff2d8" stroke="#72583f" stroke-width="2"/><circle cx="50" cy="50" r="17" fill="#f3b23a" stroke="#b86e10" stroke-width="3"/>'+
+  [0,45,90,135,180,225,270,315].map(function(a){var r=a*Math.PI/180;return '<path d="M'+(50+25*Math.cos(r)).toFixed(1)+' '+(50+25*Math.sin(r)).toFixed(1)+'L'+(50+35*Math.cos(r)).toFixed(1)+' '+(50+35*Math.sin(r)).toFixed(1)+'" stroke="#b86e10" stroke-width="4" stroke-linecap="round"/>'}).join('')+'</svg>';
+function closeAsk(back){var d=document.querySelector('.pask199');if(d){d.remove();if(back&&back.focus)try{back.focus()}catch(e){}}}
+function flipPaper(){PT.dark=!PT.dark;paintClear(true)}
+function askFlip(btn){
+  closeAsk();
+  var toNight=!PT.dark;
+  var msg=toNight?T('Switch to night paper? This starts a new picture.'):T('Switch to day paper? This starts a new picture.');
+  var d=document.createElement('div');d.className='pask199';
+  d.innerHTML='<div class="pask199-card" role="alertdialog" aria-modal="true" aria-labelledby="pask199-msg">'+(toNight?MOON:SUN)+
+    '<p id="pask199-msg"></p><div class="pask199-row"><button type="button" class="pask199-no"></button><button type="button" class="pask199-yes"></button></div></div>';
+  d.querySelector('#pask199-msg').textContent=msg;
+  var no=d.querySelector('.pask199-no'),yes=d.querySelector('.pask199-yes');
+  no.textContent=T('Not now');yes.textContent=T('Yes');
+  no.addEventListener('click',function(e){e.stopPropagation();closeAsk(btn)});
+  yes.addEventListener('click',function(e){e.stopPropagation();closeAsk();try{flipPaper()}catch(ex){}});
+  d.addEventListener('click',function(e){if(e.target===d)closeAsk(btn)});
+  d.addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();closeAsk(btn)}
+    if(e.key==='Tab'){var f=[no,yes],i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?1:1))%2].focus()}});
+  document.body.appendChild(d);
+  try{no.focus()}catch(e){}
+}
+function onFlipClick(e){
+  var t=e.target&&e.target.closest&&e.target.closest('#pstudio button[onclick^="PT.dark=!PT.dark"]');
+  if(!t||root.LAMP_PAPER_ASK===false)return;
+  if(!hasInk())return;
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  askFlip(t);
+}
+
+/* ---------- A5: Sound Cards stop within 300 ms ---------- */
+var FADE_TC=.02,STOP_AT=.12;
+function hookStop(){
+  var old=root.scStop101;
+  if(typeof old!=='function'||old._ship199||typeof SC101!=='object')return;
+  var w=function(){
+    if(root.LAMP_SC_FAST_STOP===false)return old.apply(this,arguments);
+    var c=null;try{c=typeof AC!=='undefined'&&AC?AC:(typeof ac==='function'?ac():null)}catch(e){}
+    var now=c&&c.currentTime||0;
+    function fade(g){try{g.cancelScheduledValues(now);g.setValueAtTime(Math.max(0,g.value),now);g.setTargetAtTime(0,now,FADE_TC);g.setValueAtTime(0,now+STOP_AT)}catch(e){}}
+    SC101.nodes.forEach(function(n){try{if(n.gain&&c)fade(n.gain);if(n.stop)n.stop(now+STOP_AT+.01)}catch(e){}});
+    if(SC101.master&&c)fade(SC101.master.gain);
+    try{clearTimeout(SC101.t)}catch(e){}
+    SC101.nodes=[];SC101.master=null;SC101.playing=null;
+    document.querySelectorAll('.sc101-card.on').forEach(function(el){el.classList.remove('on')});
+  };
+  w._ship199=1;w._base=old;root.scStop101=w;
+}
+
+/* ---------- A7: keep the friend line and truth line under the friend ---------- */
+function friendLines(){
+  var hub=$('hub');if(!hub||hub.classList.contains('hidden'))return;
+  var fig=hub.querySelector('.today64 .lamp73-figure');if(!fig)return;
+  var cap=fig.querySelector(':scope>figcaption'),line=hub.querySelector('.friendLine101'),tr=hub.querySelector('.friendTruth165');
+  var anchor=cap||fig.lastElementChild;if(!anchor)return;
+  if(line&&line.parentNode!==fig)anchor.after(line);
+  if(line&&line.parentNode===fig)anchor=line;
+  if(tr&&tr.parentNode!==fig)anchor.after(tr);
+}
+var hubObs=null,hubQ=0;
+function watchHub(){
+  var h=$('hub');if(!h||hubObs||typeof MutationObserver!=='function')return;
+  hubObs=new MutationObserver(function(){if(hubQ)return;hubQ=1;Promise.resolve().then(function(){hubQ=0;try{friendLines()}catch(e){}})});
+  hubObs.observe(h,{childList:true,subtree:true});friendLines();
+}
+
+function boot(){try{css()}catch(e){}try{hookNight()}catch(e){}try{hookStop()}catch(e){}try{watchHub()}catch(e){}try{driftState()}catch(e){}}
+document.addEventListener('click',onFlipClick,true);
+document.addEventListener('click',function(e){var t=e.target&&e.target.closest&&e.target.closest('#pstudio button[onclick^="PT.trip=!PT.trip"]');if(t)setTimeout(driftState,0)},false);
+var pObs=null;
+function watchPaint(){var a=$('paint');if(!a||pObs||typeof MutationObserver!=='function')return;pObs=new MutationObserver(function(){driftState()});pObs.observe(a,{childList:true,subtree:true})}
+function boot2(){boot();try{watchPaint()}catch(e){}}
+boot2();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot2);
+window.addEventListener('load',function(){boot2();setTimeout(boot2,0)});
+window.addEventListener('pagehide',function(){closeAsk()});
+root.IL199SHIP={version:'199ship',lift:lift199,ratio:function(a,b){return ratio(rgbOf(a),rgbOf(b))},hasInk:hasInk,friendLines:friendLines};
+})(typeof window!=='undefined'?window:this);
