@@ -1,0 +1,25 @@
+{
+  "_why": "Drafts only. lang/es.json is frozen and NOT edited in the nogender-test copy. Nothing here is loaded by the app. Each item needs Ignacio's OK before it goes anywhere.",
+  "new_english_strings_added_by_test_copy": [],
+  "es_behaviour_in_test_copy": "Spanish keeps working with the existing es.json. The only ES-visible difference is that the picker (¿Niña o niño? / niña / niño) and the '{name}, {who}' suffix no longer appear, because the code that drew them is gone.",
+  "proposed_es_changes_not_applied": {
+    "Lion": {
+      "current_es": "León",
+      "draft_es": "Cachorro de león",
+      "note": "The ES key 'Lion cub' -> 'Cachorro de león' already exists in lang/es.json. 'León' is masculine; the friend is a cub. Applying this means the display name key in v165-174.js NAME165.lioncub changes from 'Lion' to 'Lion cub' in English too (EN 'Lion' -> 'Lion cub'). NOT applied in this test copy."
+    }
+  },
+  "strings_now_unused_but_left_in_lang_files": {
+    "es.json": {
+      "boy": "(existing ES value)",
+      "girl": "(existing ES value)",
+      "A girl or a boy? You can change anytime.": "¿Niña o niño? Puedes cambiar cuando quieras.",
+      "{name}, {who}": "{name}, {who}"
+    },
+    "ar.json": {
+      "A girl or a boy? You can change anytime.": "(existing AR value)"
+    },
+    "proposal": "Delete these four keys from es.json and the picker sentence from ar.json in a later pass, once Ignacio approves."
+  },
+  "other_languages": "de, fr, hi, it, ja, ko, nv, pt, ru, sw, tl, uk, vi, zh have none of these strings; nothing to draft."
+}

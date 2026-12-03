@@ -7,7 +7,7 @@
 (function(root){
 'use strict';
 const ORDER165=['dragon','bee','turtle','fern','owl','fox','moth','phoenix','lamp','suntiger','lioncub','firefly','mosshedgehog','glowcap','axolotl','highlandcow'];
-const SEXED165={fox:1,suntiger:1,lioncub:1,firefly:1,mosshedgehog:1,glowcap:1,axolotl:1,highlandcow:1};
+const TWOLOOK165={fox:1,suntiger:1,lioncub:1,firefly:1,mosshedgehog:1,glowcap:1,axolotl:1,highlandcow:1};
 const RETIRED165={deer_m:1,deer_f:1,deer:1,sprites:1,olivesprite_m:1,olivesprite_f:1,puff:1,dew:1,ember:1};
 const ALIAS165={shell:'turtle',rippleturtle:'turtle',ripple:'turtle',lion:'lioncub',moss:'mosshedgehog',cow:'highlandcow','highland-cow':'highlandcow',sun_tiger:'suntiger',tiger:'suntiger'};
 const NAME165={
@@ -80,20 +80,21 @@ function setLook165(rec,look){
   rec.sex=look==='b'?'m':'f';
   return rec;
 }
-/* returns the art bucket key ('f' or 'm'; internal names of the two drawings) */
-function sexOf165(kind,pid){
+/* returns the art bucket key ('f' or 'm'; the internal names of the two drawings in the pack).
+   'f' is the canonical look for every new profile and the fallback. */
+function bucketOf165(kind,pid){
   kind=canon165(kind);
-  if(!SEXED165[kind])return '';
+  if(!TWOLOOK165[kind])return '';
   try{
     const f=typeof friendsLoad101==='function'?friendsLoad101(pid||pid165()):null;
     if(f&&f[kind])return LOOKBUCKET165[lookFromRec165(f[kind])];
   }catch(e){}
   return 'f';
 }
-function sexFromId165(id,pid){
+function bucketFromId165(id,pid){
   const m=/^([a-z]+)_([mf])$/.exec(id||'');
   if(m)return m[2];
-  return sexOf165(canon165(id),pid);
+  return bucketOf165(canon165(id),pid);
 }
 
 function markup165(kind,stage,sex){
@@ -101,7 +102,7 @@ function markup165(kind,stage,sex){
   kind=canon165(kind);
   const ph=phase165(stage);
   const bucket=pack[kind];if(!bucket)return '';
-  const want=SEXED165[kind]?(sex||'f'):'';
+  const want=TWOLOOK165[kind]?(sex||'f'):'';
   const bySex=bucket[want]||bucket['']||bucket[sex==='m'?'f':'']||bucket.f;
   if(!bySex)return '';
   return bySex[ph]||bySex.hatchling||'';
@@ -113,7 +114,7 @@ function wrapArt165(kind,stage,sex){
   const ph=phase165(stage);
   const uid='c165'+(++n165);
   const pat=PAT165[kind]||'';
-  const sx=SEXED165[kind]?(sex||'f'):'';
+  const sx=TWOLOOK165[kind]?(sex||'f'):'';
   const body=uniq165(inner,uid).replace(/xlink:href=/g,'href=');
   return '<g class="il119 il165" data-il-kind="'+e165(kind)+'" data-il-stage="'+e165(ph)+'" data-il-look="inner" data-il-pattern="'+e165(pat)+'" data-il-variant="'+e165(sx==='m'?'b':(sx==='f'?'a':''))+'" transform="scale(.5)">'+body+'</g>';
 }
@@ -189,7 +190,7 @@ function truth165(kind,stage){
 }
 
 /* ---------- saved-state migration ---------- */
-function pickSexRecord165(f,sp){
+function pickLegacyRecord165(f,sp){
   const a=f[sp+'_f'],b=f[sp+'_m'];
   const score=x=>x?((Number(x.stage)||0)*100+(Number(x.moments)||0)): -1;
   if(score(a)>=score(b)&&a)return {rec:a,sex:'f'};
@@ -201,10 +202,10 @@ function migrateFriends165(f){
   if(!f||typeof f!=='object')f={active:'lamp',offered:false};
   const norm=typeof friendNorm101==='function'?friendNorm101:(x=>x||{});
   ORDER165.forEach(sp=>{
-    if(SEXED165[sp]){
+    if(TWOLOOK165[sp]){
       const cur=f[sp];
       if(!cur||(cur.sex!=='m'&&cur.sex!=='f'&&cur.look!=='a'&&cur.look!=='b'&&!cur.moments&&!cur.stage)){
-        const picked=pickSexRecord165(f,sp);
+        const picked=pickLegacyRecord165(f,sp);
         const base=norm(cur||picked.rec||null);
         const had=cur&&(cur.look==='a'||cur.look==='b'||cur.sex==='m'||cur.sex==='f');
         if(had)setLook165(base,lookFromRec165(cur));
@@ -212,7 +213,7 @@ function migrateFriends165(f){
         f[sp]=base;
       }else if(cur.look!=='a'&&cur.look!=='b'){
         if(cur.sex==='m'||cur.sex==='f')setLook165(f[sp],cur.sex==='m'?'b':'a');
-        else setLook165(f[sp],pickSexRecord165(f,sp).sex==='m'?'b':'a');
+        else setLook165(f[sp],pickLegacyRecord165(f,sp).sex==='m'?'b':'a');
       }else if(cur.sex!==(cur.look==='b'?'m':'f')){
         f[sp].sex=cur.look==='b'?'m':'f';
       }
@@ -234,7 +235,7 @@ function migrateAccents165(pid){
     let changed=false;
     ORDER165.forEach(sp=>{
       if(all[sp])return;
-      if(SEXED165[sp]){
+      if(TWOLOOK165[sp]){
         const src=all[sp+'_f']||all[sp+'_m'];
         if(src){all[sp]=src;changed=true}
       }
@@ -316,7 +317,7 @@ function hook165(){
         ORDER165.forEach(sp=>{
           if(raw[sp]){
             const rec=norm(raw[sp]);
-            if(SEXED165[sp]){
+            if(TWOLOOK165[sp]){
               if(raw[sp].look==='a'||raw[sp].look==='b'||raw[sp].sex==='m'||raw[sp].sex==='f')setLook165(rec,lookFromRec165(raw[sp]));
               else if(f[sp]&&(f[sp].look==='a'||f[sp].look==='b'))setLook165(rec,f[sp].look);
               else setLook165(rec,'a');
@@ -346,7 +347,7 @@ function hook165(){
       const norm=typeof friendNorm101==='function'?friendNorm101:(x=>x||{});
       ORDER165.forEach(sp=>{
         const rec=norm(migrated[sp]);
-        if(SEXED165[sp]&&migrated[sp])setLook165(rec,lookFromRec165(migrated[sp]));
+        if(TWOLOOK165[sp]&&migrated[sp])setLook165(rec,lookFromRec165(migrated[sp]));
         cur[sp]=rec;
       });
       if(migrated.pickNeeded165){
@@ -401,7 +402,7 @@ function hook165(){
       if(retired165(id))return applyAccentMaybe165('lamp',placeholder165(),stage);
       if(shouldPaintNew165(id)){
         const sp=canon165(id);
-        const html=wrapArt165(sp,stage,sexFromId165(id));
+        const html=wrapArt165(sp,stage,bucketFromId165(id));
         if(html)return applyAccentMaybe165(sp,html,stage);
       }
       return prevArt(id,stage);
@@ -416,7 +417,7 @@ function hook165(){
       if(retired165(kind))return applyAccentMaybe165('lamp',placeholder165(),stage);
       if(shouldPaintNew165(kind,opt)){
         const sp=canon165(kind);
-        const html=wrapArt165(sp,stage,sexFromId165(kind));
+        const html=wrapArt165(sp,stage,bucketFromId165(kind));
         if(html)return applyAccentMaybe165(sp,html,stage);
       }
       return prevA.apply(this,arguments);
@@ -445,7 +446,7 @@ function hook165(){
       if(ORDER165.indexOf(sp)<0)return;
       const f=friendsLoad101(who);
       const m=/^([a-z]+)_([mf])$/.exec(id||'');
-      if(m&&SEXED165[sp]){
+      if(m&&TWOLOOK165[sp]){
         f[sp]=f[sp]||(typeof friendNorm101==='function'?friendNorm101(null):{});
         setLook165(f[sp],m[2]==='m'?'b':'a');
       }
@@ -614,7 +615,7 @@ function persistLooks165(){
       try{txt=RAW.get(key);raw=txt?JSON.parse(txt):null}catch(e){return}
       if(!raw||typeof raw!=='object'||Array.isArray(raw))return;
       let changed=false;
-      Object.keys(SEXED165).forEach(sp=>{
+      Object.keys(TWOLOOK165).forEach(sp=>{
         const rec=raw[sp];
         if(!rec||typeof rec!=='object'||Array.isArray(rec))return;
         if(rec.look==='a'||rec.look==='b')return;
@@ -633,8 +634,8 @@ try{if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>markS
 root.IL165={
   version:165,
   order:ORDER165.slice(),
-  sexed:Object.keys(SEXED165),
-  twoLooks:Object.keys(SEXED165),
+  twoLooks:Object.keys(TWOLOOK165),
+  sexed:Object.keys(TWOLOOK165), /* old name, kept so older gates still read it */
   names:NAME165,
   truth:truth165,
   phase:phase165,
@@ -642,8 +643,8 @@ root.IL165={
   retired:retired165,
   art:wrapArt165,
   markup:markup165,
-  sexOf:sexOf165,
-  lookOf:function(kind,pid){return sexOf165(kind,pid)==='m'?'b':'a'},
+  sexOf:bucketOf165, /* old name, kept so older gates still read it */
+  lookOf:function(kind,pid){return bucketOf165(kind,pid)==='m'?'b':'a'},
   placeholder:placeholder165
 };
 })(typeof window!=='undefined'?window:this);
