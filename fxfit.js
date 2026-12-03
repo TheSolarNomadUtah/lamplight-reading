@@ -221,30 +221,31 @@ function placeSmoke(sh,G){
  var ctx=cv.getContext('2d');if(!ctx)return;
  var still=reduced(),nt=night(sh),ps=[],S=dpr*Math.max((!nt&&gw>=300)?1.1:.7,Math.min(1.3,G.D/D_REF)),cxd=(sox+G.cx-x0)*dpr;  /* wise aura is 340 px; a small friend's 0.7–0.9 scale left the plume too faint on the day page */
  var seed=7;var rnd=function(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
- var mk=function(fresh){var e=em[Math.floor(rnd()*em.length)];return {dx:e[0],y:e[1],vx:(rnd()-.5)*.2,vy:-.22-rnd()*.22,age:fresh?0:rnd(),life:1,sz:(12+rnd()*9)*S,t:rnd()*9}};
+ var mk=function(fresh){var e=em[Math.floor(rnd()*em.length)];return {dx:e[0],y:e[1],vx:(rnd()-.5)*.32,vy:-.22-rnd()*.22,age:fresh?0:rnd(),life:1,sz:(12+rnd()*9)*S,t:rnd()*9,oy:(rnd()-.5)*18*S,sr:.68+rnd()*.5,oa:.62+rnd()*.45,sx:.8+rnd()*.3}};
  for(var i=0;i<(still?8:(nt?15:(gw>=300?16:14)));i++)ps.push(mk(false));
  var hex=function(c){c=String(c||'').trim();return c[0]==='#'&&c.length===7?[1,3,5].map(function(i){return parseInt(c.slice(i,i+2),16)}):null};
  var cs=getComputedStyle(sh),cols=[hex(cs.getPropertyValue('--f81-core'))||[255,228,164],hex(cs.getPropertyValue('--f81-tip'))||[255,246,216],hex(cs.getPropertyValue('--f81-halo'))||[219,176,107]];
- if(!nt)cols=(gw>=300)?[[248,192,108],[252,214,156],[242,186,120]]:[[255,214,140],[255,232,190],[236,176,96]];   /* the wise stage's own peach aura sits over the plume and veils it, so only there the wisps are a step deeper to keep the same contrast; every other stage stays pale peach */else cols=[[255,246,222],[255,238,196],[246,224,176]];   /* day: pale peach/gold (not a brown-gray cloud); night cream density unchanged */
+ if(!nt)cols=(gw>=300)?[[248,192,108],[252,214,156],[242,186,120]]:[[255,214,140],[255,232,190],[236,176,96]];   /* the wise stage's own peach aura sits over the plume and veils it, so only there the wisps are a step deeper to keep the same contrast; every other stage stays pale peach */else cols=[[255,232,176],[255,218,148],[255,204,128]];   /* night: warm lamplight, not a gray-white block; day swatches unchanged */
  var Wd=cv.width,Hd=cv.height,raf=0,last=0,frames=[],dead=false;
- var fadePx=fade*dpr,okG=gw>=40&&gh>=40,gxd=((okG?gx+gw/2:sox+G.cx)-x0)*dpr,gyd=((okG?gy+gh/2:soy+G.cy)-y0)*dpr,gR=Math.max(Math.max(gw,gh)/2,G.D*.8)*dpr,innerR=gR*.85,outerR=gR*1.12;
- var fadeAt=function(x,y){var e=Math.min(x,Wd-x,y,Hd-y)/fadePx;if(e<0)e=0;if(e>1)e=1;e=e*e*(3-2*e);
+ var fadePx=fade*dpr,okG=gw>=40&&gh>=40,gxd=((okG?gx+gw/2:sox+G.cx)-x0)*dpr,gyd=((okG?gy+gh/2:soy+G.cy)-y0)*dpr,gR=Math.max(Math.max(gw,gh)/2,G.D*.8)*dpr,innerR=gR*.85,outerR=gR*1.12,ySrc=em[2]?em[2][1]:Hd*.7;
+ var fadeAt=function(x,y){var eX=Math.min(x,Wd-x)/fadePx,eY=y/(fadePx*1.15),eB=(Hd-y)/fadePx,e=Math.min(eX,eY,eB);if(e<0)e=0;if(e>1)e=1;e=e*e*(3-2*e);
   var rr=Math.hypot(x-gxd,y-gyd),rad=1;if(gR>0){if(rr>=outerR)rad=0;else if(rr>innerR){rad=1-(rr-innerR)/(outerR-innerR);rad=rad*rad*(3-2*rad)}}
   return e*rad};
- var puff=function(x,y,r,al,c){var fa=fadeAt(x,y);if(fa<.02)return;al*=fa;var gr=ctx.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba('+c+','+al+')');gr.addColorStop(.55,'rgba('+c+','+(al*(nt?.6:(gw>=300?.68:.55)))+')');gr.addColorStop(1,'rgba('+c+',0)');ctx.fillStyle=gr;ctx.fillRect(x-r,y-r,r*2,r*2)};
+ var puff=function(x,y,r,al,c){var fa=fadeAt(x,y);if(fa<.02)return;al*=fa;var mid=nt?.5:(gw>=300?.68:.55);var blob=function(bx,by,br,ba){if(br<2||ba<.004)return;br=Math.min(br,22*dpr);var gr=ctx.createRadialGradient(bx,by,0,bx,by,br);gr.addColorStop(0,'rgba('+c+','+ba+')');gr.addColorStop(.32,'rgba('+c+','+(ba*mid)+')');gr.addColorStop(.7,'rgba('+c+','+(ba*.14)+')');gr.addColorStop(1,'rgba('+c+',0)');ctx.fillStyle=gr;ctx.fillRect(bx-br,by-br,br*2,br*2)};blob(x,y,r,al);blob(x+r*.34,y-r*.22,r*.6,al*.5);blob(x-r*.3,y+r*.16,r*.5,al*.4);blob(x+r*.08,y-r*.48,r*.44,al*.34);blob(x-r*.4,y-r*.2,r*.4,al*.28)};
  var draw=function(step){ctx.clearRect(0,0,Wd,Hd);
   for(var i=0;i<ps.length;i++){var p=ps[i];
-   if(step){p.t+=.006*step;p.age+=.0026*step;var nx=noise(p.dx*.01,p.t),ny=noise(p.y*.01+3,p.t);p.vx+=(nx-.5)*.04*step;p.vy+=(ny-.5)*.02*step-.004*step;p.vx*=.97;p.vy*=.97;p.dx+=p.vx*step*dpr;p.y+=p.vy*step*dpr;
+   if(step){p.t+=.006*step;p.age+=.0026*step;var nx=noise(p.dx*.01,p.t),ny=noise(p.y*.01+3,p.t);p.vx+=(nx-.5)*.05*step;p.vy+=(ny-.5)*.025*step-.004*step;p.vx*=.96;p.vy*=.97;p.dx+=p.vx*step*dpr;p.y+=p.vy*step*dpr;
     if(p.age>=p.life||p.y<-p.sz||fadeAt(cxd,p.y)<.015){ps[i]=mk(true);continue}}
    var kk=Math.min(1,p.age/p.life),r=p.sz*(1+kk*1.1);
    var al=(nt?.95:.95)*Math.sin(Math.max(.05,kk)*Math.PI)*Math.max(0,Math.min(1,(p.y-r*.55)/(Hd*.28)));if(al<.004)continue;var c=cols[i%3];
-   puff(cxd-p.dx,p.y,r,al,c);puff(cxd+p.dx,p.y,r,al,c)}};
+   var rise=Math.max(0,Math.min(1,(ySrc-p.y)/Math.max(24*dpr,ySrc*.9))),tap=1-.42*rise,sw=Math.sin((p.t||0)*1.2+p.y*.03)*5*S;
+   puff(cxd-p.dx*tap+sw,p.y,r,al,c);puff(cxd+p.dx*(p.sx||1)*tap+sw*.5,p.y+(p.oy||0),r*(p.sr||1),al*(p.oa||1),c)}};
  var btop=(soy+G.box[1]-y0)*dpr;var pose=function(){seed=7;ps=[];var n=still?8:(nt?15:(gw>=300?16:14));var minY=fadePx*1.2;for(var i=0;i<n;i++){var p=mk(false);p.age=.2+.6*((i*.37)%1);p.y=Math.max(minY,p.y-(.06*Hd+p.age*48*dpr));var rr=p.sz*(1+p.age*1.1);p.y=Math.min(p.y,btop+G.bh*.26*dpr-rr*.9);ps.push(p)}};   /* resting pose keeps every puff's lower edge in the body's top quarter */
  var paused=function(){try{var a=document.getAnimations();return a.length>0&&a.every(function(x){return x.playState==='paused'})}catch(e){return false}};
  var froze=false;
  var loop=function(t){if(dead)return;if(!cv.isConnected){dead=true;return}raf=requestAnimationFrame(loop);
   if(document.hidden||!cv.getClientRects().length)return;
-  if(paused()){if(!froze){pose();froze=true}draw(0);return}froze=false;
+  if(paused()&&!window.__fxfitSmokeLive){if(!froze){pose();froze=true}draw(0);return}froze=false;
   if(last&&t-last<33)return;
   var dt=last?Math.min(50,t-last):33;if(last){frames.push(t-last);if(frames.length>48)frames.shift();
    if(frames.length>=30){var md=frames.slice().sort(function(a,b){return a-b})[Math.floor(frames.length/2)];if(md>52){dead=true;cancelAnimationFrame(raf);draw(0);return}}}
