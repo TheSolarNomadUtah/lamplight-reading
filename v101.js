@@ -993,12 +993,18 @@ function friendsPut101(f,pid){
  if(typeof getProfiles==='function'&&!getProfiles().list.some(p=>p.id===id))return;
  if(typeof RAW==='undefined')return;
  const norm=typeof friendNorm101==='function'?friendNorm101:(x=>x||{});
- RAW.set('lamp_friends101@'+id,JSON.stringify({
+ /* v200: this writer only owns active, offered and five friends. Everything else already saved (the other friends, their
+    sex and egg fields, the _f/_m records of older saves, egg199mig, sprites) is kept, not erased. */
+ let kept=null;
+ try{kept=typeof safeJSON==='function'?safeJSON(RAW.get('lamp_friends101@'+id),null):null}catch(e){}
+ const out=(kept&&typeof kept==='object'&&!Array.isArray(kept))?Object.assign({},kept):{};
+ Object.assign(out,{
   active:(typeof FRIENDS101!=='undefined'&&FRIENDS101.includes(f.active))?f.active:'lamp',
   offered:!!f.offered,
   moth:norm(f.moth),owl:norm(f.owl),turtle:norm(f.turtle),
   dragon:norm(f.dragon),phoenix:norm(f.phoenix)
- }));
+ });
+ RAW.set('lamp_friends101@'+id,JSON.stringify(out));
 }
 function friendActive101(pid){return friendsLoad101(pid).active||'lamp'}
 function friendKindName101(kind){return kind==='moth'?gT('Moth'):kind==='owl'?gT('Owl'):gT('Lamp')}

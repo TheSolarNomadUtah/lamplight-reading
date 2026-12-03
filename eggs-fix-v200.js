@@ -8,6 +8,9 @@
       egg199mig mark, so v199 re-ran its upgrade check, saw the Lamp's older store had been touched, and marked the
       friend legacy199 while inEgg was still set. An egg is never legacy. The flag is cleared on load and save, and the
       button is not drawn for a friend who is an egg (the tile already is the egg).
+   4. (Saves) Leaving a page can no longer wipe friends' progress. See v99.js (boot waits for every script), v101.js (the
+      base saver keeps what it does not own) and v199.js (the saved egg199mig mark is read back, so the upgrade check and a
+      full save no longer run on every load).
    3. The "See their egg" tap was bound to each button when a picker was built, and opening Kids builds the picker
       twice (the second time from the deferred lampMountAll73). A button from any picker build that skipped the bind
       did nothing. One capture-phase listener on the document now handles every [data-egg-card] button, whenever and
@@ -87,12 +90,33 @@ if(typeof friendPickerHTML101==='function'&&!friendPickerHTML101._ef200){
 
 /* ---- 3. one listener for every "See their egg" button ---- */
 var lastOpen=0;
+function css(){
+  if(document.getElementById('il200eggcss'))return;
+  var s=document.createElement('style');
+  s.id='il200eggcss';
+  /* A browser with no <dialog>.showModal (Safari before 15.4) got the card appended at the very bottom of the page, out of
+     view, so the tap looked dead. It is now a fixed, centred card over a dim wash that always sits in the window. */
+  s.textContent='dialog.egg199-card.fx200{position:fixed;left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);margin:0;'+
+    'display:block;z-index:2147483000;width:min(28rem,calc(100vw - 24px));max-height:92vh;overflow:auto;'+
+    'box-shadow:0 0 0 100vmax rgba(18,14,24,.67)}';
+  (document.head||document.documentElement).appendChild(s);
+}
+function hasModal(){
+  try{return typeof HTMLDialogElement!=='undefined'&&typeof HTMLDialogElement.prototype.showModal==='function'}catch(ex){return false}
+}
 function openCard(btn){
   var now=Date.now();
   if(now-lastOpen<500)return;
   if(document.querySelector('dialog.egg199-card[open]'))return;
   lastOpen=now;
-  try{G.openCard(btn.getAttribute('data-egg-card'),btn.getAttribute('data-egg-pid'))}
+  try{
+    G.openCard(btn.getAttribute('data-egg-card'),btn.getAttribute('data-egg-pid'));
+    if(!hasModal()){
+      css();
+      var d=document.querySelector('dialog.egg199-card');
+      if(d){d.classList.add('fx200');d.setAttribute('open','')}
+    }
+  }
   catch(ex){lastOpen=0}
 }
 function onTap(ev){
@@ -103,6 +127,26 @@ function onTap(ev){
   openCard(b);
 }
 document.addEventListener('click',onTap,true);
+
+/* Part 4. v199 repaints the Kids picker only after two animation frames. When frames are held back (a window behind
+   another one, a throttled page) a tap on a friend changed the saved friend but the tiles and the See their egg button
+   stayed on the old friend for seconds, so the tap looked dead. After a pick, repaint the picker at once if it is stale. */
+(function(){
+  if(typeof friendPick101!=='function'||friendPick101._v200)return;
+  var prev=friendPick101;
+  friendPick101=function(id,pid){
+    var r=prev.apply(this,arguments);
+    try{
+      var on=document.querySelector('.friendPick101 button.on,[data-friends101] button.on');
+      var who=pid||(document.getElementById('pform')&&document.getElementById('pform').dataset.pid73)||(typeof curPid==='function'?curPid():'');
+      var act=typeof friendActive101==='function'?friendActive101(who):'';
+      if(on&&act&&on.getAttribute('data-friend')!==act&&typeof friendPickerAttach101==='function')friendPickerAttach101();
+    }catch(ex){}
+    return r;
+  };
+  for(var k in prev)if(Object.prototype.hasOwnProperty.call(prev,k))friendPick101[k]=prev[k];
+  friendPick101._v200=1;
+})();
 
 root.IL200EGGFIX={version:200,clean:clean};
 })(typeof window!=='undefined'?window:this);

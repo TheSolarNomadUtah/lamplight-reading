@@ -236,6 +236,14 @@ function hookNorm199(){
     var prevL=friendsLoad101;
     friendsLoad101=function(pid){
       var f=prevL.apply(this,arguments)||{active:'lamp'};
+      /* v200: the older loaders rebuild f from fixed keys, so the saved egg199mig mark never reached it and the upgrade check
+         plus a full save ran on every single load. Carry the saved mark over. */
+      if(!f.egg199mig){
+        try{
+          var rawM=(typeof RAW!=='undefined'&&typeof safeJSON==='function')?safeJSON(RAW.get('lamp_friends101@'+(pid||pid199())),null):null;
+          if(rawM&&rawM.egg199mig)f.egg199mig=1;
+        }catch(ex){}
+      }
       migrate199(f,pid);
       if(f._egg199dirty&&!friendsLoad101._writing){
         delete f._egg199dirty;
