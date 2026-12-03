@@ -4,10 +4,9 @@
    1. The friend picker drew EVERY tile as an egg whenever the friend who is with the kid was an egg.
       Cause: the picker asks lampViewStage74() for each tile's stage before it tells the art which friend the tile is
       for, so v199 looked at the active friend's egg flag instead of the tile's own. A tile now uses its own friend.
-   2. "See their egg" showed on a friend who is still an egg. Cause: an older save (v165 friendsPut101) drops the
-      egg199mig mark, so v199 re-ran its upgrade check, saw the Lamp's older store had been touched, and marked the
-      friend legacy199 while inEgg was still set. An egg is never legacy. The flag is cleared on load and save, and the
-      button is not drawn for a friend who is an egg (the tile already is the egg).
+   2. An egg is never legacy (an older save could stamp legacy199 on a live egg; that flag is cleared on load and save).
+      "See their egg" is not drawn on any screen or profile. The egg card code stays, so nothing breaks if the card is
+      never opened, but the button is stripped from every picker build and removed from the page if it appears.
    4. (Saves) Leaving a page can no longer wipe friends' progress. See v99.js (boot waits for every script), v101.js (the
       base saver keeps what it does not own) and v199.js (the saved egg199mig mark is read back, so the upgrade check and a
       full save no longer run on every load).
@@ -48,7 +47,7 @@ if(typeof lampViewStage74==='function'&&!lampViewStage74._ef200){
   lampViewStage74._base=pV._base||pV;
 }
 
-/* ---- 2. an egg is never legacy, and an egg gets no "See their egg" button ---- */
+/* ---- 2. an egg is never legacy, and "See their egg" is not drawn anywhere ---- */
 function clean(f){
   if(!f||typeof f!=='object')return f;
   var kinds=['dragon','bee','turtle','fern','owl','fox','moth','phoenix','lamp','suntiger','lioncub','firefly','mosshedgehog','glowcap','axolotl','highlandcow'],i,r;
@@ -75,10 +74,9 @@ if(typeof friendPickerHTML101==='function'&&!friendPickerHTML101._ef200){
   friendPickerHTML101=function(id){
     var html=pH.apply(this,arguments);
     try{
-      if(html&&html.indexOf('data-egg-card="')>=0){
-        var who=id||pid(),f=typeof friendsLoad101==='function'?friendsLoad101(who):null;
-        var cur=f&&canon(f.active);
-        if(cur&&G.inEgg(cur,who))html=html.replace(/<p class="egg199-card-wrap">[\s\S]*?<\/p>/,'');
+      if(html){
+        html=html.replace(/<p class="egg199-card-wrap">[\s\S]*?<\/p>/g,'');
+        html=html.replace(/<button\b[^>]*data-egg-card="[^"]*"[^>]*>[\s\S]*?<\/button>/g,'');
       }
     }catch(ex){}
     return html;
@@ -87,6 +85,35 @@ if(typeof friendPickerHTML101==='function'&&!friendPickerHTML101._ef200){
   friendPickerHTML101._v199=friendPickerHTML101._v199||1;
   friendPickerHTML101._base=pH._base||pH;
 }
+function hideEggBtn(root){
+  try{
+    var box=root&&root.querySelectorAll?root:document;
+    var list=box.querySelectorAll('[data-egg-card], button.egg199-card-btn, p.egg199-card-wrap, .egg199-card-wrap');
+    for(var i=0;i<list.length;i++){
+      var n=list[i];
+      if(n&&n.parentNode)n.parentNode.removeChild(n);
+    }
+  }catch(ex){}
+}
+if(typeof friendPickerAttach101==='function'&&!friendPickerAttach101._ef200hide){
+  var pA=friendPickerAttach101;
+  friendPickerAttach101=function(){
+    var r=pA.apply(this,arguments);
+    hideEggBtn(document.getElementById('pform')||document);
+    return r;
+  };
+  for(var k in pA)if(Object.prototype.hasOwnProperty.call(pA,k))friendPickerAttach101[k]=pA[k];
+  friendPickerAttach101._ef200hide=1;
+}
+try{
+  if(!root._ef200hideMo&&typeof MutationObserver==='function'){
+    var mo=new MutationObserver(function(){hideEggBtn(document)});
+    mo.observe(document.documentElement,{childList:true,subtree:true});
+    root._ef200hideMo=1;
+  }
+}catch(ex){}
+hideEggBtn(document);
+
 
 /* ---- 3. one listener for every "See their egg" button ---- */
 var lastOpen=0;
@@ -147,6 +174,24 @@ document.addEventListener('click',onTap,true);
   for(var k in prev)if(Object.prototype.hasOwnProperty.call(prev,k))friendPick101[k]=prev[k];
   friendPick101._v200=1;
 })();
+
+/* If anything still opens the egg card (the button is gone), a browser with no showModal must see it in the window. */
+if(typeof G.openCard==='function'&&!G.openCard._ef200){
+  var pOpen=G.openCard;
+  G.openCard=function(){
+    var r=pOpen.apply(this,arguments);
+    try{
+      if(!hasModal()){
+        css();
+        var d=document.querySelector('dialog.egg199-card');
+        if(d){d.classList.add('fx200');d.setAttribute('open','')}
+      }
+    }catch(ex){}
+    return r;
+  };
+  G.openCard._ef200=1;
+  try{if(typeof root.openEggCard199==='function')root.openEggCard199=G.openCard}catch(ex){}
+}
 
 root.IL200EGGFIX={version:200,clean:clean};
 })(typeof window!=='undefined'?window:this);
