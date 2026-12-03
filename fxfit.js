@@ -165,7 +165,7 @@ function clearOwn(sh){sh.querySelectorAll(':scope>.fxfit-layer').forEach(functio
  var s=sh.__fxfitSmoke;if(s){s.stop();sh.__fxfitSmoke=null}}
 function box(el,x,y,w,h){el.style.left=x.toFixed(1)+'px';el.style.top=y.toFixed(1)+'px';el.style.width=w.toFixed(1)+'px';el.style.height=h.toFixed(1)+'px'}
 function placeRim(sh,G,key,g){
- var gap=Math.max(2.5,.03*G.D),th=Math.max(5,.075*G.D);
+ var gap=Math.max(2.5,.03*G.D),th=Math.max(5,.065*G.D);  /* outer extent gap+th ~ .095 D; soft fall stays inside the 0.16 D gate band */
  rimMask(key,g,gap,th,G.m,function(u){
   if(!sh.isConnected)return;
   var el=sh.querySelector(':scope>.fxfit-rim');if(!el){el=document.createElement('div');el.className='fxfit-layer fxfit-rim';el.setAttribute('aria-hidden','true');
