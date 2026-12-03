@@ -1,7 +1,9 @@
 /* Lamplight Paint stamps, round 3 — preview wrap.
  * Bundles Art Director drop-in plus the app hook. Loads after v199.js.
  * Local preview only. No service-worker bump. Do not ship until Ignacio OKs it.
- * Drop-in re-pulled after AD thickened butterfly antennae and rounded the lotus centre petal.
+ * Drop-in re-pulled after AD added turtle plates/eye/flippers, a five-petal
+ * flower with a solid centre, a single-crescent moon (_selfKeyline skip),
+ * and left planet geometry unchanged.
  */
 /* Lamplight Paint stamps, round 3. Drop-in for STAMP101 (v101-art.js). PREVIEW ONLY.
  * Do not paste into reading-app until Ignacio OKs it in Builder's chat.
@@ -31,9 +33,10 @@
  *     delete x._stampKeyline;
  *   Threshold is now 3:1 (was 2:1 in v2). The outline is drawn OUTSIDE the silhouette, device px
  *   max(1.5, 0.06 * s), under the tint, so there are no seams inside overlapping parts and holes
- *   keep an edge. For the stamps this round does not touch (star, moon, flower, heart, fish,
- *   turtle) call them through withKeyline(x, fn, q, s, keyColour), which draws the same outline
- *   in a first pass and then the stamp normally.  Do not set a keyline on the button preview.
+ *   keep an edge. Moon, flower and turtle are now owned paths (self keyline) so they keep
+ *   inner holes (eye, scutes, petals, the crescent cut) and are not run through a two-pass
+ *   withKeyline that would also retrigger v199's rich sticker wrap. Star, heart and fish still
+ *   go through withKeyline: a shadowless raw silhouette, then one rich pass. No keyline on buttons.
  *
  * Mirror tool: symPts() mirrors/rotates positions only, stamps are not flipped. butterfly, lotus
  * and snowflake are symmetric, so mirrored copies look right. planet (tilt), bird and fish just repeat.
@@ -70,6 +73,13 @@
   /** Keyline thickness outside the silhouette, device px. Same rule as the sheet. */
   function keylineWidth(s) { return Math.max(1.5, s * 0.06); }
 
+  /* Turn off canvas shadow for a keyline stroke so the outline does not get a second, heavier halo. */
+  function withoutShadow(x, fn) {
+    var sb = x.shadowBlur, sc = x.shadowColor, sx = x.shadowOffsetX, sy = x.shadowOffsetY;
+    x.shadowBlur = 0; x.shadowOffsetX = 0; x.shadowOffsetY = 0; x.shadowColor = 'transparent';
+    try { fn(); } finally { x.shadowBlur = sb; x.shadowColor = sc; x.shadowOffsetX = sx; x.shadowOffsetY = sy; }
+  }
+
   /* Single-path fill with the optional outline under it. */
   function fillStamp(x, s) {
     var key = x._stampKeyline;
@@ -77,21 +87,37 @@
       x.save();
       x.strokeStyle = key; x.lineJoin = 'round'; x.lineCap = 'round';
       x.lineWidth = 2 * keylineWidth(s);
-      x.stroke();
+      withoutShadow(x, function () { x.stroke(); });
       x.restore();
     }
     x.fill();
   }
 
-  /* Two-pass keyline for stamps this file does not own (several fills per stamp). */
+  /* Two-pass keyline for stamps this file does not own (star, heart, fish, and any rich wrap).
+   * If fn (or its _orig) already honours x._stampKeyline, just draw it once — a second pass
+   * would double the outline and, on night, retrigger v199's sticker glow (the moon's heavy halo).
+   * Otherwise: a shadowless raw silhouette in the key colour, then one normal/rich draw. */
   function withKeyline(x, fn, c, s, keyColour) {
+    var raw = fn;
+    while (raw && raw._orig) raw = raw._orig;
+    if (fn && (fn._selfKeyline || (raw && raw._selfKeyline))) {
+      fn(x, c, s);
+      return;
+    }
     if (keyColour) {
       x.save();
-      x.fillStyle = keyColour; x.strokeStyle = keyColour;
-      x.lineJoin = 'round'; x.lineCap = 'round'; x.lineWidth = 2 * keylineWidth(s);
-      var f0 = x.fill, own = Object.prototype.hasOwnProperty.call(x, 'fill');
-      x.fill = function () { f0.apply(x, arguments); x.stroke.apply(x, arguments.length && typeof arguments[0] === 'object' ? [arguments[0]] : []); };
-      try { fn(x, c, s); } finally { if (own) x.fill = f0; else delete x.fill; x.restore(); }
+      withoutShadow(x, function () {
+        x.fillStyle = keyColour; x.strokeStyle = keyColour;
+        x.lineJoin = 'round'; x.lineCap = 'round'; x.lineWidth = 2 * keylineWidth(s);
+        var f0 = x.fill, own = Object.prototype.hasOwnProperty.call(x, 'fill');
+        x.fill = function () {
+          f0.apply(x, arguments);
+          x.stroke.apply(x, arguments.length && typeof arguments[0] === 'object' ? [arguments[0]] : []);
+        };
+        try { (raw || fn)(x, c, s); }
+        finally { if (own) x.fill = f0; else delete x.fill; }
+      });
+      x.restore();
     }
     fn(x, c, s);
   }
@@ -102,7 +128,10 @@
     butterfly: 'M-73 34l10 4 5 1 9 1 5 0 5 -1 5 0 7 -3 5 -2 3 -2 5 -4 1 2 0 -8 0 -9 -3 5 -2 2 -2 3 -3 2 -3 2 -3 1 -8 2 -7 1 -9 0 -8 -2 -4 -1 -8 -3 -8 -5 -4 -2 -6 -6 -3 -3 -5 -7 -2 -3 -3 -8 -1 -3 -1 -8 0 -3 1 -4 0 -3 2 -3 1 -3 2 -3 2 -2 3 -3 2 -2 3 -2 4 -1 3 -2 8 -1 8 -1 8 1 4 1 8 3 8 4 8 5 6 6 6 6 4 7 2 4 2 6 2 -8 1 -6 2 -3 -4 -2 -2 -3 -1 -2 -1 -3 0 -2 1 -4 0 -1 -2 -8 -2 -5 -2 -2 -2 -4 -2 -1 -3 -2 -1 0 -2 1 -4 1 -3 0 -2 0 -2 -1 -3 -2 -1 -2 -2 -3 -1 -4 0 -2 2 -3 2 -3 1 -2 4 -1 3 -1 4 1 4 1 2 3 3 1 4 2 5 3 4 3 4 6 2 4 3 6 3 -6 2 -4 2 -3 3 -3 3 -3 3 -2 3 -2 6 -2 1 -1 3 -3 4 -1 2 0 3 1 4 1 2 3 2 4 1 3 0 2 -2 4 -2 3 -3 2 -2 1 -3 0 -4 0 -2 -1 -2 -1 -1 0 -3 2 -3 3 -3 4 -1 2 -3 11 0 1 1 4 -1 3 0 2 -1 2 -2 3 -4 2 2 3 1 6 2 8 2 -6 4 -7 5 -7 6 -6 7 -6 8 -4 4 -2 8 -3 4 -1 8 -1 8 1 8 1 7 3 3 2 2 2 3 3 2 2 2 3 1 3 2 3 0 3 1 4 0 3 0 4 -2 7 -3 8 -4 7 -6 6 -3 3 -7 5 -8 5 -8 3 -4 1 -8 2 -9 0 -7 -1 -8 -2 -3 -1 -3 -2 -3 -2 -2 -3 -2 -2 -3 -5 0 9 0 8 1 -2 5 4 3 2 5 2 4 2 8 1 5 1 5 0 5 0 9 -2 5 -2 5 -2 3 5 4 6 2 6 1 3 1 6 0 6 -2 5 -1 3 -3 5 -2 2 -4 3 -6 2 -5 2 -7 0 -3 0 -6 -2 -3 -1 -7 -3 -3 -1 -3 -2 -5 -5 -3 -2 -4 -6 -2 -3 -3 -6 -1 -3 -1 -4 -2 7 -1 5 -2 4 -3 2 -1 0 -1 1 -1 -1 -1 0 -3 -2 -1 -2 -2 -7 -2 -7 -1 4 -1 3 -3 6 -2 3 -4 6 -3 2 -5 5 -3 2 -3 1 -7 3 -3 1 -6 2 -3 0 -7 0 -5 -2 -6 -2 -4 -3 -2 -2 -3 -5 -1 -3 -2 -5 0 -6 1 -6 1 -3 2 -6 2 -3 4 -6zM-77 -13l2 2 1 1 2 2 2 0 1 1 3 0 2 -1 3 -1 2 -2 1 -1 1 -1 1 -3 1 -3 -1 -1 0 -2 -1 -3 -1 -1 -2 -2 -1 -1 -3 -1 -2 0 -3 0 -3 0 -1 1 -2 2 -1 1 -2 3 0 1 -1 2 0 3 1 3zM75 -27l-2 -2 -1 -1 -3 0 -2 0 -1 0 -3 0 -2 1 -2 2 -1 1 -2 3 0 1 -1 3 1 3 0 2 1 1 2 2 2 2 2 1 3 1 1 0 2 0 3 -1 2 -2 1 -1 2 -2 1 -1 1 -3 0 -2 0 -1 -1 -3 -1 -2z',
     planet: 'M61 28l-5 8 -5 7 -3 3 -6 6 -7 5 -8 4 -4 2 -8 2 -5 1 -8 1 -5 0 -8 -1 -5 -1 -4 -1 -6 -3 9 -2 13 -5 12 -4 12 -5 12 -6 11 -6 12 -6 8 -5zM114 -42l-1 3 -2 5 -3 6 -5 6 -5 6 -7 6 -12 10 -13 9 -11 7 -10 6 -17 9 -12 5 -12 5 -12 5 -12 4 -17 5 -16 4 -11 1 -9 2 -13 0 -7 -1 -7 -1 -5 -2 -4 -3 -2 -1 -2 -4 -1 -4 0 -4 2 -5 1 -3 3 -6 5 -6 2 -3 6 -6 8 -6 11 -9 0 9 1 5 2 8 -5 5 -2 3 -1 3 -1 3 0 1 1 1 1 2 2 1 5 2 7 0 5 0 6 -1 14 -3 16 -5 16 -6 18 -7 16 -8 16 -8 14 -9 11 -8 7 -6 3 -4 3 -3 2 -3 1 -3 0 -2 -1 -1 -1 -2 -2 -1 -2 -1 -5 -1 -7 0 -5 -7 -3 -3 -7 -7 15 -2 14 -2 12 0 7 1 3 1 5 2 2 1 2 2 3 3 2 4 0 2zM58 -19l-8 6 -10 6 -19 10 -20 10 -21 8 -8 2 -12 4 -10 2 -9 2 -4 -8 -2 -8 -1 -5 -1 -8 0 -5 1 -8 1 -5 1 -4 3 -8 5 -8 2 -3 6 -7 3 -3 3 -3 7 -5 8 -4 4 -2 8 -2 5 -1 8 -1 9 1 4 0 9 2 4 2 8 3 7 5 7 6 6 6 2 3 5 8 4 8z',
     paw: 'M9 -4l4 1 9 3 8 3 4 3 7 5 3 3 3 3 2 4 2 3 2 4 1 4 1 4 0 4 0 4 -1 6 -1 2 -3 5 -4 3 -5 3 -5 1 -5 1 -6 -1 -3 0 -14 -5 -5 -1 -3 0 -3 0 -4 1 -6 1 -6 3 -6 1 -3 1 -5 0 -6 -1 -2 -1 -5 -3 -2 -1 -3 -4 -3 -5 -1 -6 0 -4 0 -4 1 -4 1 -4 2 -4 2 -3 2 -4 3 -3 3 -3 7 -5 8 -5 9 -3 8 -2 5 0 4 -1zM-64 -2l2 6 1 6 0 5 -1 3 -3 4 -1 1 -2 2 -5 1 -3 0 -3 0 -5 -3 -5 -3 -3 -3 -4 -5 -2 -6 -1 -4 -1 -5 1 -5 1 -3 2 -3 2 -2 3 -1 3 -1 3 0 5 1 4 2 3 2 4 4 3 3zM92 17l-4 4 -4 2 -3 2 -5 1 -3 0 -5 -1 -2 -2 -1 -1 -3 -4 -1 -5 0 -3 1 -6 2 -6 3 -5 4 -5 4 -2 5 -3 3 -1 4 0 4 1 2 0 2 2 2 2 2 3 1 3 0 4 0 3 -1 4 -1 4 -2 4zM-10 -36l-1 6 -1 6 -3 5 -3 2 -1 1 -3 2 -4 0 -1 1 -4 -1 -1 0 -4 -2 -4 -4 -4 -5 -3 -6 -1 -4 -1 -7 1 -4 0 -4 3 -6 3 -4 3 -3 3 -1 3 -1 3 0 4 1 3 2 4 4 3 3 2 3 2 5 1 4zM46 -29l-3 6 -3 3 -3 3 -5 3 -3 0 -2 1 -1 -1 -4 0 -3 -2 -2 -2 -2 -1 -3 -5 -1 -6 -1 -4 0 -7 2 -6 2 -5 3 -5 5 -4 4 -3 4 -1 3 0 3 1 3 1 3 3 2 2 2 4 2 4 1 6 0 4 -1 5z',
-    lotus: 'M93 64l8 2 3 1 2 1 1 1 0 1 -1 1 -2 1 -7 2 -9 1 -12 2 -14 1 -17 1 -17 0 -28 1 -37 -1 -25 -1 -14 -1 -12 -2 -9 -1 -7 -2 -2 -1 -1 -1 0 -1 1 -1 5 -2 8 -2 16 -2 3 3 8 3 9 3 7 2 8 1 9 0 8 -1 7 -2 8 -4 2 -1 1 -3 3 1 3 1 4 0 4 -2 1 3 2 1 8 4 8 2 8 1 7 0 8 -1 9 -2 8 -3 8 -3 3 -3zM-97 39l-6 -7 -5 -6 -4 -7 7 -5 7 -3 8 -3 9 -2 1 4 4 8 5 7 6 8 6 6 6 6 7 5 8 4 6 2 -42 0 -4 -2 -7 -5 -6 -5zM103 32l-6 7 -6 5 -6 5 -7 5 -4 2 -42 0 6 -2 8 -4 7 -5 6 -6 6 -6 6 -8 5 -7 4 -8 1 -4 9 2 8 3 7 3 7 5 -4 7zM-64 21l-5 -7 -4 -8 -4 -8 -2 -8 -2 -9 -2 -9 0 -8 0 -9 9 0 9 2 8 2 9 3 5 2 -2 4 -2 8 -2 11 -1 8 0 10 1 9 3 10 3 9 5 8 6 7 -3 -1 -6 -3 -7 -5 -6 -5 -5 -6zM81 -19l-2 9 -2 8 -4 8 -4 8 -5 7 -5 7 -5 6 -6 5 -7 5 -6 3 -3 1 6 -7 5 -8 3 -9 3 -10 1 -9 0 -10 -1 -8 -2 -11 -2 -8 -2 -4 5 -2 9 -3 8 -2 9 -2 9 0 0 9 0 8zM-25 45l-7 -8 -4 -7 -3 -7 -2 -9 -1 -8 0 -9 0 -9 2 -9 3 -10 3 -8 4 -9 4 -7 6 -8 7 -8 6 -6 2 -1 3 -1 3 -1 2 1 2 1 2 1 7 7 6 7 6 8 4 7 5 9 2 8 3 9 2 10 0 8 0 9 -1 9 -2 7 -3 8 -4 8 -6 7 -6 5 -8 5 -6 2 -12 0 -6 -2 -7 -4z'
+    lotus: 'M93 64l8 2 3 1 2 1 1 1 0 1 -1 1 -2 1 -7 2 -9 1 -12 2 -14 1 -17 1 -17 0 -28 1 -37 -1 -25 -1 -14 -1 -12 -2 -9 -1 -7 -2 -2 -1 -1 -1 0 -1 1 -1 5 -2 8 -2 16 -2 3 3 8 3 9 3 7 2 8 1 9 0 8 -1 7 -2 8 -4 2 -1 1 -3 3 1 3 1 4 0 4 -2 1 3 2 1 8 4 8 2 8 1 7 0 8 -1 9 -2 8 -3 8 -3 3 -3zM-97 39l-6 -7 -5 -6 -4 -7 7 -5 7 -3 8 -3 9 -2 1 4 4 8 5 7 6 8 6 6 6 6 7 5 8 4 6 2 -42 0 -4 -2 -7 -5 -6 -5zM103 32l-6 7 -6 5 -6 5 -7 5 -4 2 -42 0 6 -2 8 -4 7 -5 6 -6 6 -6 6 -8 5 -7 4 -8 1 -4 9 2 8 3 7 3 7 5 -4 7zM-64 21l-5 -7 -4 -8 -4 -8 -2 -8 -2 -9 -2 -9 0 -8 0 -9 9 0 9 2 8 2 9 3 5 2 -2 4 -2 8 -2 11 -1 8 0 10 1 9 3 10 3 9 5 8 6 7 -3 -1 -6 -3 -7 -5 -6 -5 -5 -6zM81 -19l-2 9 -2 8 -4 8 -4 8 -5 7 -5 7 -5 6 -6 5 -7 5 -6 3 -3 1 6 -7 5 -8 3 -9 3 -10 1 -9 0 -10 -1 -8 -2 -11 -2 -8 -2 -4 5 -2 9 -3 8 -2 9 -2 9 0 0 9 0 8zM-25 45l-7 -8 -4 -7 -3 -7 -2 -9 -1 -8 0 -9 0 -9 2 -9 3 -10 3 -8 4 -9 4 -7 6 -8 7 -8 6 -6 2 -1 3 -1 3 -1 2 1 2 1 2 1 7 7 6 7 6 8 4 7 5 9 2 8 3 9 2 10 0 8 0 9 -1 9 -2 7 -3 8 -4 8 -6 7 -6 5 -8 5 -6 2 -12 0 -6 -2 -7 -4z',
+    moon: 'M98 30l-4 11 -5 8 -5 9 -6 7 -7 7 -7 7 -8 5 -9 5 -9 4 -9 3 -10 3 -9 1 -10 0 -10 -1 -10 -1 -9 -3 -9 -4 -9 -4 -8 -5 -8 -6 -7 -7 -6 -7 -6 -9 -5 -8 -4 -9 -3 -9 -2 -10 -1 -10 -1 -9 1 -10 2 -10 2 -9 4 -10 4 -8 6 -9 6 -7 6 -7 8 -7 8 -5 8 -5 9 -4 10 -3 9 -3 10 -1 10 0 10 1 9 1 10 3 4 2 7 3 9 4 6 4 4 3 4 3 5 5 3 4 5 5 5 6 2 5 4 6 2 4 4 11 -4 -7 -4 -6 -4 -5 -5 -5 -6 -5 -6 -4 -6 -3 -6 -3 -7 -2 -7 -1 -7 -1 -7 0 -7 1 -7 1 -7 2 -6 3 -7 3 -6 4 -5 5 -6 6 -4 6 -4 6 -3 6 -3 6 -2 7 -1 7 -1 7 1 7 0 7 2 7 2 7 3 6 5 8 3 4 3 4 4 4 4 4 7 5 4 2 5 3 8 3 6 1 5 1 5 1 5 0 6 0 5 -1 5 -1 5 -1 5 -2 5 -2 8 -4 7 -5 4 -4 4 -4 3 -4 3 -4 3 -5z',
+    flower: 'M28 84l-1 2 -4 4 -4 4 -4 2 -5 2 -2 1 -5 1 -6 0 -2 0 -5 -2 -5 -2 -2 -1 -4 -3 -2 -2 -4 -4 -1 -2 -3 -4 -1 -5 -1 -3 0 -5 0 -5 2 -5 2 -5 1 -2 3 -4 3 -4 7 3 5 2 6 0 5 1 6 -1 5 -1 6 -2 4 -2 3 4 2 2 2 4 2 5 2 5 0 5 0 5 -2 5 0 3zM89 42l-4 4 -2 1 -4 3 -3 1 -2 1 -5 1 -5 1 -3 0 -5 -1 -3 -1 -4 -2 -3 -1 -4 -3 -3 -4 -3 -4 -3 -4 4 -4 3 -4 3 -5 2 -6 2 -5 0 -6 1 -5 -1 -7 4 -2 2 -1 6 -1 5 0 5 0 5 1 2 1 5 3 4 3 4 3 1 2 3 5 2 4 1 6 1 5 -1 5 -1 5 -2 5 -1 2zM-44 47l-2 2 -5 2 -5 2 -5 1 -3 0 -5 -1 -5 -1 -5 -2 -2 -1 -4 -3 -4 -4 -1 -2 -3 -4 -2 -5 -1 -3 -1 -5 0 -2 1 -5 1 -6 2 -4 1 -3 3 -4 4 -3 2 -2 4 -3 3 -1 5 -1 5 -1 5 0 5 1 5 1 4 2 -1 5 0 6 1 5 1 6 2 5 3 5 3 5 5 5 -3 4 -3 4 -1 2zM28 9l-2 4 -2 4 -2 2 -3 3 -2 2 -4 2 -2 1 -4 2 -5 0 -4 0 -3 0 -4 -1 -4 -2 -2 -1 -4 -3 -3 -3 -2 -2 -2 -4 -1 -2 -2 -4 0 -5 0 -4 0 -3 1 -4 2 -4 2 -4 2 -2 1 -2 4 -3 4 -2 4 -2 2 -1 5 0 4 0 3 0 4 1 4 2 4 2 2 2 3 3 2 2 2 4 2 4 1 2 0 5 0 4 0 3zM-59 -27l-4 -4 -3 -4 -2 -2 -2 -5 -1 -2 -1 -5 0 -3 0 -5 1 -5 0 -2 2 -5 3 -5 3 -4 4 -3 2 -1 3 -2 4 -2 5 -1 3 0 5 0 5 1 3 0 5 2 4 3 4 3 3 4 3 5 1 2 2 5 1 5 0 5 -1 5 -5 1 -6 2 -4 2 -5 3 -5 3 -4 4 -3 5 -4 6 -4 -1 -5 -2 -5 -2zM8 -64l2 -5 3 -5 1 -2 4 -3 4 -3 2 -2 5 -2 3 0 5 -1 5 0 3 0 5 1 4 2 5 3 2 2 3 3 2 2 3 5 2 5 0 2 1 5 0 3 0 5 -1 5 -2 5 -1 2 -4 4 -3 4 -4 3 -5 2 -5 2 -4 1 -3 -5 -3 -4 -4 -4 -4 -4 -5 -3 -5 -3 -5 -2 -7 -1 -1 -5 0 -5 1 -5z',
+    turtle: 'M12 68l0 4 0 3 -2 4 -2 3 -4 2 -3 1 -3 1 -6 -1 -4 0 -5 -3 -4 -2 -4 -4 -4 -4 -1 -3 -1 -4 0 -4 0 -3 2 -3 3 -3 3 -2 3 -1 5 0 6 2 9 2 2 2 3 2 4 4 2 3zM10 24l0 -4 12 7 3 0 1 0 12 -7 1 5 0 2 2 1 0 11 -11 6 -12 0 -10 -6 0 -11 1 -2zM-10 8l10 -5 0 9 0 1 2 2 3 2 -1 1 0 1 0 6 -14 9 -17 -10 0 -19 5 -3 10 6 1 0zM35 17l-11 6 -11 -6 11 -7zM56 48l-6 1 -6 2 -7 1 -6 0 -7 1 -6 -1 -7 0 -6 -1 -7 -2 -6 -1 -6 -2 -5 -3 -6 -3 -4 -3 -5 -3 -4 -4 -4 -4 -3 -4 -2 -4 -2 -4 -6 4 -5 2 -5 1 -5 0 -6 0 -5 -1 -5 -2 -4 -3 -2 -1 -3 -4 -3 -4 -1 -4 -1 -2 0 -4 1 -5 1 -2 1 -2 2 -4 4 -4 2 -1 4 -3 2 -1 3 -1 5 -2 6 -1 2 0 3 0 6 1 2 1 5 2 4 2 2 2 3 -4 4 -4 4 -4 5 -3 4 -3 6 -3 5 -3 6 -2 6 -2 7 -1 6 -1 7 -1 6 0 7 0 6 1 7 1 6 1 6 2 6 2 6 3 5 3 5 3 4 3 4 4 4 4 3 4 2 4 2 4 2 5 1 4 0 5 0 5 -1 4 -2 5 -2 4 -2 4 -3 4 -4 4 -4 4 -4 3 -5 3 -5 3 -6 3zM-31 24l0 2 2 1 16 10 2 1 2 -1 13 -7 0 9 1 2 1 1 10 7 2 0 6 0 7 0 12 -7 1 -1 1 -2 0 -9 12 7 2 1 2 -1 17 -10 1 -2 0 -21 0 -1 -1 -1 -4 -2 4 -2 1 -1 0 -2 0 -19 0 -2 -1 -1 -1 -1 -16 -9 -2 -1 -2 1 -12 7 0 -9 -1 -3 -1 -1 -11 -6 -2 0 -6 0 -7 0 -12 7 -1 1 0 2 0 9 -13 -7 -1 -1 -2 1 -17 9 -1 2 -1 1 0 20 1 2 0 1 4 2 -4 2 -1 1 0 1zM-85 -20l-3 1 -3 3 -1 3 -1 4 2 3 2 3 3 2 4 0 3 -1 3 -3 2 -3 0 -4 -1 -3 -2 -3 -4 -2zM5 -17l-4 2 -1 2 0 1 0 9 -8 -5 -2 0 -2 0 -10 6 -5 -3 0 -19 17 -10 14 8 0 7 0 1zM-30 -61l0 -3 1 -3 2 -3 2 -3 2 -3 4 -3 5 -3 4 -2 5 -1 4 -1 4 0 6 1 4 2 3 2 1 3 2 2 0 3 0 2 -1 3 -1 3 -2 3 -3 3 -5 4 -10 2 -6 2 -5 2 -3 -1 -5 -1 -4 -3 -2 -3 -1 -2zM85 54l1 3 0 3 0 3 -2 4 -2 3 -3 3 -4 4 -4 2 -4 1 -6 1 -3 0 -4 0 -3 -1 -4 -3 -2 -2 -2 -2 -1 -5 0 -4 2 -5 2 -3 3 -3 8 -2 6 -2 8 -4 5 1 4 2 4 3zM43 17l4 -2 1 -2 0 -1 0 -9 9 5 2 0 2 0 9 -6 5 3 0 19 -16 10 -14 -9 0 -6 -1 -1zM43 0l-3 2 -1 2 -1 1 0 9 -12 -7 -2 -1 -2 1 -12 7 0 -9 0 -1 -1 -2 -4 -2 4 -2 1 -2 0 -1 0 -9 12 7 2 0 2 0 12 -7 0 9 1 1 1 2zM13 -17l11 -6 11 6 -11 6zM57 -8l-9 5 0 -9 0 -1 -1 -2 -4 -2 1 -1 1 -1 0 -7 14 -8 16 10 0 19 -5 3 -9 -6 -2 0zM38 -20l-12 -7 -2 0 -2 0 -12 7 0 -5 -1 -2 -1 -1 0 -11 10 -6 6 0 6 0 11 6 0 11 -2 1 0 2zM43 -73l2 -3 2 -2 5 -2 3 -1 4 0 5 0 6 1 4 2 4 2 4 2 3 3 3 4 2 3 1 3 0 3 -1 3 -1 2 -1 2 -4 3 -5 2 -6 1 -2 0 -8 -4 -6 -2 -7 -2 -2 -2 -3 -3 -2 -5 -1 -5 0 -3z'
   };
   var _p2d = {};
   function path2d(id) { return _p2d[id] || (_p2d[id] = new Path2D(PATHS[id])); }
@@ -117,7 +146,7 @@
       x.save();
       x.strokeStyle = key; x.lineJoin = 'round';
       x.lineWidth = 2 * keylineWidth(s) * 100 / s;
-      x.stroke(p);
+      withoutShadow(x, function () { x.stroke(p); });
       x.restore();
     }
     x.fill(p, 'evenodd');
@@ -129,6 +158,10 @@
   function planet(x, c, s)    { drawPath(x, c, s, 'planet'); }
   function paw(x, c, s)       { drawPath(x, c, s, 'paw'); }
   function lotus(x, c, s)     { drawPath(x, c, s, 'lotus'); }
+  function moon(x, c, s)      { drawPath(x, c, s, 'moon'); }
+  function flower(x, c, s)    { drawPath(x, c, s, 'flower'); }
+  function turtle(x, c, s)    { drawPath(x, c, s, 'turtle'); }
+  [snowflake, butterfly, planet, paw, lotus, moon, flower, turtle].forEach(function (f) { f._selfKeyline = 1; });
 
   function birdA(x, c, s) {
     var m = X.bind(null, c, s), n = Y.bind(null, c, s);
@@ -221,13 +254,15 @@
   function remapStampId(id) { return STAMP_REMAP[id] || id; }
 
   var api = {
-    snowflake: snowflake, butterfly: butterfly, planet: planet, paw: paw, lotus: lotus, birdA: birdA,
+    snowflake: snowflake, butterfly: butterfly, planet: planet, paw: paw, lotus: lotus,
+    moon: moon, flower: flower, turtle: turtle, birdA: birdA,
     stampNearPaperKeyline: stampNearPaperKeyline, contrastRatio: contrastRatio, keylineWidth: keylineWidth,
     withKeyline: withKeyline,
     STAMP_LABELS: STAMP_LABELS, PSTAMP_IDS_R3: PSTAMP_IDS_R3, STAMP_REMAP: STAMP_REMAP, remapStampId: remapStampId,
     applyPicks: function (STAMP101) {
       STAMP101.snowflake = snowflake; STAMP101.butterfly = butterfly; STAMP101.planet = planet;
       STAMP101.paw = paw; STAMP101.lotus = lotus; STAMP101.bird = birdA;
+      STAMP101.moon = moon; STAMP101.flower = flower; STAMP101.turtle = turtle;
       return STAMP101;
     }
   };
@@ -242,9 +277,12 @@
       lantern→planet, mushroom and cloud→lotus, tree→snowflake.
       Paintings are raster (PNG / ImageData / canvas snapshot) and unchanged.
    3. Keyline threshold is 3:1, outline outside the shape and under the tint,
-      on day and night paper. New stamps and bird honour x._stampKeyline.
-      star, moon, flower, heart, fish, turtle go through withKeyline in the
-      paintStamp path. No keyline on 44 px button previews.
+      on day and night paper. New stamps, bird, and the remade moon, flower
+      and turtle honour x._stampKeyline and are marked _selfKeyline.
+      withKeyline skips a second pass for those, so the moon is not given a
+      doubled night halo. Star, heart and fish still go through the two-pass
+      withKeyline. v105's night turtle paintStamp wrap (lighter, alpha 0.62,
+      10 px shadow) is left in place. No keyline on 44 px button previews.
    4. Labels: gT of the capitalised id (Paw reuses es "Huella"). Lotus is a
       new key; "Loto" lives only in audit-stamps/es-drafts-stamps.json.
    5. Button icons are redrawn on a device-pixel canvas so they stay sharp
