@@ -46,14 +46,14 @@ function cleanClone(svg){
 function fromMask(a,vbx){
  /* a: Uint8 alpha R*R. Box (trimmed 0.2%), mass centre, distance map outside the shape, polar outline. */
  var n=0,sx=0,sy=0,xs=[],ys=[],x,y,i;
- for(y=0;y<R;y++)for(x=0;x<R;x++){if(a[y*R+x]>=140){n++;sx+=x;sy+=y;xs.push(x);ys.push(y)}}
+ for(y=0;y<R;y++)for(x=0;x<R;x++){if(a[y*R+x]>=110){n++;sx+=x;sy+=y;xs.push(x);ys.push(y)}}
  if(n<40)return null;
  xs.sort(function(p,q){return p-q});ys.sort(function(p,q){return p-q});
  var pc=function(A,p){return A[Math.min(A.length-1,Math.floor(p*(A.length-1)))]};
  var b=[pc(xs,.002),pc(ys,.002),pc(xs,.998)+1,pc(ys,.998)+1];
  /* chamfer distance (3-4) from the shape, in mask px */
  var d=new Float32Array(R*R),INF=1e6;
- for(i=0;i<R*R;i++)d[i]=a[i]>=140?0:INF;
+ for(i=0;i<R*R;i++)d[i]=a[i]>=110?0:INF;
  for(y=0;y<R;y++)for(x=0;x<R;x++){i=y*R+x;if(!d[i])continue;var v=d[i];
   if(x>0)v=Math.min(v,d[i-1]+1);if(y>0){v=Math.min(v,d[i-R]+1);if(x>0)v=Math.min(v,d[i-R-1]+1.414);if(x<R-1)v=Math.min(v,d[i-R+1]+1.414)}d[i]=v}
  for(y=R-1;y>=0;y--)for(x=R-1;x>=0;x--){i=y*R+x;if(!d[i])continue;var w=d[i];
@@ -61,7 +61,7 @@ function fromMask(a,vbx){
  /* polar outline round the box centre: farthest shape pixel per 5 degrees */
  var cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2,pol=[];
  for(var k=0;k<72;k++){var th=k*Math.PI/36,dx=Math.cos(th),dy=Math.sin(th),rr=0;
-  for(var r=0;r<R;r+=.5){x=Math.round(cx+dx*r);y=Math.round(cy+dy*r);if(x<0||y<0||x>=R||y>=R)break;if(a[y*R+x]>=140)rr=r}
+  for(var r=0;r<R;r+=.5){x=Math.round(cx+dx*r);y=Math.round(cy+dy*r);if(x<0||y<0||x>=R||y>=R)break;if(a[y*R+x]>=110)rr=r}
   pol.push(rr)}
  return {box:b,mx:sx/n,my:sy/n,n:n,dist:d,pol:pol,pcx:cx,pcy:cy};
 }
@@ -176,9 +176,13 @@ function placeRim(sh,G,key,g){
 function placeEmbers(sh,G){
  var el=document.createElement('div');el.className='fxfit-layer fxfit-embers';el.setAttribute('aria-hidden','true');
  var N=G.D<90?8:G.D<130?10:12,sz=Math.max(7,Math.min(15,.085*G.D)),off=Math.max(3,.05*G.D),html='';
- /* motes round the upper rim and the sides (not under the feet), evenly by angle from the box centre */
- for(var i=0;i<N;i++){var th=(-220+260*i/(N-1))*Math.PI/180;              /* -220..+40 deg: from the lower left, over the top, to the lower right (tails and feet included) */
-  var k=Math.round(((th%(2*Math.PI))+2*Math.PI)%(2*Math.PI)/(Math.PI/36))%72,r=G.pol[k]+off;
+ /* motes round the upper rim, from the leftmost to the rightmost point of the outline (over the top), so the ring's
+    width is the body's width whatever the shape (tails, wings, horns) */
+ var tL=0,tR=0,bl=-1e9,br=-1e9;
+ for(var q=0;q<72;q++){var a0=q*Math.PI/36,xx=Math.cos(a0)*G.pol[q];if(-xx>bl){bl=-xx;tL=a0}if(xx>br){br=xx;tR=a0}}
+ var d1=tL*180/Math.PI-360,d2=tR*180/Math.PI;if(d2>180)d2-=360;
+ for(var i=0;i<N;i++){var th=(d1+(d2-d1)*i/(N-1))*Math.PI/180;
+ var k=Math.round(((th%(2*Math.PI))+2*Math.PI)%(2*Math.PI)/(Math.PI/36))%72,r=G.pol[k]+off;
   var x=G.pcx+Math.cos(th)*r,y=G.pcy+Math.sin(th)*r,ox=Math.cos(th)*off*1.1,oy=Math.sin(th)*off*1.1-off*.6;
   html+='<i style="left:'+(x-sz/2).toFixed(1)+'px;top:'+(y-sz/2).toFixed(1)+'px;width:'+sz.toFixed(1)+'px;height:'+sz.toFixed(1)+'px;--ox:'+ox.toFixed(1)+'px;--oy:'+oy.toFixed(1)+'px;--d:'+(7+(i*37%5)).toFixed(1)+'s;--dl:-'+((i*2.9)%9).toFixed(1)+'s"></i>'}
  el.innerHTML=html;box(el,0,0,sh.offsetWidth||200,sh.offsetHeight||200);el.style.overflow='visible';
@@ -213,7 +217,7 @@ function placeSmoke(sh,G){
    if(step){p.t+=.006*step;p.age+=.0026*step;var nx=noise(p.dx*.01,p.t),ny=noise(p.y*.01+3,p.t);p.vx+=(nx-.5)*.04*step;p.vy+=(ny-.5)*.02*step-.004*step;p.vx*=.97;p.vy*=.97;p.dx+=p.vx*step*dpr;p.y+=p.vy*step*dpr;
     if(p.age>=p.life||p.y<Hd*.05){ps[i]=mk(true);continue}}
    var kk=Math.min(1,p.age/p.life),r=p.sz*(1+kk*1.1);
-   var al=(nt?.27:.38)*Math.sin(Math.max(.05,kk)*Math.PI)*Math.min(1,p.y/(Hd*.25));if(al<.004)continue;var c=cols[i%3];
+   var al=(nt?.32:.46)*Math.sin(Math.max(.05,kk)*Math.PI)*Math.min(1,p.y/(Hd*.25));if(al<.004)continue;var c=cols[i%3];
    /* the pair: one wisp each side of the centre line, curling outward */
    puff(cxd-p.dx,p.y,r,al,c);puff(cxd+p.dx,p.y,r,al,c)}};
  var loop=function(t){if(dead)return;if(!cv.isConnected){dead=true;return}raf=requestAnimationFrame(loop);
@@ -231,8 +235,9 @@ function placeSmoke(sh,G){
    corrected, so whatever older transforms the layer carries, the anchor lands on the target. */
 function anchorOf(el){
  var c=el.querySelector('.fx2-ctr');if(c&&c.getScreenCTM){var m=c.getScreenCTM();if(m)return {x:m.e,y:m.f}}
- var n=el.querySelector(':scope>.fx89-mid')||el.querySelector(':scope>ellipse.halo')||el;var r=n.getBoundingClientRect();
- return {x:r.left+r.width/2,y:r.top+r.height/2}}
+ var n=el.querySelector(':scope>.fx89-mid')||el.querySelector(':scope>ellipse.halo')||el;var r=n.getBoundingClientRect(),px=.5,py=.5;
+ if(n.classList&&n.classList.contains('fx89-mid')){var m2=/at ([\d.]+)% ([\d.]+)%/.exec(getComputedStyle(n).backgroundImage||'');if(m2){px=+m2[1]/100;py=+m2[2]/100}}   /* where the light is drawn in the piece */
+ return {x:r.left+px*r.width,y:r.top+py*r.height}}
 /* v179 owns these layers' translate (.v179t{translate:var(--v179t)!important}), so the move is written there too */
 function getT(el){var v=el.classList.contains('v179t')?el.style.getPropertyValue('--v179t'):el.style.translate;v=(v||'').trim().split(/\s+/);return [parseFloat(v[0])||0,parseFloat(v[1])||0]}
 function setT(el,x,y){var v=x.toFixed(2)+'px '+y.toFixed(2)+'px';if(el.classList.contains('v179t'))el.style.setProperty('--v179t',v);else el.style.translate=v;el.__fxfitMine=v}
@@ -288,6 +293,7 @@ function apply(sh){
    try{(h||sh).querySelectorAll('.fx89-layer.fx89-smoke').forEach(function(l){if(typeof lampFxSmokeStop89==='function')lampFxSmokeStop89(l)})}catch(e){}
    placeSmoke(sh,G)}
   refit(sh,fx);
+  [500,1400,3200].forEach(function(ms){setTimeout(function(){try{if(sh.isConnected&&sh.__fxfitSig===sig)refit(sh,fx)}catch(e){}},ms)});
  });
 }
 function refit(sh,fx){
@@ -297,7 +303,11 @@ function refit(sh,fx){
   var sc=Math.max(.85,Math.min(1.15,s)),lt=sh.querySelector(':scope>svg.lamp-fx-light');
   if(lt){var ha=anchorOf(lt),shr=sh.getBoundingClientRect(),k=sh.offsetWidth?shr.width/sh.offsetWidth:1;fitLayer(sh,lt,G.cx,(ha.y-shr.top)/(k||1),sc)}
   return}
- if(kd==='lamp')return;                    /* the Lamp keeps its lantern spiral, core and vent embers (window, vents, cap) */
+ if(kd==='lamp'){                          /* the Lamp keeps its lantern spiral, core and vent embers (window, vents, cap); only the ring may shrink to clear the text */
+  if(fx==='spiral'){var ll=sh.querySelector('.fx89-layer.fx89-spiral')||(h&&h.querySelector('.fx89-layer.fx89-spiral'));
+   if(ll){ll.style.removeProperty('scale');var an=anchorOf(ll),sr=sh.getBoundingClientRect(),kk=sh.offsetWidth?sr.width/sh.offsetWidth:1,s3=clearText(sh,ll,1);
+    if(s3<.99)fitLayer(sh,ll,(an.x-sr.left)/(kk||1),(an.y-sr.top)/(kk||1),s3)}}
+  return}
  if(fx==='spiral'){var l=sh.querySelector('.fx89-layer.fx89-spiral')||(h&&h.querySelector('.fx89-layer.fx89-spiral'));
   if(l){fitLayer(sh,l,G.cx,G.cy,s);var s2=clearText(sh,l,s);if(s2<s-.01)fitLayer(sh,l,G.cx,G.cy,s2)}}
  if(fx==='core'){var root=h||sh,core=root.querySelector('.fx89-layer.fx89-core');
@@ -319,6 +329,7 @@ try{new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var t=ms[i].t
 try{new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var t=ms[i].target;if(t.__fxfitMine!==undefined&&rawT(t)!==t.__fxfitMine){soon();return}}}).observe(document.body||document.documentElement,{subtree:true,attributes:true,attributeFilter:['style']})}catch(e){}
 window.addEventListener('resize',function(){document.querySelectorAll('.lamp73-shell').forEach(function(s){s.__fxfitSig=''});soon()});
 try{var mq=matchMedia('(prefers-reduced-motion: reduce)');(mq.addEventListener?mq.addEventListener.bind(mq,'change'):mq.addListener.bind(mq))(function(){document.querySelectorAll('.lamp73-shell').forEach(function(s){s.__fxfitSig=''});soon()})}catch(e){}
+try{if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){document.querySelectorAll('.lamp73-shell').forEach(function(s){var f=s.closest('.lamp76-hero');if(s.__fxfitG)refit(s,fxOf(s))})})}catch(e){}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',soon);else soon();
 window.addEventListener('load',soon);
 window.FXFIT={version:1,run:run,cache:cache,geom:function(sh){return sh&&sh.__fxfitG||null},D_REF:D_REF};
