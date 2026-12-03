@@ -422,8 +422,7 @@ function fixOwlBelly120(svg,stage){
 function phrase120(sp,sex){
  const nm=NAMES120[sp];if(!nm)return '';
  const t=typeof gT==='function'?gT:s=>s;
- const who=t(sex==='m'?'boy':'girl');
- return t('{name}, {who}',{name:t(nm.en),who});
+ return t(nm.en);
 }
 
 
