@@ -133,13 +133,13 @@ var CSS=[
 '.lamp73-shell.fxfit-ember>.fx89-layer.fx89-ember,.lamp76-hero.fxfit-ember>.fx89-layer.fx89-ember{visibility:hidden!important}',
 '.lamp73-shell.fxfit-smoke>.fx89-layer.fx89-smoke,.lamp76-hero.fxfit-smoke>.fx89-layer.fx89-smoke,.today64.fxfit-smoke>.lamp76-hero>.fx89-layer.fx89-smoke{visibility:hidden!important}',
 /* rim */
-'.fxfit-rim{-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:100% 100%;mask-size:100% 100%;overflow:hidden;opacity:.92}',
+'.fxfit-rim{z-index:4;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:100% 100%;mask-size:100% 100%;overflow:hidden;opacity:.92}',  /* above the friend halo so the band around thin arms is not washed out; the mask hole leaves the body clear */
 '.lamp-fx-day>.fxfit-rim{filter:saturate(1.2)}',
 '.fxfit-rim>.fxfit-wave,.fxfit-rim>.fxfit-wave>.fxfit-hue{position:absolute;border-radius:50%}',
-'.fxfit-rim>.fxfit-wave{-webkit-mask-image:repeating-conic-gradient(from 0deg,rgba(0,0,0,.28) 0deg,#000 52deg,rgba(0,0,0,.28) 120deg);mask-image:repeating-conic-gradient(from 0deg,rgba(0,0,0,.28) 0deg,#000 52deg,rgba(0,0,0,.28) 120deg);animation:fxfit-turn 15s linear infinite}',
+'.fxfit-rim>.fxfit-wave{-webkit-mask-image:repeating-conic-gradient(from 0deg,rgba(0,0,0,.5) 0deg,#000 52deg,rgba(0,0,0,.5) 120deg);mask-image:repeating-conic-gradient(from 0deg,rgba(0,0,0,.5) 0deg,#000 52deg,rgba(0,0,0,.5) 120deg);animation:fxfit-turn 15s linear infinite}',
 '.fxfit-rim>.fxfit-wave>.fxfit-hue{inset:0;background:conic-gradient(from 0deg,#e9708a,#ee9a55,#e6c040,#7cbf62,#4fb0c8,#7a86de,#c278cf,#e9708a);animation:fxfit-turn 42s linear infinite reverse}',
 '.fxfit-night .fxfit-rim>.fxfit-wave>.fxfit-hue{background:conic-gradient(from 0deg,#ffb3c4,#ffcf9e,#fff0a6,#c2f0b0,#a6e6ff,#c4c0ff,#f2b8f0,#ffb3c4)}',
-'.fxfit-night .fxfit-rim{mix-blend-mode:screen;opacity:.95}',
+'.fxfit-night .fxfit-rim{mix-blend-mode:normal;opacity:.9;filter:saturate(1.15)}',  /* normal, not screen: screen over the gold halo washed the band off the arms */
 '@keyframes fxfit-turn{to{transform:rotate(360deg)}}',
 /* embers */
 '.fxfit-embers>i{position:absolute;border-radius:50%;background:radial-gradient(closest-side,var(--f81-tip,#FFF6D8),var(--f81-core,#FFE4A4) 38%,color-mix(in oklab,var(--f81-mid,#E6B454) 55%,transparent) 66%,transparent);opacity:0;animation:fxfit-ember var(--d,8s) ease-in-out var(--dl,0s) infinite}',
@@ -195,44 +195,62 @@ function placeEmbers(sh,G){
 }
 function noise(x,y){if(typeof lampFxNoise89==='function')return lampFxNoise89(x,y);return .5+.25*Math.sin(x*3.1+y*1.7)+.25*Math.sin(x*1.3-y*2.3)}
 function placeSmoke(sh,G){
- var shr=sh.getBoundingClientRect(),k=sh.offsetWidth?shr.width/sh.offsetWidth:1,hero=sh.closest('.lamp76-hero')||sh.parentElement;
- /* the plume stays inside the hero card: it may rise as far as the card's top edge, never over the page header */
- var room=hero?Math.max(40,(shr.top-hero.getBoundingClientRect().top)/k+G.box[1]):G.box[1]+60;
- var W=Math.max(110,G.bw*1.7),H=Math.min(Math.max(90,G.bh*.95+30),room+G.bh*.22);
+ var hero=sh.closest('.lamp76-hero')||sh.parentElement||sh;
+ var shr=sh.getBoundingClientRect(),hr=hero.getBoundingClientRect();
+ var k=sh.offsetWidth?shr.width/sh.offsetWidth:1;if(!k)k=1;
+ var glow=hero.querySelector(':scope>.lamp76-glow');
+ var gr=glow?glow.getBoundingClientRect():shr;
+ var sox=(shr.left-hr.left)/k,soy=(shr.top-hr.top)/k;
+ var gx=(gr.left-hr.left)/k,gy=(gr.top-hr.top)/k,gw=gr.width/k,gh=gr.height/k;
+ var fade=Math.max(32,.2*Math.min(gw,gh||G.D));
+ /* cover the glow plus a fade margin; use the card space above the glow so wisps can fade out instead of hitting a short lid (a 90 px canvas flush with the glow top still clipped at 1280) */
+ var x0=Math.min(gx-fade*.4,sox+G.cx-Math.max(120,G.bw*1.2));
+ var x1=Math.max(gx+gw+fade*.4,sox+G.cx+Math.max(120,G.bw*1.2));
+ var y1=soy+G.box[1]+G.bh*.22;
+ var card=hero.closest('.today64,.card')||hero,cr=card.getBoundingClientRect();
+ var topLimit=(cr.top-hr.top)/k+2;
+ var y0=Math.max(topLimit,gy-fade*1.15);
+ var W=Math.max(140,x1-x0),H=Math.max(130,y1-y0);
  var cv=document.createElement('canvas');cv.className='fxfit-layer fxfit-smoke';cv.setAttribute('aria-hidden','true');
  var dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
- var top=G.box[1],x0=G.cx-W/2,y0=top+G.bh*.22-H;box(cv,x0,y0,W,H);
- sh.insertBefore(cv,sh.querySelector(':scope>.lamp73-stage')||sh.firstChild);
- /* emitters on the friend's top edge, in mirrored pairs about the body's centre line (so the plume is centred on it):
-    for each offset dx the edge height is the higher of the two sides' outline at that x */
- var edgeY=function(x){var best=1e9;for(var q=0;q<72;q++){var th=q*Math.PI/36;if(Math.sin(th)>-.05)continue;var px=G.pcx+Math.cos(th)*G.pol[q],py=G.pcy+Math.sin(th)*G.pol[q];if(Math.abs(px-x)<G.bw*.06&&py<best)best=py}return best<1e8?best:top};
- var em=[];for(var j=0;j<5;j++){var dx=G.bw*(.06+.085*j),yy=Math.min(edgeY(G.cx-dx),edgeY(G.cx+dx))+G.bh*.03;em.push([dx*dpr,(yy-y0)*dpr])}
+ box(cv,x0,y0,W,H);cv.style.zIndex='1';cv.style.overflow='visible';
+ /* sit on the hero, which is unclipped, so the plume is not boxed by the 200 px shell */
+ (hero).insertBefore(cv,hero.querySelector('.lamp73-figure')||hero.firstChild);
+ var edgeY=function(x){var best=1e9;for(var q=0;q<72;q++){var th=q*Math.PI/36;if(Math.sin(th)>-.05)continue;var px=G.pcx+Math.cos(th)*G.pol[q],py=G.pcy+Math.sin(th)*G.pol[q];if(Math.abs(px-x)<G.bw*.06&&py<best)best=py}return best<1e8?best:G.box[1]};
+ var em=[];for(var j=0;j<5;j++){var dx=G.bw*(.06+.085*j),yy=Math.min(edgeY(G.cx-dx),edgeY(G.cx+dx))+G.bh*.03;em.push([dx*dpr,(soy+yy-y0)*dpr])}
  var ctx=cv.getContext('2d');if(!ctx)return;
- var still=reduced(),nt=night(sh),ps=[],S=dpr*Math.max(.7,Math.min(1.3,G.D/D_REF)),cxd=(G.cx-x0)*dpr;
+ var still=reduced(),nt=night(sh),ps=[],S=dpr*Math.max((!nt&&gw>=300)?1.1:.7,Math.min(1.3,G.D/D_REF)),cxd=(sox+G.cx-x0)*dpr;  /* wise aura is 340 px; a small friend's 0.7–0.9 scale left the plume too faint on the day page */
  var seed=7;var rnd=function(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
  var mk=function(fresh){var e=em[Math.floor(rnd()*em.length)];return {dx:e[0],y:e[1],vx:(rnd()-.5)*.2,vy:-.22-rnd()*.22,age:fresh?0:rnd(),life:1,sz:(12+rnd()*9)*S,t:rnd()*9}};
- for(var i=0;i<(still?8:(nt?15:12));i++)ps.push(mk(false));
+ for(var i=0;i<(still?8:(nt?15:(gw>=300?16:14)));i++)ps.push(mk(false));
  var hex=function(c){c=String(c||'').trim();return c[0]==='#'&&c.length===7?[1,3,5].map(function(i){return parseInt(c.slice(i,i+2),16)}):null};
  var cs=getComputedStyle(sh),cols=[hex(cs.getPropertyValue('--f81-core'))||[255,228,164],hex(cs.getPropertyValue('--f81-tip'))||[255,246,216],hex(cs.getPropertyValue('--f81-halo'))||[219,176,107]];
- if(!nt)cols=[[160,98,52],[186,126,72],[148,90,58]];else cols=[[255,246,222],[255,238,196],[246,224,176]];   /* Bedtime Glow: pale cream wisps that read against the lamplit hero */
+ if(!nt)cols=(gw>=300)?[[248,192,108],[252,214,156],[242,186,120]]:[[255,214,140],[255,232,190],[236,176,96]];   /* the wise stage's own peach aura sits over the plume and veils it, so only there the wisps are a step deeper to keep the same contrast; every other stage stays pale peach */else cols=[[255,246,222],[255,238,196],[246,224,176]];   /* day: pale peach/gold (not a brown-gray cloud); night cream density unchanged */
  var Wd=cv.width,Hd=cv.height,raf=0,last=0,frames=[],dead=false;
- var puff=function(x,y,r,al,c){var gr=ctx.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba('+c+','+al+')');gr.addColorStop(.55,'rgba('+c+','+(al*(nt?.6:.45))+')');gr.addColorStop(1,'rgba('+c+',0)');ctx.fillStyle=gr;ctx.fillRect(x-r,y-r,r*2,r*2)};
+ var fadePx=fade*dpr,okG=gw>=40&&gh>=40,gxd=((okG?gx+gw/2:sox+G.cx)-x0)*dpr,gyd=((okG?gy+gh/2:soy+G.cy)-y0)*dpr,gR=Math.max(Math.max(gw,gh)/2,G.D*.8)*dpr,innerR=gR*.85,outerR=gR*1.12;
+ var fadeAt=function(x,y){var e=Math.min(x,Wd-x,y,Hd-y)/fadePx;if(e<0)e=0;if(e>1)e=1;e=e*e*(3-2*e);
+  var rr=Math.hypot(x-gxd,y-gyd),rad=1;if(gR>0){if(rr>=outerR)rad=0;else if(rr>innerR){rad=1-(rr-innerR)/(outerR-innerR);rad=rad*rad*(3-2*rad)}}
+  return e*rad};
+ var puff=function(x,y,r,al,c){var fa=fadeAt(x,y);if(fa<.02)return;al*=fa;var gr=ctx.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba('+c+','+al+')');gr.addColorStop(.55,'rgba('+c+','+(al*(nt?.6:(gw>=300?.68:.55)))+')');gr.addColorStop(1,'rgba('+c+',0)');ctx.fillStyle=gr;ctx.fillRect(x-r,y-r,r*2,r*2)};
  var draw=function(step){ctx.clearRect(0,0,Wd,Hd);
   for(var i=0;i<ps.length;i++){var p=ps[i];
    if(step){p.t+=.006*step;p.age+=.0026*step;var nx=noise(p.dx*.01,p.t),ny=noise(p.y*.01+3,p.t);p.vx+=(nx-.5)*.04*step;p.vy+=(ny-.5)*.02*step-.004*step;p.vx*=.97;p.vy*=.97;p.dx+=p.vx*step*dpr;p.y+=p.vy*step*dpr;
-    if(p.age>=p.life||p.y<Hd*.05){ps[i]=mk(true);continue}}
+    if(p.age>=p.life||p.y<-p.sz||fadeAt(cxd,p.y)<.015){ps[i]=mk(true);continue}}
    var kk=Math.min(1,p.age/p.life),r=p.sz*(1+kk*1.1);
-   var al=(nt?.95:.46)*Math.sin(Math.max(.05,kk)*Math.PI)*Math.max(0,Math.min(1,(p.y-r*.55)/(Hd*.28)));if(al<.004)continue;var c=cols[i%3];
-   /* the pair: one wisp each side of the centre line, curling outward */
+   var al=(nt?.95:.95)*Math.sin(Math.max(.05,kk)*Math.PI)*Math.max(0,Math.min(1,(p.y-r*.55)/(Hd*.28)));if(al<.004)continue;var c=cols[i%3];
    puff(cxd-p.dx,p.y,r,al,c);puff(cxd+p.dx,p.y,r,al,c)}};
+ var btop=(soy+G.box[1]-y0)*dpr;var pose=function(){seed=7;ps=[];var n=still?8:(nt?15:(gw>=300?16:14));var minY=fadePx*1.2;for(var i=0;i<n;i++){var p=mk(false);p.age=.2+.6*((i*.37)%1);p.y=Math.max(minY,p.y-(.06*Hd+p.age*48*dpr));var rr=p.sz*(1+p.age*1.1);p.y=Math.min(p.y,btop+G.bh*.26*dpr-rr*.9);ps.push(p)}};   /* resting pose keeps every puff's lower edge in the body's top quarter */
+ var paused=function(){try{var a=document.getAnimations();return a.length>0&&a.every(function(x){return x.playState==='paused'})}catch(e){return false}};
+ var froze=false;
  var loop=function(t){if(dead)return;if(!cv.isConnected){dead=true;return}raf=requestAnimationFrame(loop);
-  if(document.hidden||!cv.getClientRects().length)return;if(last&&t-last<33)return;
+  if(document.hidden||!cv.getClientRects().length)return;
+  if(paused()){if(!froze){pose();froze=true}draw(0);return}froze=false;
+  if(last&&t-last<33)return;
   var dt=last?Math.min(50,t-last):33;if(last){frames.push(t-last);if(frames.length>48)frames.shift();
    if(frames.length>=30){var md=frames.slice().sort(function(a,b){return a-b})[Math.floor(frames.length/2)];if(md>52){dead=true;cancelAnimationFrame(raf);draw(0);return}}}
   last=t;draw(dt/16.67)};
- /* still: let the wisps settle into a soft resting plume once, then stop */
- if(still){ps.forEach(function(p,i){p.age=.25+.5*((i*.37)%1);p.y-=p.age*Hd*.35});draw(0)}else raf=requestAnimationFrame(loop);
- sh.__fxfitSmoke={stop:function(){dead=true;if(raf)cancelAnimationFrame(raf)}};
+ if(still){pose();draw(0)}else raf=requestAnimationFrame(loop);
+ sh.__fxfitSmoke={stop:function(){dead=true;if(raf)cancelAnimationFrame(raf)}}
 }
 /* fit an existing layer (spiral, core) or the classic light: centre its drawn content on the body, scale to it.
    The anchor is the content's own centre: the spiral ring's centre group, the core's middle disc, the flame. Scale goes on
