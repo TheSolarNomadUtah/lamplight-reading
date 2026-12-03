@@ -302,7 +302,7 @@ function refit(sh,fx){
  var G=sh.__fxfitG;if(!G)return;var sv=sh.querySelector('svg.lamp73-svg');if(!sv)return;var s=sOf(G),kd=sv.classList.contains('egg199')?'egg':kindOf(sv).kind,h=sh.closest('.lamp76-hero');
  if(fx==='classic'&&kd!=='egg'){
   /* the light and the hero glow: centred across the body, scaled to it (a little: the glow is the room's light too) */
-  var sc=Math.max(.85,Math.min(1.28,s)),lt=sh.querySelector(':scope>svg.lamp-fx-light');
+  var sc=Math.max(.85,Math.min(1.4,s)),lt=sh.querySelector(':scope>svg.lamp-fx-light');
   if(lt){var ha=anchorOf(lt),shr=sh.getBoundingClientRect(),k=sh.offsetWidth?shr.width/sh.offsetWidth:1;fitLayer(sh,lt,G.cx,(ha.y-shr.top)/(k||1),sc)}
   return}
  if(kd==='lamp'){                          /* the Lamp keeps its lantern spiral, core and vent embers (window, vents, cap); only the ring may shrink to clear the text */
