@@ -1,0 +1,4 @@
+{
+  "_note": "Spanish is frozen. These strings are drafts only — do not merge into lang/es.json until Ignacio unfreezes translations. The English on-screen stamp label is Mushroom. lang/es.json already contains a pre-existing \"Mushroom\":\"Hongo\" entry in the older avatar/word list (not added by this preview). This file documents the intended Paint-stamp translation.",
+  "Mushroom": "Hongo"
+}
