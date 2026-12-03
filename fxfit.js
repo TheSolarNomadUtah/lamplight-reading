@@ -145,6 +145,7 @@ var CSS=[
 '@keyframes fxfit-ember{0%,100%{opacity:.22;transform:translate(0,0) scale(.7)}35%{opacity:.95}60%{opacity:.8;transform:translate(var(--ox),var(--oy)) scale(1)}85%{opacity:.25;transform:translate(calc(var(--ox)*1.6),calc(var(--oy)*1.6)) scale(.8)}}',
 /* calm / reduced: nothing travels; rim and motes rest */
 '.fxfit-still .fxfit-wave,.fxfit-still .fxfit-hue{animation:none!important}',
+'.fxfit-on .fx89-layer.fx89-core,.lamp76-hero .fxfit-on .fx89-layer.fx89-core{-webkit-mask-image:radial-gradient(circle closest-side,#000 70%,transparent 100%);mask-image:radial-gradient(circle closest-side,#000 70%,transparent 100%)}',   /* the core glow fades inside its 200 px box: no square edge */
 '.fxfit-still .fxfit-embers>i{animation:none!important;opacity:.7;transform:none}',
 '@media (prefers-reduced-motion:reduce){.fxfit-wave,.fxfit-hue{animation:none!important}.fxfit-embers>i{animation:none!important;opacity:.7}}',
 '.reduce73 .fxfit-wave,.reduce73 .fxfit-hue{animation:none!important}.reduce73 .fxfit-embers>i{animation:none!important;opacity:.7}'
