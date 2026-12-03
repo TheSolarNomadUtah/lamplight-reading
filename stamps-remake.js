@@ -281,8 +281,15 @@
       and turtle honour x._stampKeyline and are marked _selfKeyline.
       withKeyline skips a second pass for those, so the moon is not given a
       doubled night halo. Star, heart and fish still go through the two-pass
-      withKeyline. v105's night turtle paintStamp wrap (lighter, alpha 0.62,
-      10 px shadow) is left in place. No keyline on 44 px button previews.
+      withKeyline. v199's boot-on-load calls richStamps199 again, which would
+      re-wrap the remade stamps (the moon's leftover circular sticker glow
+      plus a white gloss pass). applyPicks is re-run after that, and just
+      before each paintStamp, so self-keylined stamps stay a single path
+      like Butterfly and Paw. v105's night turtle glow (lighter, alpha 0.62,
+      10 px shadow) is skipped when the tint is dark enough for a night
+      keyline, so the plates and eye are not bloomed into a white blob;
+      mid and bright night tints still get the soft glow. No keyline on
+      44 px button previews.
    4. Labels: gT of the capitalised id (Paw reuses es "Huella"). Lotus is a
       new key; "Loto" lives only in audit-stamps/es-drafts-stamps.json.
    5. Button icons are redrawn on a device-pixel canvas so they stay sharp
@@ -290,13 +297,13 @@
 */
 (function (root) {
   'use strict';
-  if (root.STAMP_REMAKE_WRAP === 3) return;
-  root.STAMP_REMAKE_WRAP = 3;
+  if (root.STAMP_REMAKE_WRAP === 4) return;
+  root.STAMP_REMAKE_WRAP = 4;
 
   var R = root.STAMP_REMAKE;
   if (!R) { console.warn('stamps-remake: STAMP_REMAKE missing'); return; }
 
-  var OWNED = {snowflake:1, butterfly:1, planet:1, paw:1, lotus:1, bird:1};
+  var OWNED = {snowflake:1, butterfly:1, planet:1, paw:1, lotus:1, bird:1, moon:1, flower:1, turtle:1};
   var RETIRED = {leaf:1, lamp:1, lantern:1, tree:1, mushroom:1, cloud:1};
 
   function $(id) {
@@ -369,6 +376,9 @@
     return typeof f === 'function' ? f : null;
   }
 
+  /* v199's load handler runs boot199 / richStamps199 again and re-wraps any
+   * stamp that does not already have _fb199. Re-apply the remade drawings
+   * after that (and immediately before each paintStamp / button preview). */
   function installDrawings() {
     if (typeof STAMP101 !== 'object') return;
     R.applyPicks(STAMP101);
@@ -384,19 +394,44 @@
     return '#fffdf8';
   }
 
+  /* Neutralise v105's night turtle glow for one paintStamp call: keep
+   * source-over, full alpha, and no 10 px 'lighter' bloom. */
+  function muteTurtleGlow(x) {
+    if (!x) return function () {};
+    var proto = Object.getPrototypeOf(x);
+    function hook(prop, filter) {
+      var d = Object.getOwnPropertyDescriptor(proto, prop);
+      if (!d || !d.get || !d.set) return function () {};
+      Object.defineProperty(x, prop, {
+        configurable: true,
+        get: function () { return d.get.call(this); },
+        set: function (v) { d.set.call(this, filter(v)); }
+      });
+      return function () { try { delete x[prop]; } catch (e) {} };
+    }
+    var undo = [
+      hook('globalCompositeOperation', function (v) { return v === 'lighter' ? 'source-over' : v; }),
+      hook('globalAlpha', function () { return 1; }),
+      hook('shadowBlur', function () { return 0; })
+    ];
+    return function () { for (var i = 0; i < undo.length; i++) undo[i](); };
+  }
+
   function wrapPaintStamp() {
     var prev = root.paintStamp;
     if (typeof prev !== 'function' || prev._stampRemake) return;
     var w = function (p) {
       migrateStampId();
+      try { installDrawings(); } catch (e) {}
       var cv = $('pcv');
       var x = cv && cv.getContext && cv.getContext('2d');
       var id = (typeof PT === 'object' && PT && PT.stampId) || 'star';
       var fn = typeof STAMP101 === 'object' && STAMP101[id];
       var col = (typeof PT === 'object' && PT && PT.col) || '#1e88e5';
+      var night = paperHex() === '#0d0f1a';
       var key = x ? R.stampNearPaperKeyline(col, paperHex()) : null;
       var tmp = null;
-      if (fn && !OWNED[id]) {
+      if (fn && !OWNED[id] && !(fn._selfKeyline || (fn._orig && fn._orig._selfKeyline))) {
         tmp = STAMP101[id];
         STAMP101[id] = function (ctx, c, s) {
           R.withKeyline(ctx, tmp, c, s, (ctx && ctx._stampKeyline) || key);
@@ -404,8 +439,12 @@
         STAMP101[id]._stampRemakeTmp = 1;
       }
       if (x) x._stampKeyline = key;
+      /* Dark night tints get a cream keyline; v105's lighter glow would
+       * bloom that keyline and hide the new turtle's plates and eye. */
+      var unmute = (night && id === 'turtle' && key) ? muteTurtleGlow(x) : function () {};
       try { return prev.apply(this, arguments); }
       finally {
+        try { unmute(); } catch (e) {}
         if (tmp && STAMP101[id] && STAMP101[id]._stampRemakeTmp) STAMP101[id] = tmp;
         if (x) delete x._stampKeyline;
       }
@@ -427,6 +466,7 @@
 
   /* Hi-dpi, no keyline, no rich wrap, slightly larger glyph so Flower and Turtle read at 44 px. */
   function crispPreviews() {
+    try { installDrawings(); } catch (e) {}
     var bar = document.querySelector('#pstudio .pbar101 .pstamp101');
     if (!bar || typeof STAMP101 !== 'object') return;
     var dpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -564,5 +604,12 @@
   boot();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else setTimeout(boot, 0);
-  window.addEventListener('load', function () { boot(); schedulePreviews(); }, {once: true});
+  window.addEventListener('load', function () {
+    boot();
+    /* After v199's own load setTimeout(boot199, 0), which re-runs richStamps199. */
+    setTimeout(function () {
+      try { installDrawings(); } catch (e) {}
+      schedulePreviews();
+    }, 0);
+  }, {once: true});
 })(typeof globalThis !== 'undefined' ? globalThis : this);
