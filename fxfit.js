@@ -145,7 +145,9 @@ var CSS=[
 '@keyframes fxfit-ember{0%,100%{opacity:.22;transform:translate(0,0) scale(.7)}35%{opacity:.95}60%{opacity:.8;transform:translate(var(--ox),var(--oy)) scale(1)}85%{opacity:.25;transform:translate(calc(var(--ox)*1.6),calc(var(--oy)*1.6)) scale(.8)}}',
 /* calm / reduced: nothing travels; rim and motes rest */
 '.fxfit-still .fxfit-wave,.fxfit-still .fxfit-hue{animation:none!important}',
-'.fxfit-on .fx89-layer.fx89-core,.lamp76-hero .fxfit-on .fx89-layer.fx89-core{-webkit-mask-image:radial-gradient(circle closest-side,#000 70%,transparent 100%);mask-image:radial-gradient(circle closest-side,#000 70%,transparent 100%)}',   /* the core glow fades inside its 200 px box: no square edge */
+'.fxfit-on .fx89-layer.fx89-core{overflow:visible!important}',
+'.fxfit-on:not(.fxfit-lamp) .fx111-core-soft{-webkit-mask-image:radial-gradient(circle closest-side,#000 52%,transparent 100%)!important;mask-image:radial-gradient(circle closest-side,#000 52%,transparent 100%)!important;-webkit-mask-size:100% 100%!important;mask-size:100% 100%!important;-webkit-mask-position:0 0!important;mask-position:0 0!important;-webkit-mask-repeat:no-repeat!important;mask-repeat:no-repeat!important;-webkit-mask-composite:source-over!important;mask-composite:add!important}',
+/* the core glow fades out inside its box (no square edge, no flat top); the Lamp's own face-hole mask stays as drawn */
 '.fxfit-still .fxfit-embers>i{animation:none!important;opacity:.7;transform:none}',
 '@media (prefers-reduced-motion:reduce){.fxfit-wave,.fxfit-hue{animation:none!important}.fxfit-embers>i{animation:none!important;opacity:.7}}',
 '.reduce73 .fxfit-wave,.reduce73 .fxfit-hue{animation:none!important}.reduce73 .fxfit-embers>i{animation:none!important;opacity:.7}'
@@ -158,7 +160,7 @@ function fxOf(sh){var h=sh.closest('.lamp76-hero');var a=(h&&h.getAttribute('dat
  var m=/fx89-(spiral|core|ember|jelly|smoke)/.exec(l.className);return m?m[1]:'classic'}
 function clearOwn(sh){sh.querySelectorAll(':scope>.fxfit-layer').forEach(function(n){n.remove()});
  var h=sh.closest('.lamp76-hero');if(h)h.querySelectorAll(':scope>.fxfit-layer').forEach(function(n){n.remove()});
- sh.classList.remove('fxfit-on','fxfit-jelly','fxfit-ember','fxfit-smoke','fxfit-night','fxfit-still');
+ sh.classList.remove('fxfit-on','fxfit-jelly','fxfit-ember','fxfit-smoke','fxfit-night','fxfit-still','fxfit-lamp');
  if(h)h.classList.remove('fxfit-jelly','fxfit-ember','fxfit-smoke');
  var s=sh.__fxfitSmoke;if(s){s.stop();sh.__fxfitSmoke=null}}
 function box(el,x,y,w,h){el.style.left=x.toFixed(1)+'px';el.style.top=y.toFixed(1)+'px';el.style.width=w.toFixed(1)+'px';el.style.height=h.toFixed(1)+'px'}
@@ -287,7 +289,7 @@ function apply(sh){
  rasterize(svg,key,function(g){
   if(!g||!sh.isConnected||sh.querySelector('svg.lamp73-svg')!==svg)return;
   var G=local(sh,svg,g);sh.__fxfitG=G;sh.__fxfitSig=sig;
-  clearOwn(sh);sh.classList.add('fxfit-on');if(night(sh))sh.classList.add('fxfit-night');if(reduced())sh.classList.add('fxfit-still');
+  clearOwn(sh);sh.classList.add('fxfit-on');if(kd==='lamp')sh.classList.add('fxfit-lamp');if(night(sh))sh.classList.add('fxfit-night');if(reduced())sh.classList.add('fxfit-still');
   sh.setAttribute('data-fxfit-src',g.src);
   var h=sh.closest('.lamp76-hero');
   if(fx==='jelly'){sh.classList.add('fxfit-jelly');if(h)h.classList.add('fxfit-jelly');placeRim(sh,G,key,g)}
