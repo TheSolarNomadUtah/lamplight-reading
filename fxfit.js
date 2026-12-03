@@ -175,9 +175,9 @@ function placeRim(sh,G,key,g){
 }
 function placeEmbers(sh,G){
  var el=document.createElement('div');el.className='fxfit-layer fxfit-embers';el.setAttribute('aria-hidden','true');
- var N=G.D<90?7:G.D<130?9:11,sz=Math.max(7,Math.min(15,.085*G.D)),off=Math.max(3,.05*G.D),html='';
+ var N=G.D<90?8:G.D<130?10:12,sz=Math.max(7,Math.min(15,.085*G.D)),off=Math.max(3,.05*G.D),html='';
  /* motes round the upper rim and the sides (not under the feet), evenly by angle from the box centre */
- for(var i=0;i<N;i++){var th=(-200+220*i/(N-1))*Math.PI/180;              /* -200..+20 deg: left side, over the top, right side */
+ for(var i=0;i<N;i++){var th=(-220+260*i/(N-1))*Math.PI/180;              /* -220..+40 deg: from the lower left, over the top, to the lower right (tails and feet included) */
   var k=Math.round(((th%(2*Math.PI))+2*Math.PI)%(2*Math.PI)/(Math.PI/36))%72,r=G.pol[k]+off;
   var x=G.pcx+Math.cos(th)*r,y=G.pcy+Math.sin(th)*r,ox=Math.cos(th)*off*1.1,oy=Math.sin(th)*off*1.1-off*.6;
   html+='<i style="left:'+(x-sz/2).toFixed(1)+'px;top:'+(y-sz/2).toFixed(1)+'px;width:'+sz.toFixed(1)+'px;height:'+sz.toFixed(1)+'px;--ox:'+ox.toFixed(1)+'px;--oy:'+oy.toFixed(1)+'px;--d:'+(7+(i*37%5)).toFixed(1)+'s;--dl:-'+((i*2.9)%9).toFixed(1)+'s"></i>'}
@@ -213,7 +213,7 @@ function placeSmoke(sh,G){
    if(step){p.t+=.006*step;p.age+=.0026*step;var nx=noise(p.dx*.01,p.t),ny=noise(p.y*.01+3,p.t);p.vx+=(nx-.5)*.04*step;p.vy+=(ny-.5)*.02*step-.004*step;p.vx*=.97;p.vy*=.97;p.dx+=p.vx*step*dpr;p.y+=p.vy*step*dpr;
     if(p.age>=p.life||p.y<Hd*.05){ps[i]=mk(true);continue}}
    var kk=Math.min(1,p.age/p.life),r=p.sz*(1+kk*1.1);
-   var al=(nt?.2:.3)*Math.sin(Math.max(.05,kk)*Math.PI)*Math.min(1,p.y/(Hd*.25));if(al<.004)continue;var c=cols[i%3];
+   var al=(nt?.27:.38)*Math.sin(Math.max(.05,kk)*Math.PI)*Math.min(1,p.y/(Hd*.25));if(al<.004)continue;var c=cols[i%3];
    /* the pair: one wisp each side of the centre line, curling outward */
    puff(cxd-p.dx,p.y,r,al,c);puff(cxd+p.dx,p.y,r,al,c)}};
  var loop=function(t){if(dead)return;if(!cv.isConnected){dead=true;return}raf=requestAnimationFrame(loop);
@@ -257,6 +257,17 @@ function copyFit(from,to){if(!from||!to||!from.__fxfitBase)return;
  to.style.transformOrigin=from.style.transformOrigin;if(from.style.scale)to.style.scale=from.style.scale;else to.style.removeProperty('scale');
  to.setAttribute('data-fxfit','1')}
 
+/* LampKeep (lamp_keep.min.js) cuts every line of text out of the Spiral layer with a soft ~10 px mask, so a bead that
+   falls on the friend's name or the two lines under it vanishes and the visible ring looks off-centre (the v200 bug).
+   Shrink the ring about its centre just enough to leave ~16 px of air round the nearest text. */
+function clearText(sh,el,s){
+ try{var box=el.closest('#hub,dialog,.lamp73-dialog')||document.body,rg=document.createRange(),w=document.createTreeWalker(box,4),n,texts=[];
+  while(n=w.nextNode()){var pe=n.parentElement;if(!pe||!/\S/.test(n.data)||pe.closest('svg,style,script,.fx89-layer,.fxfit-layer,.lcx-layer'))continue;rg.selectNodeContents(n);var rs=rg.getClientRects();for(var i=0;i<rs.length;i++)if(rs[i].width&&rs[i].height)texts.push(rs[i])}
+  var spin=el.querySelector('.fx2-spin'),ctr=el.querySelector('.fx2-ctr');if(!spin||!ctr)return s;var bb=spin.getBBox(),m=ctr.getScreenCTM();if(!bb||!m)return s;
+  var Ru=Math.max(Math.abs(bb.x),Math.abs(bb.x+bb.width),Math.abs(bb.y),Math.abs(bb.y+bb.height))+1.2,k=Math.hypot(m.a,m.b),R=Ru*k,cx=m.e,cy=m.f;if(!(R>0))return s;
+  var R1=R/(s||1),out=s;
+  for(var j=0;j<texts.length;j++){var r=texts[j],dx=Math.max(r.left-cx,0,cx-r.right),dy=Math.max(r.top-cy,0,cy-r.bottom),d=Math.hypot(dx,dy);if(d<R1*s*.3)continue;out=Math.min(out,(d-16)/R1)}
+  return Math.max(.45,Math.round(out*100)/100)}catch(e){return s}}
 var D_CLAMP=[.62,1.32];
 function sOf(G){return Math.max(D_CLAMP[0],Math.min(D_CLAMP[1],G.D/(D_REF*(G.svgW/196))))}
 function apply(sh){
@@ -287,7 +298,8 @@ function refit(sh,fx){
   if(lt){var ha=anchorOf(lt),shr=sh.getBoundingClientRect(),k=sh.offsetWidth?shr.width/sh.offsetWidth:1;fitLayer(sh,lt,G.cx,(ha.y-shr.top)/(k||1),sc)}
   return}
  if(kd==='lamp')return;                    /* the Lamp keeps its lantern spiral, core and vent embers (window, vents, cap) */
- if(fx==='spiral'){var l=sh.querySelector('.fx89-layer.fx89-spiral')||(h&&h.querySelector('.fx89-layer.fx89-spiral'));if(l)fitLayer(sh,l,G.cx,G.cy,s)}
+ if(fx==='spiral'){var l=sh.querySelector('.fx89-layer.fx89-spiral')||(h&&h.querySelector('.fx89-layer.fx89-spiral'));
+  if(l){fitLayer(sh,l,G.cx,G.cy,s);var s2=clearText(sh,l,s);if(s2<s-.01)fitLayer(sh,l,G.cx,G.cy,s2)}}
  if(fx==='core'){var root=h||sh,core=root.querySelector('.fx89-layer.fx89-core');
   if(core)fitLayer(sh,core,G.mcx,G.mcy,s);
   [].forEach.call(root.querySelectorAll('.fx111-core-soft'),function(l){fitLayer(sh,l,G.mcx,G.mcy,s)});
