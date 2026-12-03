@@ -77,7 +77,8 @@ function lookFromRec165(rec){
 function setLook165(rec,look){
   look=look==='b'?'b':'a';
   rec.look=look;
-  rec.sex=look==='b'?'m':'f';
+  /* keep `sex` in step for an older build, but never overwrite an odd saved value */
+  if(rec.sex===undefined||rec.sex===null||rec.sex==='m'||rec.sex==='f')rec.sex=look==='b'?'m':'f';
   return rec;
 }
 /* returns the art bucket key ('f' or 'm'; the internal names of the two drawings in the pack).
