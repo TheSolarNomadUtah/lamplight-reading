@@ -1,63 +1,50 @@
-/* Lamplight Paint stamp remakes — preview wrap.
- * Bundles Art Director drop-in (Council pass v2) plus the app hook.
- * Local preview only. Do not ship until Ignacio OKs it in Builder's chat.
- * No service-worker bump. Loads after v199.js.
+/* Lamplight Paint stamps, round 3 — preview wrap.
+ * Bundles Art Director drop-in plus the app hook. Loads after v199.js.
+ * Local preview only. No service-worker bump. Do not ship until Ignacio OKs it.
+ * Drop-in re-pulled after AD thickened butterfly antennae and rounded the lotus centre petal.
  */
-/* Lamplight Paint stamp remakes — drop-in for STAMP101 (v101-art.js).
- * Council pass (v2). Preview only. Do not paste this into reading-app
- * until Ignacio OKs it in Builder's chat.
+/* Lamplight Paint stamps, round 3. Drop-in for STAMP101 (v101-art.js). PREVIEW ONLY.
+ * Do not paste into reading-app until Ignacio OKs it in Builder's chat.
  *
- * Each function has the live signature (x, c, s):
- *   x = CanvasRenderingContext2D (fillStyle already set)
- *   c = [cx, cy]  — button preview uses [22, 22]
- *   s = size      — button preview uses 12; canvas uses PT.size * 2.2 * dpr
+ * Same signature as the live stamps:  fn(x, c, s)
+ *   x = CanvasRenderingContext2D (fillStyle already set to the tint)
+ *   c = [cx, cy]   button preview uses [22, 22]
+ *   s = size       button preview uses 12; canvas uses PT.size * 2.2 * dpr
  *
- * Recommended picks (keep existing ids unless noted):
- *   STAMP101.bird     = birdA        // remake, Council fixes
- *   STAMP101.lamp     = lampA        // remake, still A, not B
- *   STAMP101.tree     = treeB        // remake as a 3-tier pine, unchanged from v1
- *   STAMP101.mushroom = mushroomB    // swap for cloud
- *     and in v101.js change PSTAMP_IDS101 'cloud' → 'mushroom'
+ * New ids: snowflake, butterfly, planet, paw, lotus.   Kept: bird (v2 songbird).
+ * Council tweaks after approval: butterfly antennae ~1 px thicker at 44 px; lotus centre petal taller and rounder.
+ * Retired:  leaf, lamp (lantern), cloud, mushroom, tree. See README for the save remap.
  *
- * Spanish: the English label is "Mushroom". "Hongo" is a draft only.
- * Spanish is frozen — do not add a translation until Ignacio unfreezes it.
+ * How the shapes are made
+ *   Each new stamp is ONE evenodd path of integer 1/100-unit coordinates, centred on its
+ *   bounding box, produced by round3.py (shapely unions of math-drawn parts). The snowflake
+ *   is a depth-2 recursive arm (spine + a 60-degree pair at 62% along, each a 0.33 scale copy,
+ *   and again), rotated x6. Below s = 24 (the 44 px button, s = 12) a chunkier depth-1
+ *   "chip" version is used so it stays a snowflake at button size.
+ *   The same strings feed the SVG sheet, so the preview cannot drift from what ships.
  *
- * Near-paper keyline
- * ------------------
- * On day paper, cream, white, and other pale tints (Sunset sand/gold,
- * Ocean foam/ice, Garden mist) sit under 2:1 contrast with #fffdf8, so
- * the stamp and any cutout nearly vanish. The live paintStamp already
- * sets fillStyle and strokeStyle to PT.col, but the stamp functions
- * only fill, so a stroke never appears.
+ * Keyline (sticker outline)
+ *   In paintStamp (v101.js ~504-513) and in the button preview, before calling fn:
+ *     var paper = (typeof paintNightSoft101 === 'function' && paintNightSoft101()) ? '#0d0f1a' : '#fffdf8';
+ *     x._stampKeyline = stampNearPaperKeyline(PT.col, paper);   // colour or null
+ *     fn(x, q, s);
+ *     delete x._stampKeyline;
+ *   Threshold is now 3:1 (was 2:1 in v2). The outline is drawn OUTSIDE the silhouette, device px
+ *   max(1.5, 0.06 * s), under the tint, so there are no seams inside overlapping parts and holes
+ *   keep an edge. For the stamps this round does not touch (star, moon, flower, heart, fish,
+ *   turtle) call them through withKeyline(x, fn, q, s, keyColour), which draws the same outline
+ *   in a first pass and then the stamp normally.  Do not set a keyline on the button preview.
  *
- * The app can support a thin darker keyline without changing how
- * ordinary tints look. In paintStamp (v101.js, around lines 504-513),
- * and in the 44 px button preview, before calling the stamp function:
+ * Mirror tool: symPts() mirrors/rotates positions only, stamps are not flipped. butterfly, lotus
+ * and snowflake are symmetric, so mirrored copies look right. planet (tilt), bird and fish just repeat.
  *
- *   var paper = (typeof paintNightSoft101 === 'function' && paintNightSoft101())
- *     ? '#0d0f1a' : '#fffdf8';
- *   x._stampKeyline = stampNearPaperKeyline(PT.col, paper); // or null
- *   fn(x, q, s);
- *   delete x._stampKeyline;
- *
- * Do not set a keyline on the button preview (white-on-dark and
- * black-on-gold already contrast). stampNearPaperKeyline and the
- * fill-then-optional-stroke helper are in this file.
- *
- * The other option is to skip those pale swatches when the Stamp tool
- * is in use, and leave brushes able to use them. Both are shown on
- * the review sheet.
- *
- * Alts included: butterflyB, lampB, cloudA, treeA.
+ * Spanish: every "es" below is a DRAFT. Spanish is frozen. Do not add keys to lang/es.json.
  */
 (function (root) {
   'use strict';
 
   function X(c, s, a) { return c[0] + a * s; }
   function Y(c, s, a) { return c[1] + a * s; }
-  function ellipse(x, cx, cy, rx, ry, rot) {
-    x.ellipse(cx, cy, rx, ry, rot || 0, 0, Math.PI * 2);
-  }
 
   function _lin(c) {
     c = c / 255;
@@ -65,37 +52,83 @@
   }
   function luminance(hex) {
     hex = String(hex).replace('#', '');
-    if (hex.length === 3) hex = hex[0]+hex[0]+hex[1]+hex[1]+hex[2]+hex[2];
+    if (hex.length === 3) hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
     if (hex.length !== 6) return 0;
-    var r = parseInt(hex.slice(0, 2), 16),
-        g = parseInt(hex.slice(2, 4), 16),
-        b = parseInt(hex.slice(4, 6), 16);
-    return 0.2126 * _lin(r) + 0.7152 * _lin(g) + 0.0722 * _lin(b);
+    return 0.2126 * _lin(parseInt(hex.slice(0, 2), 16)) +
+           0.7152 * _lin(parseInt(hex.slice(2, 4), 16)) +
+           0.0722 * _lin(parseInt(hex.slice(4, 6), 16));
   }
   function contrastRatio(a, b) {
     var L1 = luminance(a), L2 = luminance(b), hi = Math.max(L1, L2), lo = Math.min(L1, L2);
     return (hi + 0.05) / (lo + 0.05);
   }
-  /** Return an ink (day) or cream (night) keyline, or null if the tint already contrasts. */
+  /** Ink (day) or cream (night) keyline colour, or null when the tint already has >= minRatio (default 3) vs the paper. */
   function stampNearPaperKeyline(col, paper, minRatio) {
-    if (contrastRatio(col, paper) >= (minRatio || 2)) return null;
+    if (contrastRatio(col, paper) >= (minRatio || 3)) return null;
     return luminance(paper) > 0.5 ? '#72583F' : '#E8D4B0';
   }
+  /** Keyline thickness outside the silhouette, device px. Same rule as the sheet. */
+  function keylineWidth(s) { return Math.max(1.5, s * 0.06); }
 
-  function fillStamp(x, evenodd) {
-    if (evenodd) x.fill('evenodd');
-    else x.fill();
-    if (x._stampKeyline) {
-      var prev = x.strokeStyle, prevW = x.lineWidth;
-      x.strokeStyle = x._stampKeyline;
-      x.lineJoin = 'round';
-      x.lineCap = 'round';
-      x.lineWidth = Math.max(prevW || 1, 1.25);
+  /* Single-path fill with the optional outline under it. */
+  function fillStamp(x, s) {
+    var key = x._stampKeyline;
+    if (key) {
+      x.save();
+      x.strokeStyle = key; x.lineJoin = 'round'; x.lineCap = 'round';
+      x.lineWidth = 2 * keylineWidth(s);
       x.stroke();
-      x.strokeStyle = prev;
-      x.lineWidth = prevW;
+      x.restore();
     }
+    x.fill();
   }
+
+  /* Two-pass keyline for stamps this file does not own (several fills per stamp). */
+  function withKeyline(x, fn, c, s, keyColour) {
+    if (keyColour) {
+      x.save();
+      x.fillStyle = keyColour; x.strokeStyle = keyColour;
+      x.lineJoin = 'round'; x.lineCap = 'round'; x.lineWidth = 2 * keylineWidth(s);
+      var f0 = x.fill, own = Object.prototype.hasOwnProperty.call(x, 'fill');
+      x.fill = function () { f0.apply(x, arguments); x.stroke.apply(x, arguments.length && typeof arguments[0] === 'object' ? [arguments[0]] : []); };
+      try { fn(x, c, s); } finally { if (own) x.fill = f0; else delete x.fill; x.restore(); }
+    }
+    fn(x, c, s);
+  }
+
+  var PATHS = {
+    snowflake: 'M-26 57l8 13 7 0 2 1 1 1 0 2 0 2 -1 1 -2 0 -3 0 1 3 1 3 -1 2 -1 1 -3 1 -2 -1 -1 -1 -2 -3 -2 3 -1 1 -2 0 -1 0 -2 -1 0 -2 0 -2 4 -6 -5 -9 -11 19 -2 2 -3 0 -3 0 -2 -2 -1 -3 1 -3 11 -19 -11 0 -3 6 -2 1 -1 1 -2 -1 -1 -1 -1 -2 1 -1 1 -3 -3 0 -2 -1 -2 -1 -1 -2 1 -3 2 -1 2 -1 3 0 -1 -3 -1 -1 1 -2 1 -1 2 -1 1 1 2 1 3 6 16 0 22 -39 -2 -3 -1 -3 -45 0 -8 13 3 7 1 1 -1 2 -1 1 -2 1 -1 -1 -2 -1 -1 -3 -2 3 -2 2 -2 0 -2 0 -2 -2 0 -2 0 -2 2 -3 -3 0 -2 -1 -1 -1 0 -2 0 -1 1 -2 2 0 7 0 5 -9 -21 0 -3 -1 -2 -2 -1 -3 1 -3 2 -2 3 -1 21 0 -5 -9 -7 0 -2 0 -1 -2 0 -1 0 -2 1 -1 2 -1 3 0 -2 -3 0 -2 0 -2 2 -2 2 0 2 0 2 2 2 3 1 -3 2 -1 1 -1 2 1 1 1 1 2 -1 1 -3 7 8 13 45 0 1 -3 2 -3 -22 -39 -16 0 -3 6 -2 1 -1 1 -2 -1 -1 -1 -1 -2 1 -1 1 -3 -3 0 -2 -1 -2 -1 -1 -3 1 -2 2 -1 2 -1 3 0 -1 -3 -1 -1 1 -2 1 -1 2 -1 1 1 2 1 3 6 11 0 -11 -19 -1 -3 1 -3 2 -2 3 0 3 0 2 2 11 19 5 -9 -4 -6 0 -2 0 -2 2 -1 1 0 2 0 1 1 2 3 2 -3 1 -1 2 -1 3 1 1 1 1 2 -1 3 -1 3 3 0 2 0 1 1 0 2 0 2 -1 1 -2 1 -7 0 -8 13 22 39 4 -1 4 1 22 -39 -8 -13 -7 0 -2 -1 -1 -1 0 -2 0 -2 1 -1 2 0 3 0 -1 -3 -1 -3 1 -2 1 -1 3 -1 2 1 1 1 2 3 2 -3 1 -1 2 0 1 0 2 1 0 2 0 2 -4 6 5 9 11 -19 2 -2 3 0 3 0 2 2 1 3 -1 3 -11 19 11 0 3 -6 2 -1 1 -1 2 1 1 1 1 2 -1 1 -1 3 3 0 2 1 2 1 1 2 -1 3 -2 1 -2 1 -3 0 1 3 1 1 -1 2 -1 1 -2 1 -1 -1 -2 -1 -3 -6 -16 0 -22 39 2 3 1 3 45 0 8 -13 -3 -7 -1 -1 1 -2 1 -1 2 -1 1 1 2 1 1 3 2 -3 2 -2 2 0 2 0 2 2 0 2 0 2 -2 3 3 0 2 1 1 1 0 2 0 1 -1 2 -2 0 -7 0 -5 9 21 0 3 1 2 2 1 3 -1 3 -2 2 -3 1 -21 0 5 9 7 0 2 0 1 2 0 1 0 2 -1 1 -2 1 -3 0 2 3 0 2 0 2 -2 2 -2 0 -2 0 -2 -2 -2 -3 -1 3 -2 1 -1 1 -2 -1 -1 -1 -1 -2 1 -1 3 -7 -8 -13 -45 0 -1 3 -2 3 22 39 16 0 3 -6 2 -1 1 -1 2 1 1 1 1 2 -1 1 -1 3 3 0 2 1 2 1 1 3 -1 2 -2 1 -2 1 -3 0 1 3 1 1 -1 2 -1 1 -2 1 -1 -1 -2 -1 -3 -6 -11 0 11 19 1 3 -1 3 -2 2 -3 0 -3 0 -2 -2 -11 -19 -5 9 4 6 0 2 0 2 -2 1 -1 0 -2 0 -1 -1 -2 -3 -2 3 -1 1 -2 1 -3 -1 -1 -1 -1 -2 1 -3 1 -3 -3 0 -2 0 -1 -1 0 -2 0 -2 1 -1 2 -1 7 0 8 -13 -22 -39 -4 1 -4 -1z',
+    snowflakeChip: 'M-2 21l-19 33 13 21 1 4 -1 4 -3 2 -4 1 -3 -1 -3 -2 -8 -15 -9 15 -3 4 -5 1 -4 -1 -3 -4 -1 -4 1 -4 9 -15 -17 0 -4 -1 -3 -3 -1 -4 1 -3 3 -3 4 -1 25 0 19 -32 -2 -2 -1 -2 -37 0 -12 22 -3 2 -4 1 -3 -1 -3 -2 -1 -4 1 -4 8 -14 -17 0 -5 -1 -3 -4 -1 -4 1 -4 3 -4 5 -1 17 0 -8 -14 -1 -4 1 -4 3 -2 3 -1 4 1 3 2 12 22 37 0 1 -2 2 -2 -19 -32 -25 0 -4 -1 -3 -3 -1 -3 1 -4 3 -3 4 -1 17 0 -9 -15 -1 -4 1 -4 3 -4 4 -1 5 1 3 4 9 15 8 -15 3 -2 3 -1 4 1 3 2 1 4 -1 4 -13 21 19 33 2 -1 2 1 19 -33 -13 -21 -1 -4 1 -4 3 -2 4 -1 3 1 3 2 8 15 9 -15 3 -4 5 -1 4 1 3 4 1 4 -1 4 -9 15 17 0 4 1 3 3 1 4 -1 3 -3 3 -4 1 -25 0 -19 32 2 2 1 2 37 0 12 -22 3 -2 4 -1 3 1 3 2 1 4 -1 4 -8 14 17 0 5 1 3 4 1 4 -1 4 -3 4 -5 1 -17 0 8 14 1 4 -1 4 -3 2 -3 1 -4 -1 -3 -2 -12 -22 -37 0 -1 2 -2 2 19 32 25 0 4 1 3 3 1 3 -1 4 -3 3 -4 1 -17 0 9 15 1 4 -1 4 -3 4 -4 1 -5 -1 -3 -4 -9 -15 -8 15 -3 2 -3 1 -4 -1 -3 -2 -1 -4 1 -4 13 -21 -19 -33 -2 1z',
+    butterfly: 'M-73 34l10 4 5 1 9 1 5 0 5 -1 5 0 7 -3 5 -2 3 -2 5 -4 1 2 0 -8 0 -9 -3 5 -2 2 -2 3 -3 2 -3 2 -3 1 -8 2 -7 1 -9 0 -8 -2 -4 -1 -8 -3 -8 -5 -4 -2 -6 -6 -3 -3 -5 -7 -2 -3 -3 -8 -1 -3 -1 -8 0 -3 1 -4 0 -3 2 -3 1 -3 2 -3 2 -2 3 -3 2 -2 3 -2 4 -1 3 -2 8 -1 8 -1 8 1 4 1 8 3 8 4 8 5 6 6 6 6 4 7 2 4 2 6 2 -8 1 -6 2 -3 -4 -2 -2 -3 -1 -2 -1 -3 0 -2 1 -4 0 -1 -2 -8 -2 -5 -2 -2 -2 -4 -2 -1 -3 -2 -1 0 -2 1 -4 1 -3 0 -2 0 -2 -1 -3 -2 -1 -2 -2 -3 -1 -4 0 -2 2 -3 2 -3 1 -2 4 -1 3 -1 4 1 4 1 2 3 3 1 4 2 5 3 4 3 4 6 2 4 3 6 3 -6 2 -4 2 -3 3 -3 3 -3 3 -2 3 -2 6 -2 1 -1 3 -3 4 -1 2 0 3 1 4 1 2 3 2 4 1 3 0 2 -2 4 -2 3 -3 2 -2 1 -3 0 -4 0 -2 -1 -2 -1 -1 0 -3 2 -3 3 -3 4 -1 2 -3 11 0 1 1 4 -1 3 0 2 -1 2 -2 3 -4 2 2 3 1 6 2 8 2 -6 4 -7 5 -7 6 -6 7 -6 8 -4 4 -2 8 -3 4 -1 8 -1 8 1 8 1 7 3 3 2 2 2 3 3 2 2 2 3 1 3 2 3 0 3 1 4 0 3 0 4 -2 7 -3 8 -4 7 -6 6 -3 3 -7 5 -8 5 -8 3 -4 1 -8 2 -9 0 -7 -1 -8 -2 -3 -1 -3 -2 -3 -2 -2 -3 -2 -2 -3 -5 0 9 0 8 1 -2 5 4 3 2 5 2 4 2 8 1 5 1 5 0 5 0 9 -2 5 -2 5 -2 3 5 4 6 2 6 1 3 1 6 0 6 -2 5 -1 3 -3 5 -2 2 -4 3 -6 2 -5 2 -7 0 -3 0 -6 -2 -3 -1 -7 -3 -3 -1 -3 -2 -5 -5 -3 -2 -4 -6 -2 -3 -3 -6 -1 -3 -1 -4 -2 7 -1 5 -2 4 -3 2 -1 0 -1 1 -1 -1 -1 0 -3 -2 -1 -2 -2 -7 -2 -7 -1 4 -1 3 -3 6 -2 3 -4 6 -3 2 -5 5 -3 2 -3 1 -7 3 -3 1 -6 2 -3 0 -7 0 -5 -2 -6 -2 -4 -3 -2 -2 -3 -5 -1 -3 -2 -5 0 -6 1 -6 1 -3 2 -6 2 -3 4 -6zM-77 -13l2 2 1 1 2 2 2 0 1 1 3 0 2 -1 3 -1 2 -2 1 -1 1 -1 1 -3 1 -3 -1 -1 0 -2 -1 -3 -1 -1 -2 -2 -1 -1 -3 -1 -2 0 -3 0 -3 0 -1 1 -2 2 -1 1 -2 3 0 1 -1 2 0 3 1 3zM75 -27l-2 -2 -1 -1 -3 0 -2 0 -1 0 -3 0 -2 1 -2 2 -1 1 -2 3 0 1 -1 3 1 3 0 2 1 1 2 2 2 2 2 1 3 1 1 0 2 0 3 -1 2 -2 1 -1 2 -2 1 -1 1 -3 0 -2 0 -1 -1 -3 -1 -2z',
+    planet: 'M61 28l-5 8 -5 7 -3 3 -6 6 -7 5 -8 4 -4 2 -8 2 -5 1 -8 1 -5 0 -8 -1 -5 -1 -4 -1 -6 -3 9 -2 13 -5 12 -4 12 -5 12 -6 11 -6 12 -6 8 -5zM114 -42l-1 3 -2 5 -3 6 -5 6 -5 6 -7 6 -12 10 -13 9 -11 7 -10 6 -17 9 -12 5 -12 5 -12 5 -12 4 -17 5 -16 4 -11 1 -9 2 -13 0 -7 -1 -7 -1 -5 -2 -4 -3 -2 -1 -2 -4 -1 -4 0 -4 2 -5 1 -3 3 -6 5 -6 2 -3 6 -6 8 -6 11 -9 0 9 1 5 2 8 -5 5 -2 3 -1 3 -1 3 0 1 1 1 1 2 2 1 5 2 7 0 5 0 6 -1 14 -3 16 -5 16 -6 18 -7 16 -8 16 -8 14 -9 11 -8 7 -6 3 -4 3 -3 2 -3 1 -3 0 -2 -1 -1 -1 -2 -2 -1 -2 -1 -5 -1 -7 0 -5 -7 -3 -3 -7 -7 15 -2 14 -2 12 0 7 1 3 1 5 2 2 1 2 2 3 3 2 4 0 2zM58 -19l-8 6 -10 6 -19 10 -20 10 -21 8 -8 2 -12 4 -10 2 -9 2 -4 -8 -2 -8 -1 -5 -1 -8 0 -5 1 -8 1 -5 1 -4 3 -8 5 -8 2 -3 6 -7 3 -3 3 -3 7 -5 8 -4 4 -2 8 -2 5 -1 8 -1 9 1 4 0 9 2 4 2 8 3 7 5 7 6 6 6 2 3 5 8 4 8z',
+    paw: 'M9 -4l4 1 9 3 8 3 4 3 7 5 3 3 3 3 2 4 2 3 2 4 1 4 1 4 0 4 0 4 -1 6 -1 2 -3 5 -4 3 -5 3 -5 1 -5 1 -6 -1 -3 0 -14 -5 -5 -1 -3 0 -3 0 -4 1 -6 1 -6 3 -6 1 -3 1 -5 0 -6 -1 -2 -1 -5 -3 -2 -1 -3 -4 -3 -5 -1 -6 0 -4 0 -4 1 -4 1 -4 2 -4 2 -3 2 -4 3 -3 3 -3 7 -5 8 -5 9 -3 8 -2 5 0 4 -1zM-64 -2l2 6 1 6 0 5 -1 3 -3 4 -1 1 -2 2 -5 1 -3 0 -3 0 -5 -3 -5 -3 -3 -3 -4 -5 -2 -6 -1 -4 -1 -5 1 -5 1 -3 2 -3 2 -2 3 -1 3 -1 3 0 5 1 4 2 3 2 4 4 3 3zM92 17l-4 4 -4 2 -3 2 -5 1 -3 0 -5 -1 -2 -2 -1 -1 -3 -4 -1 -5 0 -3 1 -6 2 -6 3 -5 4 -5 4 -2 5 -3 3 -1 4 0 4 1 2 0 2 2 2 2 2 3 1 3 0 4 0 3 -1 4 -1 4 -2 4zM-10 -36l-1 6 -1 6 -3 5 -3 2 -1 1 -3 2 -4 0 -1 1 -4 -1 -1 0 -4 -2 -4 -4 -4 -5 -3 -6 -1 -4 -1 -7 1 -4 0 -4 3 -6 3 -4 3 -3 3 -1 3 -1 3 0 4 1 3 2 4 4 3 3 2 3 2 5 1 4zM46 -29l-3 6 -3 3 -3 3 -5 3 -3 0 -2 1 -1 -1 -4 0 -3 -2 -2 -2 -2 -1 -3 -5 -1 -6 -1 -4 0 -7 2 -6 2 -5 3 -5 5 -4 4 -3 4 -1 3 0 3 1 3 1 3 3 2 2 2 4 2 4 1 6 0 4 -1 5z',
+    lotus: 'M93 64l8 2 3 1 2 1 1 1 0 1 -1 1 -2 1 -7 2 -9 1 -12 2 -14 1 -17 1 -17 0 -28 1 -37 -1 -25 -1 -14 -1 -12 -2 -9 -1 -7 -2 -2 -1 -1 -1 0 -1 1 -1 5 -2 8 -2 16 -2 3 3 8 3 9 3 7 2 8 1 9 0 8 -1 7 -2 8 -4 2 -1 1 -3 3 1 3 1 4 0 4 -2 1 3 2 1 8 4 8 2 8 1 7 0 8 -1 9 -2 8 -3 8 -3 3 -3zM-97 39l-6 -7 -5 -6 -4 -7 7 -5 7 -3 8 -3 9 -2 1 4 4 8 5 7 6 8 6 6 6 6 7 5 8 4 6 2 -42 0 -4 -2 -7 -5 -6 -5zM103 32l-6 7 -6 5 -6 5 -7 5 -4 2 -42 0 6 -2 8 -4 7 -5 6 -6 6 -6 6 -8 5 -7 4 -8 1 -4 9 2 8 3 7 3 7 5 -4 7zM-64 21l-5 -7 -4 -8 -4 -8 -2 -8 -2 -9 -2 -9 0 -8 0 -9 9 0 9 2 8 2 9 3 5 2 -2 4 -2 8 -2 11 -1 8 0 10 1 9 3 10 3 9 5 8 6 7 -3 -1 -6 -3 -7 -5 -6 -5 -5 -6zM81 -19l-2 9 -2 8 -4 8 -4 8 -5 7 -5 7 -5 6 -6 5 -7 5 -6 3 -3 1 6 -7 5 -8 3 -9 3 -10 1 -9 0 -10 -1 -8 -2 -11 -2 -8 -2 -4 5 -2 9 -3 8 -2 9 -2 9 0 0 9 0 8zM-25 45l-7 -8 -4 -7 -3 -7 -2 -9 -1 -8 0 -9 0 -9 2 -9 3 -10 3 -8 4 -9 4 -7 6 -8 7 -8 6 -6 2 -1 3 -1 3 -1 2 1 2 1 2 1 7 7 6 7 6 8 4 7 5 9 2 8 3 9 2 10 0 8 0 9 -1 9 -2 7 -3 8 -4 8 -6 7 -6 5 -8 5 -6 2 -12 0 -6 -2 -7 -4z'
+  };
+  var _p2d = {};
+  function path2d(id) { return _p2d[id] || (_p2d[id] = new Path2D(PATHS[id])); }
+
+  /* Paths are 1/100 units, bbox-centred; unit x 100 = s. */
+  function drawPath(x, c, s, id) {
+    var key = x._stampKeyline, p = path2d(id);
+    x.save();
+    x.translate(c[0], c[1]);
+    x.scale(s / 100, s / 100);
+    if (key) {
+      x.save();
+      x.strokeStyle = key; x.lineJoin = 'round';
+      x.lineWidth = 2 * keylineWidth(s) * 100 / s;
+      x.stroke(p);
+      x.restore();
+    }
+    x.fill(p, 'evenodd');
+    x.restore();
+  }
+
+  function snowflake(x, c, s) { drawPath(x, c, s, s < 24 ? 'snowflakeChip' : 'snowflake'); }
+  function butterfly(x, c, s) { drawPath(x, c, s, 'butterfly'); }
+  function planet(x, c, s)    { drawPath(x, c, s, 'planet'); }
+  function paw(x, c, s)       { drawPath(x, c, s, 'paw'); }
+  function lotus(x, c, s)     { drawPath(x, c, s, 'lotus'); }
 
   function birdA(x, c, s) {
     var m = X.bind(null, c, s), n = Y.bind(null, c, s);
@@ -114,196 +147,87 @@
     x.quadraticCurveTo(m(0.48), n(0.36), m(0.68), n(0.12));
     x.lineTo(m(0.74), n(0.08));
     x.closePath();
-    fillStamp(x);
+    fillStamp(x, s);
   }
 
-  function butterflyB(x, c, s) {
-    var m = X.bind(null, c, s), n = Y.bind(null, c, s);
-    x.beginPath();
-    x.moveTo(m(-0.06), n(-0.08));
-    x.bezierCurveTo(m(-0.18), n(-0.72), m(-0.72), n(-0.78), m(-0.92), n(-0.28));
-    x.bezierCurveTo(m(-0.88), n(0.02), m(-0.42), n(0.08), m(-0.06), n(0.08));
-    x.closePath();
-    x.moveTo(m(0.06), n(-0.08));
-    x.bezierCurveTo(m(0.18), n(-0.72), m(0.72), n(-0.78), m(0.92), n(-0.28));
-    x.bezierCurveTo(m(0.88), n(0.02), m(0.42), n(0.08), m(0.06), n(0.08));
-    x.closePath();
-    x.moveTo(m(-0.06), n(0.06));
-    x.bezierCurveTo(m(-0.22), n(0.10), m(-0.62), n(0.22), m(-0.58), n(0.62));
-    x.bezierCurveTo(m(-0.40), n(0.82), m(-0.12), n(0.55), m(-0.04), n(0.28));
-    x.closePath();
-    x.moveTo(m(0.06), n(0.06));
-    x.bezierCurveTo(m(0.22), n(0.10), m(0.62), n(0.22), m(0.58), n(0.62));
-    x.bezierCurveTo(m(0.40), n(0.82), m(0.12), n(0.55), m(0.04), n(0.28));
-    x.closePath();
-    x.moveTo(m(0), n(-0.42));
-    x.bezierCurveTo(m(0.11), n(-0.42), m(0.12), n(0.10), m(0.10), n(0.48));
-    x.bezierCurveTo(m(0.04), n(0.62), m(-0.04), n(0.62), m(-0.10), n(0.48));
-    x.bezierCurveTo(m(-0.12), n(0.10), m(-0.11), n(-0.42), m(0), n(-0.42));
-    x.closePath();
-    x.moveTo(m(-0.02), n(-0.40));
-    x.quadraticCurveTo(m(-0.18), n(-0.72), m(-0.36), n(-0.88));
-    x.lineTo(m(-0.30), n(-0.92));
-    x.quadraticCurveTo(m(-0.10), n(-0.70), m(0.04), n(-0.40));
-    x.closePath();
-    x.moveTo(m(0.02), n(-0.40));
-    x.quadraticCurveTo(m(0.18), n(-0.72), m(0.36), n(-0.88));
-    x.lineTo(m(0.30), n(-0.92));
-    x.quadraticCurveTo(m(0.10), n(-0.70), m(-0.04), n(-0.40));
-    x.closePath();
-    ellipse(x, m(-0.36), n(-0.90), 0.07 * s, 0.07 * s, 0);
-    ellipse(x, m(0.36), n(-0.90), 0.07 * s, 0.07 * s, 0);
-    fillStamp(x);
-  }
+  /* Labels. EN is final. ES is a DRAFT (Spanish is frozen). Keys marked "existing" are already in lang/es.json. */
+  var STAMP_LABELS = {
+    "star": {
+      "en": "Star",
+      "es": "Estrella",
+      "es_status": "existing"
+    },
+    "moon": {
+      "en": "Moon",
+      "es": "Luna",
+      "es_status": "existing"
+    },
+    "butterfly": {
+      "en": "Butterfly",
+      "es": "Mariposa",
+      "es_status": "existing key in es.json"
+    },
+    "flower": {
+      "en": "Flower",
+      "es": "Flor",
+      "es_status": "existing"
+    },
+    "heart": {
+      "en": "Heart",
+      "es": "Corazón",
+      "es_status": "existing"
+    },
+    "fish": {
+      "en": "Fish",
+      "es": "Pez",
+      "es_status": "existing"
+    },
+    "bird": {
+      "en": "Bird",
+      "es": "Pájaro",
+      "es_status": "existing"
+    },
+    "planet": {
+      "en": "Planet",
+      "es": "Planeta",
+      "es_status": "existing key in es.json"
+    },
+    "lotus": {
+      "en": "Lotus",
+      "es": "Loto",
+      "es_status": "DRAFT, new key, not added"
+    },
+    "snowflake": {
+      "en": "Snowflake",
+      "es": "Copo de nieve",
+      "es_status": "existing key in es.json"
+    },
+    "paw": {
+      "en": "Paw",
+      "es": "Huella",
+      "es_status": "existing key in es.json"
+    },
+    "turtle": {
+      "en": "Turtle",
+      "es": "Tortuga",
+      "es_status": "existing"
+    }
+  };
 
-  function _ring(x, cx, cy, ro, ri) {
-    x.beginPath();
-    x.arc(cx, cy, ro, 0, Math.PI * 2);
-    x.arc(cx, cy, ri, 0, Math.PI * 2, true);
-    fillStamp(x, true);
-  }
+  var PSTAMP_IDS_R3 = ['star', 'moon', 'butterfly', 'flower', 'heart', 'fish', 'bird', 'planet', 'lotus', 'snowflake', 'paw', 'turtle'];
 
-  function lampA(x, c, s) {
-    var m = X.bind(null, c, s), n = Y.bind(null, c, s);
-    _ring(x, m(0), n(-0.86), 0.26 * s, 0.14 * s);
-    x.beginPath();
-    x.moveTo(m(0), n(-0.68));
-    x.bezierCurveTo(m(-0.13), n(-0.54), m(-0.14), n(-0.42), m(0), n(-0.36));
-    x.bezierCurveTo(m(0.14), n(-0.42), m(0.13), n(-0.54), m(0), n(-0.68));
-    x.closePath();
-    fillStamp(x);
-    x.beginPath();
-    x.moveTo(m(-0.54), n(-0.16)); x.lineTo(m(0), n(-0.42)); x.lineTo(m(0.54), n(-0.16));
-    x.lineTo(m(0.42), n(-0.08)); x.lineTo(m(-0.42), n(-0.08));
-    x.closePath();
-    fillStamp(x);
-    x.beginPath();
-    x.moveTo(m(-0.34), n(-0.08)); x.lineTo(m(0.34), n(-0.08));
-    x.lineTo(m(0.40), n(0.06)); x.lineTo(m(0.40), n(0.52));
-    x.lineTo(m(0.32), n(0.70)); x.lineTo(m(-0.32), n(0.70));
-    x.lineTo(m(-0.40), n(0.52)); x.lineTo(m(-0.40), n(0.06));
-    x.closePath();
-    ellipse(x, m(0), n(0.30), 0.16 * s, 0.22 * s, 0);
-    fillStamp(x, true);
-    x.beginPath();
-    x.moveTo(m(-0.32), n(0.70)); x.lineTo(m(0.32), n(0.70));
-    x.lineTo(m(0.42), n(0.88)); x.lineTo(m(-0.42), n(0.88));
-    x.closePath();
-    fillStamp(x);
-  }
-
-  function lampB(x, c, s) {
-    var m = X.bind(null, c, s), n = Y.bind(null, c, s);
-    _ring(x, m(0), n(-0.82), 0.16 * s, 0.085 * s);
-    x.beginPath();
-    x.moveTo(m(0), n(-0.70));
-    x.bezierCurveTo(m(-0.12), n(-0.56), m(-0.13), n(-0.44), m(0), n(-0.40));
-    x.bezierCurveTo(m(0.13), n(-0.44), m(0.12), n(-0.56), m(0), n(-0.70));
-    x.closePath();
-    fillStamp(x);
-    x.beginPath();
-    x.moveTo(m(-0.36), n(-0.26)); x.lineTo(m(-0.28), n(-0.40));
-    x.lineTo(m(0.28), n(-0.40)); x.lineTo(m(0.36), n(-0.26));
-    x.closePath();
-    fillStamp(x);
-    x.beginPath();
-    x.moveTo(m(-0.36), n(-0.26)); x.lineTo(m(0.36), n(-0.26));
-    x.lineTo(m(0.36), n(0.70)); x.lineTo(m(-0.36), n(0.70));
-    x.closePath();
-    x.moveTo(m(-0.16), n(-0.04)); x.lineTo(m(0.16), n(-0.04));
-    x.lineTo(m(0.16), n(0.42)); x.lineTo(m(-0.16), n(0.42));
-    x.closePath();
-    fillStamp(x, true);
-    x.beginPath();
-    x.moveTo(m(-0.36), n(0.70)); x.lineTo(m(0.36), n(0.70));
-    x.lineTo(m(0.44), n(0.86)); x.lineTo(m(-0.44), n(0.86));
-    x.closePath();
-    fillStamp(x);
-  }
-
-  function cloudA(x, c, s) {
-    var m = X.bind(null, c, s), n = Y.bind(null, c, s);
-    x.beginPath();
-    x.moveTo(m(-0.96), n(0.28));
-    x.bezierCurveTo(m(-1.00), n(0.02), m(-0.78), n(-0.22), m(-0.52), n(-0.14));
-    x.bezierCurveTo(m(-0.48), n(-0.48), m(-0.18), n(-0.70), m(0.02), n(-0.52));
-    x.bezierCurveTo(m(0.18), n(-0.72), m(0.52), n(-0.62), m(0.58), n(-0.28));
-    x.bezierCurveTo(m(0.82), n(-0.38), m(1.02), n(-0.08), m(0.94), n(0.28));
-    x.bezierCurveTo(m(0.92), n(0.42), m(0.70), n(0.46), m(0.50), n(0.40));
-    x.lineTo(m(-0.50), n(0.40));
-    x.bezierCurveTo(m(-0.70), n(0.46), m(-0.94), n(0.42), m(-0.96), n(0.28));
-    x.closePath();
-    fillStamp(x);
-  }
-
-  function mushroomB(x, c, s) {
-    var m = X.bind(null, c, s), n = Y.bind(null, c, s);
-    x.beginPath();
-    x.moveTo(m(-0.92), n(0.08));
-    x.bezierCurveTo(m(-0.90), n(-0.42), m(-0.52), n(-0.78), m(0), n(-0.82));
-    x.bezierCurveTo(m(0.52), n(-0.78), m(0.90), n(-0.42), m(0.92), n(0.08));
-    x.bezierCurveTo(m(0.70), n(0.22), m(0.30), n(0.16), m(0), n(0.16));
-    x.bezierCurveTo(m(-0.30), n(0.16), m(-0.70), n(0.22), m(-0.92), n(0.08));
-    x.closePath();
-    ellipse(x, m(-0.30), n(-0.30), 0.15 * s, 0.15 * s, 0);
-    ellipse(x, m(0.10), n(-0.58), 0.08 * s, 0.08 * s, 0);
-    ellipse(x, m(0.36), n(-0.18), 0.11 * s, 0.11 * s, 0);
-    fillStamp(x, true);
-    x.beginPath();
-    x.moveTo(m(-0.18), n(0.12)); x.lineTo(m(0.18), n(0.12));
-    x.bezierCurveTo(m(0.22), n(0.40), m(0.24), n(0.70), m(0.26), n(0.88));
-    x.lineTo(m(-0.26), n(0.88));
-    x.bezierCurveTo(m(-0.24), n(0.70), m(-0.22), n(0.40), m(-0.18), n(0.12));
-    x.closePath();
-    fillStamp(x);
-  }
-
-  function treeA(x, c, s) {
-    var m = X.bind(null, c, s), n = Y.bind(null, c, s);
-    x.beginPath();
-    x.moveTo(m(-0.14), n(0.18));
-    x.bezierCurveTo(m(-0.42), n(0.20), m(-0.78), n(0.02), m(-0.72), n(-0.28));
-    x.bezierCurveTo(m(-0.68), n(-0.46), m(-0.46), n(-0.44), m(-0.30), n(-0.28));
-    x.bezierCurveTo(m(-0.26), n(-0.62), m(-0.14), n(-0.82), m(0), n(-0.84));
-    x.bezierCurveTo(m(0.14), n(-0.82), m(0.26), n(-0.62), m(0.30), n(-0.28));
-    x.bezierCurveTo(m(0.46), n(-0.44), m(0.68), n(-0.46), m(0.72), n(-0.28));
-    x.bezierCurveTo(m(0.78), n(0.02), m(0.42), n(0.20), m(0.14), n(0.18));
-    x.closePath();
-    x.moveTo(m(-0.12), n(0.16)); x.lineTo(m(0.12), n(0.16));
-    x.lineTo(m(0.20), n(0.94)); x.lineTo(m(-0.20), n(0.94));
-    x.closePath();
-    fillStamp(x);
-  }
-
-  function treeB(x, c, s) {
-    var m = X.bind(null, c, s), n = Y.bind(null, c, s);
-    x.beginPath();
-    x.moveTo(m(0), n(-0.92)); x.lineTo(m(0.42), n(-0.42)); x.lineTo(m(-0.42), n(-0.42)); x.closePath();
-    x.moveTo(m(0), n(-0.58)); x.lineTo(m(0.62), n(-0.02)); x.lineTo(m(-0.62), n(-0.02)); x.closePath();
-    x.moveTo(m(0), n(-0.18)); x.lineTo(m(0.78), n(0.38)); x.lineTo(m(-0.78), n(0.38)); x.closePath();
-    x.moveTo(m(-0.12), n(0.32)); x.lineTo(m(0.12), n(0.32));
-    x.lineTo(m(0.16), n(0.92)); x.lineTo(m(-0.16), n(0.92));
-    x.closePath();
-    fillStamp(x);
-  }
+  /* Old save id -> new id. Apply once at load to PT.stampId and to any saved stamp lists. */
+  var STAMP_REMAP = { leaf: 'butterfly', lamp: 'planet', lantern: 'planet', cloud: 'lotus', mushroom: 'lotus', tree: 'snowflake' };
+  function remapStampId(id) { return STAMP_REMAP[id] || id; }
 
   var api = {
-    birdA: birdA,
-    butterflyB: butterflyB,
-    lampA: lampA,
-    lampB: lampB,
-    cloudA: cloudA,
-    mushroomB: mushroomB,
-    treeA: treeA,
-    treeB: treeB,
-    stampNearPaperKeyline: stampNearPaperKeyline,
-    contrastRatio: contrastRatio,
+    snowflake: snowflake, butterfly: butterfly, planet: planet, paw: paw, lotus: lotus, birdA: birdA,
+    stampNearPaperKeyline: stampNearPaperKeyline, contrastRatio: contrastRatio, keylineWidth: keylineWidth,
+    withKeyline: withKeyline,
+    STAMP_LABELS: STAMP_LABELS, PSTAMP_IDS_R3: PSTAMP_IDS_R3, STAMP_REMAP: STAMP_REMAP, remapStampId: remapStampId,
     applyPicks: function (STAMP101) {
-      STAMP101.bird = birdA;
-      STAMP101.lamp = lampA;
-      STAMP101.tree = treeB;
-      STAMP101.mushroom = mushroomB;
-      STAMP101.cloudA = cloudA;
+      STAMP101.snowflake = snowflake; STAMP101.butterfly = butterfly; STAMP101.planet = planet;
+      STAMP101.paw = paw; STAMP101.lotus = lotus; STAMP101.bird = birdA;
       return STAMP101;
     }
   };
@@ -311,50 +235,51 @@
   root.STAMP_REMAKE = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-
 /* ---------- stamps-remake.js wrap (loads after v199.js) ----------
-   Local preview only — no SW bump, not in the precache.
-   1. Remake bird (songbird). Draw functions for lamp (lantern), tree (pine) and
-      mushroom are still installed but those ids are not in the Stamp row.
-   2. The Stamp row hides leaf, lamp, tree and mushroom (and the old cloud id).
-      Draw functions are not deleted. Saved stampId of a hidden id, including
-      legacy 'cloud', falls back to the first remaining stamp (star).
-      Paintings are raster (PNG / ImageData / canvas snapshot), so old pictures
-      are unchanged.
-   3. Near-paper keyline on the canvas only (not the 44 px button previews).
-   4. Flower and Turtle draw functions are not replaced.
+   1. Row: star, moon, butterfly, flower, heart, fish, bird, planet, lotus,
+      snowflake, paw, turtle. Draw functions for retired stamps stay.
+   2. Old-save remap (replaces fallback-to-star): leaf→butterfly, lamp and
+      lantern→planet, mushroom and cloud→lotus, tree→snowflake.
+      Paintings are raster (PNG / ImageData / canvas snapshot) and unchanged.
+   3. Keyline threshold is 3:1, outline outside the shape and under the tint,
+      on day and night paper. New stamps and bird honour x._stampKeyline.
+      star, moon, flower, heart, fish, turtle go through withKeyline in the
+      paintStamp path. No keyline on 44 px button previews.
+   4. Labels: gT of the capitalised id (Paw reuses es "Huella"). Lotus is a
+      new key; "Loto" lives only in audit-stamps/es-drafts-stamps.json.
+   5. Button icons are redrawn on a device-pixel canvas so they stay sharp
+      at 390 and 1280, day and night.
 */
 (function (root) {
   'use strict';
-  if (root.STAMP_REMAKE_WRAP) return;
-  root.STAMP_REMAKE_WRAP = 1;
+  if (root.STAMP_REMAKE_WRAP === 3) return;
+  root.STAMP_REMAKE_WRAP = 3;
 
   var R = root.STAMP_REMAKE;
-  if (!R) {
-    console.warn('stamps-remake: STAMP_REMAKE missing');
-    return;
-  }
+  if (!R) { console.warn('stamps-remake: STAMP_REMAKE missing'); return; }
+
+  var OWNED = {snowflake:1, butterfly:1, planet:1, paw:1, lotus:1, bird:1};
+  var RETIRED = {leaf:1, lamp:1, lantern:1, tree:1, mushroom:1, cloud:1};
 
   function $(id) {
     return typeof root.$ === 'function' ? root.$(id) : document.getElementById(id);
   }
 
-  /* Hidden from the Stamp row. Draw functions stay. Legacy 'cloud' is included
-     because it was the mushroom slot's previous id. */
-  var HIDDEN_STAMP = {leaf: 1, lamp: 1, tree: 1, mushroom: 1, cloud: 1};
-
   function firstKept() {
     try {
-      if (typeof PSTAMP_IDS101 !== 'undefined' && PSTAMP_IDS101 && PSTAMP_IDS101.length) {
-        return PSTAMP_IDS101[0];
-      }
+      if (typeof PSTAMP_IDS101 !== 'undefined' && PSTAMP_IDS101 && PSTAMP_IDS101.length) return PSTAMP_IDS101[0];
     } catch (e) {}
     return 'star';
   }
 
   function migrateStampId() {
     try {
-      if (typeof PT === 'object' && PT && HIDDEN_STAMP[PT.stampId]) PT.stampId = firstKept();
+      if (typeof PT === 'object' && PT && PT.stampId) {
+        PT.stampId = R.remapStampId(PT.stampId);
+        if (typeof PSTAMP_IDS101 !== 'undefined' && PSTAMP_IDS101 && PSTAMP_IDS101.indexOf(PT.stampId) < 0) {
+          PT.stampId = firstKept();
+        }
+      }
     } catch (e) {}
   }
 
@@ -363,16 +288,17 @@
     migrateStampId();
     try {
       if (typeof localStorage === 'undefined') return;
-      var fallback = firstKept();
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i), v = localStorage.getItem(k);
-        /* Only rewrite a stampId field, never a bare 'lamp' (that's the friend). */
         if (!v || v.indexOf('stampId') < 0) continue;
         try {
           var o = JSON.parse(v), changed = 0;
           (function walk(x) {
             if (!x || typeof x !== 'object') return;
-            if (HIDDEN_STAMP[x.stampId]) { x.stampId = fallback; changed = 1; }
+            if (x.stampId) {
+              var n = R.remapStampId(x.stampId);
+              if (n !== x.stampId) { x.stampId = n; changed = 1; }
+            }
             if (Array.isArray(x)) x.forEach(walk);
             else Object.keys(x).forEach(function (key) { walk(x[key]); });
           })(o);
@@ -383,109 +309,31 @@
   }
 
   function swapIds() {
-    if (typeof PSTAMP_IDS101 === 'undefined' || !PSTAMP_IDS101 || !PSTAMP_IDS101.length) return;
-    var i;
-    for (i = PSTAMP_IDS101.length - 1; i >= 0; i--) {
-      if (HIDDEN_STAMP[PSTAMP_IDS101[i]]) PSTAMP_IDS101.splice(i, 1);
-    }
+    if (typeof PSTAMP_IDS101 === 'undefined' || !PSTAMP_IDS101) return;
+    var want = (R.PSTAMP_IDS_R3 || []).slice();
+    if (!want.length) return;
+    PSTAMP_IDS101.length = 0;
+    want.forEach(function (id) { PSTAMP_IDS101.push(id); });
   }
 
-  function hex2rgb(h) {
-    h = String(h || '').trim();
-    var m = /^#?([0-9a-f]{6})$/i.exec(h);
-    if (!m) {
-      m = /^#?([0-9a-f]{3})$/i.exec(h);
-      if (m) {
-        var s = m[1];
-        h = '#' + s[0] + s[0] + s[1] + s[1] + s[2] + s[2];
-        m = /^#?([0-9a-f]{6})$/i.exec(h);
-      }
-    }
-    if (!m) return [0, 0, 0];
-    var n = m[1];
-    return [parseInt(n.slice(0, 2), 16), parseInt(n.slice(2, 4), 16), parseInt(n.slice(4, 6), 16)];
-  }
-  function mix(a, b, t) {
-    var A = hex2rgb(a), B = hex2rgb(b);
-    return 'rgb(' + [0, 1, 2].map(function (i) { return Math.round(A[i] + (B[i] - A[i]) * t); }).join(',') + ')';
-  }
-  function rgba(a, al) {
-    var A = hex2rgb(a);
-    return 'rgba(' + A[0] + ',' + A[1] + ',' + A[2] + ',' + al + ')';
+  function stampLabel(id) {
+    var lab = id ? id.charAt(0).toUpperCase() + id.slice(1) : '';
+    try { if (typeof gT === 'function') lab = gT(lab); } catch (e) {}
+    return lab;
   }
 
-  /* Same sticker look as v199 richStamps199, so replacing the draw fn does not drop the rim. */
-  function richWrap(id, fn, gloss) {
-    if (typeof fn !== 'function') return;
-    var w = function (x, c, s) {
-      if (root.LAMP_STAMP_RICH === false) return fn.apply(this, arguments);
-      var col = String(x.fillStyle || '');
-      if (!/^#/.test(col)) col = /^#/.test((typeof PT === 'object' && PT && PT.col) || '') ? PT.col : '#1e88e5';
-      var dark = typeof PT === 'object' && PT && PT.dark;
-      x.save();
-      x.shadowColor = dark ? rgba(col, .6) : 'rgba(70,45,20,.3)';
-      x.shadowBlur = s * (dark ? .5 : .25);
-      x.shadowOffsetY = dark ? 0 : s * .08;
-      x.fillStyle = mix(col, dark ? '#ffffff' : '#000000', dark ? .35 : .3);
-      x.strokeStyle = x.fillStyle;
-      fn(x, c, s * 1.08);
-      x.shadowColor = 'transparent';
-      x.shadowBlur = 0;
-      x.shadowOffsetY = 0;
-      var g = x.createLinearGradient(c[0] - s, c[1] - s, c[0] + s, c[1] + s);
-      g.addColorStop(0, mix(col, '#ffffff', .45));
-      g.addColorStop(.55, col);
-      g.addColorStop(1, mix(col, '#000000', .22));
-      x.fillStyle = g;
-      x.strokeStyle = mix(col, '#000000', .3);
-      fn(x, c, s);
-      if (gloss) {
-        x.globalAlpha *= .3;
-        x.fillStyle = '#ffffff';
-        x.strokeStyle = '#ffffff';
-        fn(x, [c[0] - s * .14, c[1] - s * .16], s * .4);
-      }
-      x.restore();
-    };
-    w._stampRemake = 1;
-    w._usesFillStamp = 1;
-    w._orig = fn;
-    if (typeof STAMP101 === 'object') STAMP101[id] = w;
+  function rawStamp(id) {
+    if (!id) return null;
+    if (id === 'bird' && R.birdA) return R.birdA;
+    if (typeof R[id] === 'function') return R[id];
+    var f = typeof STAMP101 === 'object' && STAMP101[id];
+    while (f && f._orig) f = f._orig;
+    return typeof f === 'function' ? f : null;
   }
 
   function installDrawings() {
     if (typeof STAMP101 !== 'object') return;
-    richWrap('bird', R.birdA, false);
-    richWrap('lamp', R.lampA, false);
-    richWrap('tree', R.treeB, false);
-    richWrap('mushroom', R.mushroomB, true);
-    /* keepers: add a fill-hook so _stampKeyline outlines them too, without editing their bodies */
-    Object.keys(STAMP101).forEach(function (id) {
-      var f = STAMP101[id];
-      if (typeof f !== 'function' || f._stampKeylineHook || f._usesFillStamp) return;
-      var w = function (x, c, s) {
-        if (!x || !x._stampKeyline) return f.apply(this, arguments);
-        var prevFill = x.fill;
-        x.fill = function (rule) {
-          var r = rule !== undefined ? prevFill.call(this, rule) : prevFill.call(this);
-          var prevS = x.strokeStyle, prevW = x.lineWidth;
-          x.strokeStyle = x._stampKeyline;
-          x.lineJoin = 'round';
-          x.lineCap = 'round';
-          x.lineWidth = Math.max(prevW || 1, 1.25);
-          x.stroke();
-          x.strokeStyle = prevS;
-          x.lineWidth = prevW;
-          return r;
-        };
-        try { return f.apply(this, arguments); }
-        finally { x.fill = prevFill; }
-      };
-      w._stampKeylineHook = 1;
-      w._fb199 = f._fb199;
-      w._orig = f._orig || f;
-      STAMP101[id] = w;
-    });
+    R.applyPicks(STAMP101);
   }
 
   function paperHex() {
@@ -505,16 +353,90 @@
       migrateStampId();
       var cv = $('pcv');
       var x = cv && cv.getContext && cv.getContext('2d');
-      if (x) {
-        var col = (typeof PT === 'object' && PT && PT.col) || '#1e88e5';
-        x._stampKeyline = R.stampNearPaperKeyline(col, paperHex());
+      var id = (typeof PT === 'object' && PT && PT.stampId) || 'star';
+      var fn = typeof STAMP101 === 'object' && STAMP101[id];
+      var col = (typeof PT === 'object' && PT && PT.col) || '#1e88e5';
+      var key = x ? R.stampNearPaperKeyline(col, paperHex()) : null;
+      var tmp = null;
+      if (fn && !OWNED[id]) {
+        tmp = STAMP101[id];
+        STAMP101[id] = function (ctx, c, s) {
+          R.withKeyline(ctx, tmp, c, s, (ctx && ctx._stampKeyline) || key);
+        };
+        STAMP101[id]._stampRemakeTmp = 1;
       }
+      if (x) x._stampKeyline = key;
       try { return prev.apply(this, arguments); }
-      finally { if (x) delete x._stampKeyline; }
+      finally {
+        if (tmp && STAMP101[id] && STAMP101[id]._stampRemakeTmp) STAMP101[id] = tmp;
+        if (x) delete x._stampKeyline;
+      }
     };
     w._stampRemake = 1;
     root.paintStamp = w;
     try { if (typeof paintStamp !== 'undefined') paintStamp = w; } catch (e) {}
+  }
+
+  function liftPreviewCol(col) {
+    col = String(col || '#1e88e5');
+    var m = /^#?([0-9a-f]{6})$/i.exec(col);
+    if (!m) return col;
+    var n = m[1], r = parseInt(n.slice(0, 2), 16), g = parseInt(n.slice(2, 4), 16), b = parseInt(n.slice(4, 6), 16);
+    var lum = (r * 299 + g * 587 + b * 114) / 1000;
+    if (lum > 215) return '#c98b52';
+    return '#' + n;
+  }
+
+  /* Hi-dpi, no keyline, no rich wrap, slightly larger glyph so Flower and Turtle read at 44 px. */
+  function crispPreviews() {
+    var bar = document.querySelector('#pstudio .pbar101 .pstamp101');
+    if (!bar || typeof STAMP101 !== 'object') return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var CSS = 44, S = 16.5;
+    bar.querySelectorAll('button').forEach(function (btn) {
+      var oc = btn.getAttribute('onclick') || '';
+      var m = /PT\.stampId=['"]([^'"]+)['"]/.exec(oc);
+      var id = btn.getAttribute('data-stamp101') || (m && m[1]);
+      if (RETIRED[id]) {
+        if (btn.parentNode) btn.parentNode.removeChild(btn);
+        return;
+      }
+      if (!id) return;
+      btn.setAttribute('data-stamp101', id);
+      var lab = stampLabel(id);
+      if (btn.getAttribute('aria-label') !== lab) btn.setAttribute('aria-label', lab);
+      if (btn.getAttribute('title') !== lab) btn.setAttribute('title', lab);
+      var cv = btn.querySelector('canvas');
+      if (!cv) {
+        cv = document.createElement('canvas');
+        btn.innerHTML = '';
+        btn.appendChild(cv);
+      }
+      var W = Math.round(CSS * dpr), H = W;
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+      cv.style.width = CSS + 'px';
+      cv.style.height = CSS + 'px';
+      cv.style.display = 'block';
+      var x = cv.getContext('2d');
+      x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      x.clearRect(0, 0, CSS, CSS);
+      x.beginPath();
+      x.arc(22, 22, 20, 0, Math.PI * 2);
+      x.fillStyle = '#fff2d8';
+      x.fill();
+      x.lineWidth = 2;
+      x.strokeStyle = '#72583f';
+      x.stroke();
+      var col = liftPreviewCol((typeof PT === 'object' && PT && PT.col) || '#1e88e5');
+      x.fillStyle = col;
+      x.strokeStyle = col;
+      x.lineWidth = 1;
+      var fn = rawStamp(id);
+      if (fn) {
+        try { fn(x, [22, 22], S); } catch (e) {}
+      }
+      cv.dataset.r3 = id + '|' + col + '|' + dpr + '|' + ((typeof PT === 'object' && PT && PT.stampId === id) ? 1 : 0);
+    });
   }
 
   function tagStampButtons() {
@@ -524,18 +446,52 @@
       var oc = btn.getAttribute('onclick') || '';
       var m = /PT\.stampId=['"]([^'"]+)['"]/.exec(oc);
       var id = m && m[1];
-      if (HIDDEN_STAMP[id]) {
+      if (RETIRED[id]) {
         if (btn.parentNode) btn.parentNode.removeChild(btn);
         return;
       }
       if (id) {
         btn.setAttribute('data-stamp101', id);
-        var lab = id.charAt(0).toUpperCase() + id.slice(1);
-        try { if (typeof gT === 'function') lab = gT(lab); } catch (e) {}
+        var lab = stampLabel(id);
         if (btn.getAttribute('aria-label') !== lab) btn.setAttribute('aria-label', lab);
         if (btn.getAttribute('title') !== lab) btn.setAttribute('title', lab);
       }
     });
+    crispPreviews();
+  }
+
+  var prevTimer = 0;
+  function schedulePreviews() {
+    if (prevTimer) return;
+    prevTimer = 1;
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        prevTimer = 0;
+        try { tagStampButtons(); } catch (e) {}
+      });
+    });
+  }
+
+  function watchPreviews() {
+    if (watchPreviews.on || typeof MutationObserver !== 'function') return;
+    var a = $('paint');
+    if (!a) return;
+    watchPreviews.on = 1;
+    var obs = new MutationObserver(schedulePreviews);
+    obs.observe(a, {childList: true, subtree: true});
+  }
+
+  function wrapPreviews199() {
+    var prev = root.stampPreviews199;
+    if (typeof prev !== 'function' || prev._stampRemake) return;
+    var w = function () {
+      var r = prev.apply(this, arguments);
+      try { crispPreviews(); } catch (e) {}
+      return r;
+    };
+    w._stampRemake = 1;
+    root.stampPreviews199 = w;
+    try { if (typeof stampPreviews199 !== 'undefined') stampPreviews199 = w; } catch (e) {}
   }
 
   function wrapPaintBar() {
@@ -562,11 +518,13 @@
     installDrawings();
     wrapPaintStamp();
     wrapPaintBar();
+    wrapPreviews199();
+    watchPreviews();
     try { tagStampButtons(); } catch (e) {}
   }
 
   boot();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else setTimeout(boot, 0);
-  window.addEventListener('load', boot, { once: true });
+  window.addEventListener('load', function () { boot(); schedulePreviews(); }, {once: true});
 })(typeof globalThis !== 'undefined' ? globalThis : this);

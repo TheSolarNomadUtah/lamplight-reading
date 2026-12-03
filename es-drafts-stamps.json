@@ -1,3 +1,4 @@
 {
-  "_note": "The Mushroom stamp was removed from the Stamp row (Ignacio, 2026-12-02). No new Spanish stamp label is needed. Do not add Hongo to lang/es.json for this preview."
+  "_note": "Spanish is frozen. Lotus is a new stamp label. Do not add this key to lang/es.json until Ignacio unfreezes translations. Paw reuses the existing es.json key (Huella). Butterfly, Planet and Snowflake already have keys.",
+  "Lotus": "Loto"
 }
