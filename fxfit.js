@@ -45,8 +45,8 @@ function cleanClone(svg){
 }
 function fromMask(a,vbx){
  /* a: Uint8 alpha R*R. Box (trimmed 0.2%), mass centre, distance map outside the shape, polar outline. */
- var n=0,sx=0,sy=0,xs=[],ys=[],x,y,i;
- for(y=0;y<R;y++)for(x=0;x<R;x++){if(a[y*R+x]>=70){n++;sx+=x;sy+=y;xs.push(x);ys.push(y)}}
+ var n=0,sx=0,sy=0,n2=0,sx2=0,sy2=0,xs=[],ys=[],x,y,i;
+ for(y=0;y<R;y++)for(x=0;x<R;x++){if(a[y*R+x]>=70){n++;sx+=x;sy+=y;xs.push(x);ys.push(y);if(a[y*R+x]>=150){n2++;sx2+=x;sy2+=y}}}
  if(n<40)return null;
  xs.sort(function(p,q){return p-q});ys.sort(function(p,q){return p-q});
  var pc=function(A,p){return A[Math.min(A.length-1,Math.floor(p*(A.length-1)))]};
@@ -63,7 +63,9 @@ function fromMask(a,vbx){
  for(var k=0;k<72;k++){var th=k*Math.PI/36,dx=Math.cos(th),dy=Math.sin(th),rr=0;
   for(var r=0;r<R;r+=.5){x=Math.round(cx+dx*r);y=Math.round(cy+dy*r);if(x<0||y<0||x>=R||y>=R)break;if(a[y*R+x]>=70)rr=r}
   pol.push(rr)}
- return {box:b,mx:sx/n,my:sy/n,n:n,dist:d,pol:pol,pcx:cx,pcy:cy};
+ /* mass centre of the opaque body (translucent wings, veils and glints count for the outline but not for where the weight is) */
+ var om=n2>=40;
+ return {box:b,mx:om?sx2/n2:sx/n,my:om?sy2/n2:sy/n,n:n,dist:d,pol:pol,pcx:cx,pcy:cy};
 }
 function rasterize(svg,key,done){
  if(cache[key]){done(cache[key]);return}
@@ -239,7 +241,7 @@ function placeSmoke(sh,G){
 function anchorOf(el){
  var c=el.querySelector('.fx2-ctr');if(c&&c.getScreenCTM){var m=c.getScreenCTM();if(m)return {x:m.e,y:m.f}}
  var n=el.querySelector(':scope>.fx89-mid')||el.querySelector(':scope>ellipse.halo')||el;var r=n.getBoundingClientRect(),px=.5,py=.5;
- if(n.classList&&n.classList.contains('fx89-mid')){var m2=/at ([\d.]+)% ([\d.]+)%/.exec(getComputedStyle(n).backgroundImage||'');if(m2){px=+m2[1]/100;py=+m2[2]/100}}   /* where the light is drawn in the piece */
+ if(n.classList&&n.classList.contains('fx89-mid')){var m2=/at ([\d.]+)% ([\d.]+)%/.exec(getComputedStyle(n).backgroundImage||'');if(m2){px=+m2[1]/100;py=(+m2[2]/100+.5)/2}}   /* where the light is drawn in the piece, halfway to the layer's middle: the shell and hot discs round it sit at 50%, so the whole glow (what the eye reads as the core) centres on the target */
  return {x:r.left+px*r.width,y:r.top+py*r.height}}
 /* v179 owns these layers' translate (.v179t{translate:var(--v179t)!important}), so the move is written there too */
 function getT(el){var v=el.classList.contains('v179t')?el.style.getPropertyValue('--v179t'):el.style.translate;v=(v||'').trim().split(/\s+/);return [parseFloat(v[0])||0,parseFloat(v[1])||0]}
