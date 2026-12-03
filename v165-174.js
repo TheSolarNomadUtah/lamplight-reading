@@ -337,9 +337,26 @@ function hook165(){
   const prevPut=typeof friendsPut101==='function'?friendsPut101:null;
   if(prevPut&&!friendsPut101._v165){
     friendsPut101=function(f,pid){
+      const id=pid||pid165();
+      /* nogender: lampPut73 rebuilds a friend's record from a short list of fields and drops `look`/`sex`.
+         Before anything is written, give such a record its saved look back from what is stored now,
+         so a kid with the other drawing keeps it when progress is saved (323b8bc flipped them to the default). */
+      try{
+        if(f&&typeof f==='object'&&typeof RAW!=='undefined'&&typeof safeJSON==='function'){
+          const stored=safeJSON(RAW.get('lamp_friends101@'+id),null);
+          if(stored&&typeof stored==='object'){
+            Object.keys(TWOLOOK165).forEach(sp=>{
+              const r=f[sp],o=stored[sp];
+              if(!r||typeof r!=='object'||!o||typeof o!=='object')return;
+              if(r.look==='a'||r.look==='b'||r.sex==='m'||r.sex==='f')return;
+              if(o.look==='a'||o.look==='b')r.look=o.look;
+              if(o.sex==='m'||o.sex==='f')r.sex=o.sex;
+            });
+          }
+        }
+      }catch(e){}
       const migrated=migrateFriends165(f||{});
       prevPut(migrated,pid);
-      const id=pid||pid165();
       if(typeof getProfiles==='function'&&!getProfiles().list.some(p=>p.id===id))return;
       if(typeof RAW==='undefined'||typeof safeJSON!=='function')return;
       const cur=safeJSON(RAW.get('lamp_friends101@'+id),null)||{};
