@@ -215,8 +215,6 @@ function migrateFriends165(f){
       }else if(cur.look!=='a'&&cur.look!=='b'){
         if(cur.sex==='m'||cur.sex==='f')setLook165(f[sp],cur.sex==='m'?'b':'a');
         else setLook165(f[sp],pickLegacyRecord165(f,sp).sex==='m'?'b':'a');
-      }else if(cur.sex!==(cur.look==='b'?'m':'f')){
-        f[sp].sex=cur.look==='b'?'m':'f';
       }
     }else if(!f[sp]){
       f[sp]=norm(null);
