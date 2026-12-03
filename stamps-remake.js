@@ -314,14 +314,15 @@
 
 /* ---------- stamps-remake.js wrap (loads after v199.js) ----------
    Local preview only — no SW bump, not in the precache.
-   1. Remake bird (songbird), lamp (friend lantern), tree (pine). Same ids.
-   2. Swap cloud → mushroom (EN "Mushroom"). Saved stampId 'cloud' maps to 'mushroom'.
-      STAMP101.cloud is left in place, unused.
+   1. Remake bird (songbird). Draw functions for lamp (lantern), tree (pine) and
+      mushroom are still installed but those ids are not in the Stamp row.
+   2. The Stamp row hides leaf, lamp, tree and mushroom (and the old cloud id).
+      Draw functions are not deleted. Saved stampId of a hidden id, including
+      legacy 'cloud', falls back to the first remaining stamp (star).
+      Paintings are raster (PNG / ImageData / canvas snapshot), so old pictures
+      are unchanged.
    3. Near-paper keyline on the canvas only (not the 44 px button previews).
    4. Flower and Turtle draw functions are not replaced.
-   5. Spanish "Hongo" lives in /workspace/audit-stamps/es-drafts-stamps.json.
-      lang/es.json is not edited (it already has a "Mushroom":"Hongo" entry from
-      the older word/avatar list; gT will use that if the app is in Spanish).
 */
 (function (root) {
   'use strict';
@@ -338,28 +339,40 @@
     return typeof root.$ === 'function' ? root.$(id) : document.getElementById(id);
   }
 
+  /* Hidden from the Stamp row. Draw functions stay. Legacy 'cloud' is included
+     because it was the mushroom slot's previous id. */
+  var HIDDEN_STAMP = {leaf: 1, lamp: 1, tree: 1, mushroom: 1, cloud: 1};
+
+  function firstKept() {
+    try {
+      if (typeof PSTAMP_IDS101 !== 'undefined' && PSTAMP_IDS101 && PSTAMP_IDS101.length) {
+        return PSTAMP_IDS101[0];
+      }
+    } catch (e) {}
+    return 'star';
+  }
+
   function migrateStampId() {
     try {
-      if (typeof PT === 'object' && PT && PT.stampId === 'cloud') PT.stampId = 'mushroom';
+      if (typeof PT === 'object' && PT && HIDDEN_STAMP[PT.stampId]) PT.stampId = firstKept();
     } catch (e) {}
   }
 
   function migrateSaved() {
+    swapIds();
     migrateStampId();
     try {
       if (typeof localStorage === 'undefined') return;
+      var fallback = firstKept();
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i), v = localStorage.getItem(k);
-        if (v === 'cloud') {
-          localStorage.setItem(k, 'mushroom');
-          continue;
-        }
-        if (!v || v.indexOf('stampId') < 0 || v.indexOf('cloud') < 0) continue;
+        /* Only rewrite a stampId field, never a bare 'lamp' (that's the friend). */
+        if (!v || v.indexOf('stampId') < 0) continue;
         try {
           var o = JSON.parse(v), changed = 0;
           (function walk(x) {
             if (!x || typeof x !== 'object') return;
-            if (x.stampId === 'cloud') { x.stampId = 'mushroom'; changed = 1; }
+            if (HIDDEN_STAMP[x.stampId]) { x.stampId = fallback; changed = 1; }
             if (Array.isArray(x)) x.forEach(walk);
             else Object.keys(x).forEach(function (key) { walk(x[key]); });
           })(o);
@@ -371,15 +384,9 @@
 
   function swapIds() {
     if (typeof PSTAMP_IDS101 === 'undefined' || !PSTAMP_IDS101 || !PSTAMP_IDS101.length) return;
-    var i, seen = 0;
-    for (i = 0; i < PSTAMP_IDS101.length; i++) {
-      if (PSTAMP_IDS101[i] === 'cloud') PSTAMP_IDS101[i] = 'mushroom';
-      if (PSTAMP_IDS101[i] === 'mushroom') seen = 1;
-    }
-    if (!seen) {
-      var t = PSTAMP_IDS101.indexOf('tree');
-      if (t >= 0) PSTAMP_IDS101.splice(t, 0, 'mushroom');
-      else PSTAMP_IDS101.push('mushroom');
+    var i;
+    for (i = PSTAMP_IDS101.length - 1; i >= 0; i--) {
+      if (HIDDEN_STAMP[PSTAMP_IDS101[i]]) PSTAMP_IDS101.splice(i, 1);
     }
   }
 
@@ -517,9 +524,9 @@
       var oc = btn.getAttribute('onclick') || '';
       var m = /PT\.stampId=['"]([^'"]+)['"]/.exec(oc);
       var id = m && m[1];
-      if (id === 'cloud') {
-        id = 'mushroom';
-        btn.setAttribute('onclick', oc.replace(/PT\.stampId=['"]cloud['"]/, "PT.stampId='mushroom'"));
+      if (HIDDEN_STAMP[id]) {
+        if (btn.parentNode) btn.parentNode.removeChild(btn);
+        return;
       }
       if (id) {
         btn.setAttribute('data-stamp101', id);
