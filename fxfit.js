@@ -16,8 +16,8 @@
 'use strict';
 if(typeof document==='undefined'||window.FXFIT)return;
 var NS='http://www.w3.org/2000/svg';
-var DROP='.il-glow,.il-sp,.fx2-norma,.il-sky-chip,.il-h,ellipse[cy="184"],ellipse[cy="186"],.lamp73-plate,.e-shadow,.e-glow,.cm-rings,.cm-ring,.cm-glint,.cm-lids,rect[fill="#120E18"]';
-var R=240, PAD=.45;            /* mask resolution and margin round the svg frame (art overflows its viewBox) */
+var DROP='.il-glow,.il-sp,.fx2-norma,.il-sky-chip,.il-h,ellipse[cy="184"],ellipse[cy="185"],ellipse[cy="186"],.lamp73-plate,circle.il-p[fill="none"],.e-shadow,.e-glow,.cm-rings,.cm-ring,.cm-glint,.cm-lids,rect[fill="#120E18"]';
+var R=288, PAD=.45;            /* mask resolution and margin round the svg frame (art overflows its viewBox) */
 var cache={}, pending={}, urls=[];
 var D_REF=155;                 /* median grown-friend size (max of box w/h) at a 200 px shell; scale 1 there */
 function reduced(){try{if(typeof lampFxReduced89==='function'&&lampFxReduced89())return true}catch(e){}
@@ -34,7 +34,7 @@ function cleanClone(svg){
  var kill=[];
  if(L.length===C.length){for(var i=1;i<L.length;i++){var el=L[i];if(el.closest('defs,clipPath,mask,linearGradient,radialGradient,pattern,symbol,style'))continue;
   var cs=getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity===0)kill.push(C[i]);
-  else if(el.matches(DROP))kill.push(C[i])}}
+  else if(el.matches(DROP)||(el.matches('g.il-p[fill="none"],circle.il-p[fill="none"],path.il-p[fill="none"]')&&+(el.getAttribute('opacity')||1)<=.5))kill.push(C[i])}}   /* backdrop motifs (thin faint circles) are not the body */
  kill.forEach(function(n){if(n.parentNode)n.parentNode.removeChild(n)});
  c.querySelectorAll('.cm-body').forEach(function(b){var t=b.getAttribute('transform')||'';b.setAttribute('transform',t.replace(/rotate\([^)]*\)/,'').replace(/scale\([^)]*\)/,'').replace(/translate\(0 -?[\d.]+\)\s*$/,''))});
  var vb=svg.viewBox&&svg.viewBox.baseVal&&svg.viewBox.baseVal.width?svg.viewBox.baseVal:{x:0,y:0,width:200,height:200};
@@ -46,14 +46,14 @@ function cleanClone(svg){
 function fromMask(a,vbx){
  /* a: Uint8 alpha R*R. Box (trimmed 0.2%), mass centre, distance map outside the shape, polar outline. */
  var n=0,sx=0,sy=0,xs=[],ys=[],x,y,i;
- for(y=0;y<R;y++)for(x=0;x<R;x++){if(a[y*R+x]>=110){n++;sx+=x;sy+=y;xs.push(x);ys.push(y)}}
+ for(y=0;y<R;y++)for(x=0;x<R;x++){if(a[y*R+x]>=70){n++;sx+=x;sy+=y;xs.push(x);ys.push(y)}}
  if(n<40)return null;
  xs.sort(function(p,q){return p-q});ys.sort(function(p,q){return p-q});
  var pc=function(A,p){return A[Math.min(A.length-1,Math.floor(p*(A.length-1)))]};
  var b=[pc(xs,.002),pc(ys,.002),pc(xs,.998)+1,pc(ys,.998)+1];
  /* chamfer distance (3-4) from the shape, in mask px */
  var d=new Float32Array(R*R),INF=1e6;
- for(i=0;i<R*R;i++)d[i]=a[i]>=110?0:INF;
+ for(i=0;i<R*R;i++)d[i]=a[i]>=70?0:INF;
  for(y=0;y<R;y++)for(x=0;x<R;x++){i=y*R+x;if(!d[i])continue;var v=d[i];
   if(x>0)v=Math.min(v,d[i-1]+1);if(y>0){v=Math.min(v,d[i-R]+1);if(x>0)v=Math.min(v,d[i-R-1]+1.414);if(x<R-1)v=Math.min(v,d[i-R+1]+1.414)}d[i]=v}
  for(y=R-1;y>=0;y--)for(x=R-1;x>=0;x--){i=y*R+x;if(!d[i])continue;var w=d[i];
@@ -61,7 +61,7 @@ function fromMask(a,vbx){
  /* polar outline round the box centre: farthest shape pixel per 5 degrees */
  var cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2,pol=[];
  for(var k=0;k<72;k++){var th=k*Math.PI/36,dx=Math.cos(th),dy=Math.sin(th),rr=0;
-  for(var r=0;r<R;r+=.5){x=Math.round(cx+dx*r);y=Math.round(cy+dy*r);if(x<0||y<0||x>=R||y>=R)break;if(a[y*R+x]>=110)rr=r}
+  for(var r=0;r<R;r+=.5){x=Math.round(cx+dx*r);y=Math.round(cy+dy*r);if(x<0||y<0||x>=R||y>=R)break;if(a[y*R+x]>=70)rr=r}
   pol.push(rr)}
  return {box:b,mx:sx/n,my:sy/n,n:n,dist:d,pol:pol,pcx:cx,pcy:cy};
 }
