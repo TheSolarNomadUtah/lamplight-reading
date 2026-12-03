@@ -178,7 +178,7 @@ function placeRim(sh,G,key,g){
 }
 function placeEmbers(sh,G){
  var el=document.createElement('div');el.className='fxfit-layer fxfit-embers';el.setAttribute('aria-hidden','true');
- var N=G.D<90?8:G.D<130?10:12,sz=Math.max(7,Math.min(15,.085*G.D)),off=Math.max(3,.05*G.D),html='';
+ var N=G.D<90?9:G.D<130?12:13,sz=Math.max(8.5,Math.min(16,.095*G.D)),off=Math.max(3,.05*G.D),html='';
  /* motes round the upper rim, from the leftmost to the rightmost point of the outline (over the top), so the ring's
     width is the body's width whatever the shape (tails, wings, horns) */
  var tL=0,tR=0,bl=-1e9,br=-1e9;
@@ -208,7 +208,7 @@ function placeSmoke(sh,G){
  var ctx=cv.getContext('2d');if(!ctx)return;
  var still=reduced(),nt=night(sh),ps=[],S=dpr*Math.max(.7,Math.min(1.3,G.D/D_REF)),cxd=(G.cx-x0)*dpr;
  var seed=7;var rnd=function(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
- var mk=function(fresh){var e=em[Math.floor(rnd()*em.length)];return {dx:e[0],y:e[1],vx:(rnd()-.5)*.2,vy:-.22-rnd()*.22,age:fresh?0:rnd(),life:1,sz:(11+rnd()*9)*S,t:rnd()*9}};
+ var mk=function(fresh){var e=em[Math.floor(rnd()*em.length)];return {dx:e[0],y:e[1],vx:(rnd()-.5)*.2,vy:-.22-rnd()*.22,age:fresh?0:rnd(),life:1,sz:(12+rnd()*9)*S,t:rnd()*9}};
  for(var i=0;i<(still?8:12);i++)ps.push(mk(false));
  var hex=function(c){c=String(c||'').trim();return c[0]==='#'&&c.length===7?[1,3,5].map(function(i){return parseInt(c.slice(i,i+2),16)}):null};
  var cs=getComputedStyle(sh),cols=[hex(cs.getPropertyValue('--f81-core'))||[255,228,164],hex(cs.getPropertyValue('--f81-tip'))||[255,246,216],hex(cs.getPropertyValue('--f81-halo'))||[219,176,107]];
@@ -220,7 +220,7 @@ function placeSmoke(sh,G){
    if(step){p.t+=.006*step;p.age+=.0026*step;var nx=noise(p.dx*.01,p.t),ny=noise(p.y*.01+3,p.t);p.vx+=(nx-.5)*.04*step;p.vy+=(ny-.5)*.02*step-.004*step;p.vx*=.97;p.vy*=.97;p.dx+=p.vx*step*dpr;p.y+=p.vy*step*dpr;
     if(p.age>=p.life||p.y<Hd*.05){ps[i]=mk(true);continue}}
    var kk=Math.min(1,p.age/p.life),r=p.sz*(1+kk*1.1);
-   var al=(nt?.82:.46)*Math.sin(Math.max(.05,kk)*Math.PI)*Math.max(0,Math.min(1,(p.y-r*.55)/(Hd*.28)));if(al<.004)continue;var c=cols[i%3];
+   var al=(nt?.95:.46)*Math.sin(Math.max(.05,kk)*Math.PI)*Math.max(0,Math.min(1,(p.y-r*.55)/(Hd*.28)));if(al<.004)continue;var c=cols[i%3];
    /* the pair: one wisp each side of the centre line, curling outward */
    puff(cxd-p.dx,p.y,r,al,c);puff(cxd+p.dx,p.y,r,al,c)}};
  var loop=function(t){if(dead)return;if(!cv.isConnected){dead=true;return}raf=requestAnimationFrame(loop);
