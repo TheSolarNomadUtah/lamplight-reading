@@ -272,7 +272,9 @@ function clearText(sh,el,s){
   var Ru=Math.max(Math.abs(bb.x),Math.abs(bb.x+bb.width),Math.abs(bb.y),Math.abs(bb.y+bb.height))+1.2,k=Math.hypot(m.a,m.b),R=Ru*k,cx=m.e,cy=m.f;if(!(R>0))return s;
   var R1=R/(s||1),out=s;
   for(var j=0;j<texts.length;j++){var r=texts[j],dx=Math.max(r.left-cx,0,cx-r.right),dy=Math.max(r.top-cy,0,cy-r.bottom),d=Math.hypot(dx,dy);if(d<R1*s*.3)continue;out=Math.min(out,(d-16)/R1)}
-  return Math.max(.45,Math.round(out*100)/100)}catch(e){return s}}
+  var G=sh.__fxfitG,kk2=sh.offsetWidth?sh.getBoundingClientRect().width/sh.offsetWidth:1,flo=.45;
+  if(G&&G.D)flo=Math.max(flo,Math.min(s||1,(.56*G.D*(kk2||1))/R1));   /* never smaller than the body plus a visible rim: the text holes may then cut it, but it stays centred */
+  return Math.max(flo,Math.round(out*100)/100)}catch(e){return s}}
 var D_CLAMP=[.62,1.32];
 function sOf(G){return Math.max(D_CLAMP[0],Math.min(D_CLAMP[1],G.D/(D_REF*(G.svgW/196))))}
 function apply(sh){
@@ -300,13 +302,13 @@ function refit(sh,fx){
  var G=sh.__fxfitG;if(!G)return;var sv=sh.querySelector('svg.lamp73-svg');if(!sv)return;var s=sOf(G),kd=sv.classList.contains('egg199')?'egg':kindOf(sv).kind,h=sh.closest('.lamp76-hero');
  if(fx==='classic'&&kd!=='egg'){
   /* the light and the hero glow: centred across the body, scaled to it (a little: the glow is the room's light too) */
-  var sc=Math.max(.85,Math.min(1.15,s)),lt=sh.querySelector(':scope>svg.lamp-fx-light');
+  var sc=Math.max(.85,Math.min(1.28,s)),lt=sh.querySelector(':scope>svg.lamp-fx-light');
   if(lt){var ha=anchorOf(lt),shr=sh.getBoundingClientRect(),k=sh.offsetWidth?shr.width/sh.offsetWidth:1;fitLayer(sh,lt,G.cx,(ha.y-shr.top)/(k||1),sc)}
   return}
  if(kd==='lamp'){                          /* the Lamp keeps its lantern spiral, core and vent embers (window, vents, cap); only the ring may shrink to clear the text */
   if(fx==='spiral'){var ll=sh.querySelector('.fx89-layer.fx89-spiral')||(h&&h.querySelector('.fx89-layer.fx89-spiral'));
    if(ll){ll.style.removeProperty('scale');var an=anchorOf(ll),sr=sh.getBoundingClientRect(),kk=sh.offsetWidth?sr.width/sh.offsetWidth:1,s3=clearText(sh,ll,1);
-    if(s3<.99)fitLayer(sh,ll,(an.x-sr.left)/(kk||1),(an.y-sr.top)/(kk||1),s3)}}
+    fitLayer(sh,ll,G.cx,G.cy,Math.min(1,s3))}}
   return}
  if(fx==='spiral'){var l=sh.querySelector('.fx89-layer.fx89-spiral')||(h&&h.querySelector('.fx89-layer.fx89-spiral'));
   if(l){fitLayer(sh,l,G.cx,G.cy,s);var s2=clearText(sh,l,s);if(s2<s-.01)fitLayer(sh,l,G.cx,G.cy,s2)}}
