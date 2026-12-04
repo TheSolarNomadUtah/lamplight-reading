@@ -9,7 +9,8 @@
       #patGrowMsg so the child sees the table.
       Once the cap line is shown (390: 377 seeds, 34 and 55; 1280: 987 seeds, 55 and 89),
       further Grow taps do not raise the depth or the How many? count, and the Grow
-      button is disabled. Pi's table and the fibArms lock are unchanged.
+      button is disabled with a dimmed soft-theme look (washed accent on the card,
+      ink text). Pi's table and the fibArms lock are unchanged.
    2. Great Red Spot is left at the v199 / NASA wording ("more than 300 years").
    3. RR Lyrae / stars.json is left at v199 (screen is unreachable).
    4. Thuban / Vega Look Up EN, plus the Grown-ups Sky Tonight paragraphs
@@ -119,6 +120,25 @@ function clampSunflower(){
   if(g._d198!=null&&g._d198>cap){g._d198=cap;changed=true}
   return changed;
 }
+function dimGrowCss(){
+  if(typeof document==='undefined')return;
+  if(document.getElementById('numbers-fix-dim'))return;
+  var el=document.createElement('style');
+  el.id='numbers-fix-dim';
+  el.textContent=
+    '#patterns button.p:disabled,'+
+    '#patterns button[onclick*="patGrowStep106"]:disabled{'+
+      'background:var(--card);'+
+      'color:var(--ink);'+
+      'border-color:var(--soft);'+
+      'background:color-mix(in srgb,var(--acc) 28%,var(--card));'+
+      'border-color:color-mix(in srgb,var(--acc) 45%,var(--card));'+
+      'opacity:1;'+
+      'cursor:default;'+
+      'box-shadow:none;'+
+    '}';
+  (document.head||document.documentElement).appendChild(el);
+}
 function growButtons(){
   var el=document.getElementById('patterns');if(!el)return[];
   return Array.prototype.filter.call(el.querySelectorAll('button'),function(b){
@@ -129,6 +149,7 @@ function growButtons(){
 }
 function syncGrowBtn(){
   var at=false,btns,i;
+  dimGrowCss();
   try{at=sunflowerAtCap()}catch(e){}
   btns=growButtons();
   for(i=0;i<btns.length;i++){
@@ -375,6 +396,7 @@ function install(){
   hookGrow();
   hookSky();
   hookAdults();
+  dimGrowCss();
   startGrowGuard();
   watchGrowMsg();
   applyAdultSky();

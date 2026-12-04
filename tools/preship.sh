@@ -205,6 +205,40 @@ print("OK  every manifest and precache URL exists and is not a hidden path")
 PYCHK
 then :; else echo "FAIL manifest and precache path check"; fail=1; fi
 
+echo "== offline listed sizes match the files on disk =="
+if python3 - <<'PYCHK'
+import json, os, sys
+
+def disk_size(path):
+    if path in ("./", ".", "", "/"):
+        return os.path.getsize("index.html")
+    return os.path.getsize(path)
+
+bad=[]
+for name in ("offline.json", "offline-opus.json"):
+    d=json.load(open(name, encoding="utf-8"))
+    listed=0
+    for path, size in d["files"]:
+        listed += size
+        try:
+            got=disk_size(path)
+        except OSError as e:
+            bad.append(f"{name}: {path!r} not on disk ({e})")
+            continue
+        if got!=size:
+            bad.append(f"{name}: {path!r} listed {size} B, on disk {got} B")
+    if d.get("bytes")!=listed:
+        bad.append(f"{name}: bytes field {d.get('bytes')} != sum of listed sizes {listed}")
+if bad:
+    print("\n".join(bad[:40]))
+    if len(bad)>40:
+        print(f"... and {len(bad)-40} more")
+    print(f"FAIL {len(bad)} offline size mismatch(es)")
+    sys.exit(1)
+print("OK  every offline listed size matches the file on disk")
+PYCHK
+then :; else echo "FAIL offline listed sizes"; fail=1; fi
+
 echo "== calm meter =="
 if python3 "$ROOT/gates/calm-meter/run.py"; then
   echo "OK  calm meter"
