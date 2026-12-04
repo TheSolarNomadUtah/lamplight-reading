@@ -56,12 +56,19 @@ function yoursOpen(sec){
   return !!sec.querySelector('[data-yours-editor125],[data-yours-gate125],[data-yours-wrap125]');
 }
 
+/* v200 merge: walk the whole wrap chain (_lpPrev), not just the top function. numbers-fix.js re-hooks the same
+   Grow functions every 400 ms; checking only the top let the two files wrap each other forever (stack overflow). */
+function hasMark(f, mark){
+  for(var i=0; f && i<64; i++){ if(f[mark]) return true; f=f._lpPrev; }
+  return false;
+}
 function hook(name, wrap){
   var prev=root[name];
-  if(typeof prev!=='function' || prev._gunotes) return;
+  if(typeof prev!=='function' || hasMark(prev, '_gunotes')) return;
   var next=wrap(prev);
   next._gunotes=1;
   next._base=prev;
+  next._lpPrev=prev;
   root[name]=next;
 }
 

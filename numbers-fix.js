@@ -141,12 +141,16 @@ function watchGrowMsg(){
   applySunflowerMsg();
 }
 
+/* v200 merge: look for our wrap anywhere in the chain (_lpPrev), not only at the top. gu-notes.js also wraps
+   patGrowDraw106/patOpen106; with a top-only check the 400 ms re-hook and gu-notes wrapped each other forever. */
+function hasMark(f,mark){for(var i=0;f&&i<64;i++){if(f[mark])return true;f=f._lpPrev}return false}
 function hook(name,wrap){
   var prev=root[name];
-  if(typeof prev!=='function'||prev._numbersFix)return prev;
+  if(typeof prev!=='function'||hasMark(prev,'_numbersFix'))return prev;
   var next=wrap(prev);
   next._numbersFix=1;
   next._base=prev._base||prev;
+  next._lpPrev=prev;
   root[name]=next;
   return next;
 }
