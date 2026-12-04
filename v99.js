@@ -137,6 +137,10 @@ function onPop99(ev){
 
 function bootHist99(){
  if(HIST99.inited)return;
+ /* v200: wait for the parser to finish (every script is in). The setTimeout(0) below can fire between two script downloads on a
+    slow connection or an iOS tab restore; show(hash) then ran before the friend layers (v165, v199) were installed, and leaving
+    the hub wrote a 5-friend blob over the saved friends. DOMContentLoaded (listener above) calls this again. */
+ if(document.readyState==='loading')return;
  if(typeof show!=='function'||typeof showImpl97!=='function')return;
  if(reservedHash99())return;
  HIST99.inited=true;
