@@ -7,7 +7,7 @@
 (function(root){
 'use strict';
 const ORDER165=['dragon','bee','turtle','fern','owl','fox','moth','phoenix','lamp','suntiger','lioncub','firefly','mosshedgehog','glowcap','axolotl','highlandcow'];
-const SEXED165={fox:1,suntiger:1,lioncub:1,firefly:1,mosshedgehog:1,glowcap:1,axolotl:1,highlandcow:1};
+const TWOLOOK165={fox:1,suntiger:1,lioncub:1,firefly:1,mosshedgehog:1,glowcap:1,axolotl:1,highlandcow:1};
 const RETIRED165={deer_m:1,deer_f:1,deer:1,sprites:1,olivesprite_m:1,olivesprite_f:1,puff:1,dew:1,ember:1};
 const ALIAS165={shell:'turtle',rippleturtle:'turtle',ripple:'turtle',lion:'lioncub',moss:'mosshedgehog',cow:'highlandcow','highland-cow':'highlandcow',sun_tiger:'suntiger',tiger:'suntiger'};
 const NAME165={
@@ -61,20 +61,41 @@ function uniq165(html,uid){
   return out;
 }
 
-function sexOf165(kind,pid){
+/* nogender: the girl/boy question is gone. The two drawings per friend stay as two
+   quiet "looks": 'a' (the old default art, bucket f) and 'b' (the other art, bucket m).
+   A saved record keeps `look` ('a'|'b'). The old `sex` field is never deleted or
+   rewritten to a different value; it is only read once to fill a missing `look`
+   ('m' -> 'b', anything else -> 'a') and kept in step so an older build still reads it. */
+const LOOKBUCKET165={a:'f',b:'m'};
+function lookFromRec165(rec){
+  if(rec&&typeof rec==='object'){
+    if(rec.look==='a'||rec.look==='b')return rec.look;
+    if(rec.sex==='m')return 'b';
+  }
+  return 'a';
+}
+function setLook165(rec,look){
+  look=look==='b'?'b':'a';
+  rec.look=look;
+  /* keep `sex` in step for an older build, but never overwrite an odd saved value */
+  if(rec.sex===undefined||rec.sex===null||rec.sex==='m'||rec.sex==='f')rec.sex=look==='b'?'m':'f';
+  return rec;
+}
+/* returns the art bucket key ('f' or 'm'; the internal names of the two drawings in the pack).
+   'f' is the canonical look for every new profile and the fallback. */
+function bucketOf165(kind,pid){
   kind=canon165(kind);
-  if(!SEXED165[kind])return '';
+  if(!TWOLOOK165[kind])return '';
   try{
     const f=typeof friendsLoad101==='function'?friendsLoad101(pid||pid165()):null;
-    if(f&&f[kind]&&(f[kind].sex==='m'||f[kind].sex==='f'))return f[kind].sex;
-    const id=kind; // may also be kind_m in the call
+    if(f&&f[kind])return LOOKBUCKET165[lookFromRec165(f[kind])];
   }catch(e){}
   return 'f';
 }
-function sexFromId165(id,pid){
+function bucketFromId165(id,pid){
   const m=/^([a-z]+)_([mf])$/.exec(id||'');
   if(m)return m[2];
-  return sexOf165(canon165(id),pid);
+  return bucketOf165(canon165(id),pid);
 }
 
 function markup165(kind,stage,sex){
@@ -82,7 +103,7 @@ function markup165(kind,stage,sex){
   kind=canon165(kind);
   const ph=phase165(stage);
   const bucket=pack[kind];if(!bucket)return '';
-  const want=SEXED165[kind]?(sex||'f'):'';
+  const want=TWOLOOK165[kind]?(sex||'f'):'';
   const bySex=bucket[want]||bucket['']||bucket[sex==='m'?'f':'']||bucket.f;
   if(!bySex)return '';
   return bySex[ph]||bySex.hatchling||'';
@@ -94,9 +115,9 @@ function wrapArt165(kind,stage,sex){
   const ph=phase165(stage);
   const uid='c165'+(++n165);
   const pat=PAT165[kind]||'';
-  const sx=SEXED165[kind]?(sex||'f'):'';
+  const sx=TWOLOOK165[kind]?(sex||'f'):'';
   const body=uniq165(inner,uid).replace(/xlink:href=/g,'href=');
-  return '<g class="il119 il165" data-il-kind="'+e165(kind)+'" data-il-stage="'+e165(ph)+'" data-il-look="inner" data-il-pattern="'+e165(pat)+'" data-il-sex="'+e165(sx)+'" transform="scale(.5)">'+body+'</g>';
+  return '<g class="il119 il165" data-il-kind="'+e165(kind)+'" data-il-stage="'+e165(ph)+'" data-il-look="inner" data-il-pattern="'+e165(pat)+'" data-il-variant="'+e165(sx==='m'?'b':(sx==='f'?'a':''))+'" transform="scale(.5)">'+body+'</g>';
 }
 
 
@@ -170,7 +191,7 @@ function truth165(kind,stage){
 }
 
 /* ---------- saved-state migration ---------- */
-function pickSexRecord165(f,sp){
+function pickLegacyRecord165(f,sp){
   const a=f[sp+'_f'],b=f[sp+'_m'];
   const score=x=>x?((Number(x.stage)||0)*100+(Number(x.moments)||0)): -1;
   if(score(a)>=score(b)&&a)return {rec:a,sex:'f'};
@@ -182,15 +203,18 @@ function migrateFriends165(f){
   if(!f||typeof f!=='object')f={active:'lamp',offered:false};
   const norm=typeof friendNorm101==='function'?friendNorm101:(x=>x||{});
   ORDER165.forEach(sp=>{
-    if(SEXED165[sp]){
+    if(TWOLOOK165[sp]){
       const cur=f[sp];
-      if(!cur||(cur.sex!=='m'&&cur.sex!=='f'&&!cur.moments&&!cur.stage)){
-        const picked=pickSexRecord165(f,sp);
+      if(!cur||(cur.sex!=='m'&&cur.sex!=='f'&&cur.look!=='a'&&cur.look!=='b'&&!cur.moments&&!cur.stage)){
+        const picked=pickLegacyRecord165(f,sp);
         const base=norm(cur||picked.rec||null);
-        base.sex=cur&&(cur.sex==='m'||cur.sex==='f')?cur.sex:picked.sex;
+        const had=cur&&(cur.look==='a'||cur.look==='b'||cur.sex==='m'||cur.sex==='f');
+        if(had)setLook165(base,lookFromRec165(cur));
+        else setLook165(base,picked.sex==='m'?'b':'a');
         f[sp]=base;
-      }else if(!cur.sex){
-        f[sp].sex=pickSexRecord165(f,sp).sex;
+      }else if(cur.look!=='a'&&cur.look!=='b'){
+        if(cur.sex==='m'||cur.sex==='f')setLook165(f[sp],cur.sex==='m'?'b':'a');
+        else setLook165(f[sp],pickLegacyRecord165(f,sp).sex==='m'?'b':'a');
       }
     }else if(!f[sp]){
       f[sp]=norm(null);
@@ -210,7 +234,7 @@ function migrateAccents165(pid){
     let changed=false;
     ORDER165.forEach(sp=>{
       if(all[sp])return;
-      if(SEXED165[sp]){
+      if(TWOLOOK165[sp]){
         const src=all[sp+'_f']||all[sp+'_m'];
         if(src){all[sp]=src;changed=true}
       }
@@ -241,8 +265,6 @@ function css165(){
     '.friendPick101[data-cols="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}'+
     '@container (min-width:560px){.friendPick101[data-cols="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}}'+
     '@supports not (container-type:inline-size){@media (min-width:720px){.friendPick101[data-cols="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}}}'+
-    '.sexPick165{display:flex;flex-wrap:wrap;gap:8px;margin:.6rem 0 0;align-items:stretch}'+
-    '.sexPick165 button{min-height:56px;min-width:56px;padding:.45rem .8rem}'+
     '.friendTruth165{text-align:center;font-size:1.02rem;margin:.35em 0 0;color:var(--ink,#3a3228)}'+
     '.pickNeeded165{max-width:28rem;margin:1rem auto;padding:1rem 1.1rem;border-radius:16px}'+
     '.pickNeeded165 .row165{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:.8rem 0 0}'+
@@ -294,7 +316,11 @@ function hook165(){
         ORDER165.forEach(sp=>{
           if(raw[sp]){
             const rec=norm(raw[sp]);
-            if(raw[sp].sex==='m'||raw[sp].sex==='f')rec.sex=raw[sp].sex;
+            if(TWOLOOK165[sp]){
+              if(raw[sp].look==='a'||raw[sp].look==='b'||raw[sp].sex==='m'||raw[sp].sex==='f')setLook165(rec,lookFromRec165(raw[sp]));
+              else if(f[sp]&&(f[sp].look==='a'||f[sp].look==='b'))setLook165(rec,f[sp].look);
+              else setLook165(rec,'a');
+            }
             f[sp]=rec;
           }
         });
@@ -311,16 +337,33 @@ function hook165(){
   const prevPut=typeof friendsPut101==='function'?friendsPut101:null;
   if(prevPut&&!friendsPut101._v165){
     friendsPut101=function(f,pid){
+      const id=pid||pid165();
+      /* nogender: lampPut73 rebuilds a friend's record from a short list of fields and drops `look`/`sex`.
+         Before anything is written, give such a record its saved look back from what is stored now,
+         so a kid with the other drawing keeps it when progress is saved (323b8bc flipped them to the default). */
+      try{
+        if(f&&typeof f==='object'&&typeof RAW!=='undefined'&&typeof safeJSON==='function'){
+          const stored=safeJSON(RAW.get('lamp_friends101@'+id),null);
+          if(stored&&typeof stored==='object'){
+            Object.keys(TWOLOOK165).forEach(sp=>{
+              const r=f[sp],o=stored[sp];
+              if(!r||typeof r!=='object'||!o||typeof o!=='object')return;
+              if(r.look==='a'||r.look==='b'||r.sex==='m'||r.sex==='f')return;
+              if(o.look==='a'||o.look==='b')r.look=o.look;
+              if(o.sex==='m'||o.sex==='f')r.sex=o.sex;
+            });
+          }
+        }
+      }catch(e){}
       const migrated=migrateFriends165(f||{});
       prevPut(migrated,pid);
-      const id=pid||pid165();
       if(typeof getProfiles==='function'&&!getProfiles().list.some(p=>p.id===id))return;
       if(typeof RAW==='undefined'||typeof safeJSON!=='function')return;
       const cur=safeJSON(RAW.get('lamp_friends101@'+id),null)||{};
       const norm=typeof friendNorm101==='function'?friendNorm101:(x=>x||{});
       ORDER165.forEach(sp=>{
         const rec=norm(migrated[sp]);
-        if(migrated[sp]&&(migrated[sp].sex==='m'||migrated[sp].sex==='f'))rec.sex=migrated[sp].sex;
+        if(TWOLOOK165[sp]&&migrated[sp])setLook165(rec,lookFromRec165(migrated[sp]));
         cur[sp]=rec;
       });
       if(migrated.pickNeeded165){
@@ -358,8 +401,7 @@ function hook165(){
     friendKindName101=function(kind){
       const m=/^([a-z]+)_([mf])$/.exec(kind||'');
       if(m&&NAME165[canon165(m[1])]){
-        const who=t165(m[2]==='m'?'boy':'girl');
-        return t165('{name}, {who}',{name:t165(NAME165[canon165(m[1])]),who});
+        return t165(NAME165[canon165(m[1])]);
       }
       const sp=canon165(kind);
       if(NAME165[sp])return t165(NAME165[sp]);
@@ -376,7 +418,7 @@ function hook165(){
       if(retired165(id))return applyAccentMaybe165('lamp',placeholder165(),stage);
       if(shouldPaintNew165(id)){
         const sp=canon165(id);
-        const html=wrapArt165(sp,stage,sexFromId165(id));
+        const html=wrapArt165(sp,stage,bucketFromId165(id));
         if(html)return applyAccentMaybe165(sp,html,stage);
       }
       return prevArt(id,stage);
@@ -391,7 +433,7 @@ function hook165(){
       if(retired165(kind))return applyAccentMaybe165('lamp',placeholder165(),stage);
       if(shouldPaintNew165(kind,opt)){
         const sp=canon165(kind);
-        const html=wrapArt165(sp,stage,sexFromId165(kind));
+        const html=wrapArt165(sp,stage,bucketFromId165(kind));
         if(html)return applyAccentMaybe165(sp,html,stage);
       }
       return prevA.apply(this,arguments);
@@ -420,9 +462,9 @@ function hook165(){
       if(ORDER165.indexOf(sp)<0)return;
       const f=friendsLoad101(who);
       const m=/^([a-z]+)_([mf])$/.exec(id||'');
-      if(m&&SEXED165[sp]){
+      if(m&&TWOLOOK165[sp]){
         f[sp]=f[sp]||(typeof friendNorm101==='function'?friendNorm101(null):{});
-        f[sp].sex=m[2];
+        setLook165(f[sp],m[2]==='m'?'b':'a');
       }
       if(f.pickNeeded165){
         copyAccentOnPick165(f.pickNeeded165,sp,who);
@@ -456,19 +498,9 @@ function hook165(){
           return '<button type="button" role="listitem" class="'+(on?'on':'')+'" data-friend="'+k+'" aria-pressed="'+(on?'true':'false')+'" aria-label="'+e165(nm)+'" onclick="friendPick101(\''+k+'\',\''+e165(pid||'')+'\')">'+art+'<span class="kline">'+e165(nm)+'</span></button>';
         }finally{if(typeof FRIEND_ART_CTX101!=='undefined')FRIEND_ART_CTX101=prev}
       }).join('');
-      let sexRow='';
-      const cur=canon165(f.active);
-      if(SEXED165[cur]&&!f.pickNeeded165){
-        const sx=sexOf165(cur,pid);
-        const btns=[['f','girl'],['m','boy']].map(([k,en])=>{
-          const on=sx===k?' on':'';
-          return '<button type="button" class="p'+on+'" data-sex165="'+k+'" aria-pressed="'+(sx===k?'true':'false')+'">'+e165(t165(en))+'</button>';
-        }).join('');
-        sexRow='<div class="sexPick165" data-sex-pick165="1"><p class="soft">'+e165(t165('A girl or a boy? You can change anytime.'))+'</p>'+btns+'</div>';
-      }
       return '<div class="card" data-friends101="1"><h3 class="kline">'+e165(t165('Who sits with you'))+'</h3>'+
         '<p class="soft">'+e165(t165('Pick one anytime. Each keeps its own glow. Only the one who is with you grows; the others rest and need nothing.'))+'</p>'+
-        '<div class="friendPick101" data-cols="4" role="list">'+tiles+'</div>'+sexRow+'</div>';
+        '<div class="friendPick101" data-cols="4" role="list">'+tiles+'</div></div>';
     };
     friendPickerHTML101._v165=1;
   }
@@ -479,28 +511,6 @@ function hook165(){
       prevAttach.apply(this,arguments);
       css165();
       try{markSizes165(document.getElementById('pform')||document)}catch(e){}
-      const host=document.querySelector('[data-sex-pick165]');
-      if(host&&!host._il165){
-        host._il165=1;
-        host.addEventListener('click',function(ev){
-          const b=ev.target.closest('[data-sex165]');if(!b)return;
-          ev.preventDefault();
-          const sex=b.getAttribute('data-sex165');
-          const pid=typeof curPid==='function'?curPid():'';
-          const form=$('pform');
-          const who=(form&&form.dataset.pid73)||pid;
-          const f=friendsLoad101(who);
-          const sp=canon165(f.active);
-          if(!SEXED165[sp])return;
-          f[sp]=f[sp]||(typeof friendNorm101==='function'?friendNorm101(null):{});
-          f[sp].sex=sex;
-          f.active=sp;
-          friendsPut101(f,who);
-          if(typeof lampMountAll73==='function')lampMountAll73();
-          else friendPickerAttach101();
-          if(typeof friendLine101==='function')friendLine101();
-        });
-      }
       try{offerRetired165()}catch(e){}
     };
     friendPickerAttach101._v165=1;
@@ -607,13 +617,41 @@ function offerRetired165(){
   const first=d.querySelector('button');if(first)try{first.focus({preventScroll:true})}catch(e){}
 }
 
+/* nogender: one quiet pass at load. For every saved profile whose friends record has a
+   two-look friend without `look`, add `look` next to the saved `sex` (m -> b, else a).
+   It only adds a key. Nothing is removed or reset; unreadable saves are left alone. */
+function persistLooks165(){
+  try{
+    if(typeof RAW==='undefined'||typeof RAW.get!=='function'||typeof RAW.set!=='function')return;
+    const P=typeof getProfiles==='function'?getProfiles():null;
+    const ids=((P&&P.list)||[]).map(p=>p&&p.id).filter(Boolean);
+    ids.forEach(id=>{
+      const key='lamp_friends101@'+id;
+      let txt=null,raw=null;
+      try{txt=RAW.get(key);raw=txt?JSON.parse(txt):null}catch(e){return}
+      if(!raw||typeof raw!=='object'||Array.isArray(raw))return;
+      let changed=false;
+      Object.keys(TWOLOOK165).forEach(sp=>{
+        const rec=raw[sp];
+        if(!rec||typeof rec!=='object'||Array.isArray(rec))return;
+        if(rec.look==='a'||rec.look==='b')return;
+        rec.look=rec.sex==='m'?'b':'a';
+        changed=true;
+      });
+      if(changed)RAW.set(key,JSON.stringify(raw));
+    });
+  }catch(e){}
+}
+
 hook165();
+persistLooks165();
 try{if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>markSizes165(document))}catch(e){}
 
 root.IL165={
   version:165,
   order:ORDER165.slice(),
-  sexed:Object.keys(SEXED165),
+  twoLooks:Object.keys(TWOLOOK165),
+  sexed:Object.keys(TWOLOOK165), /* old name, kept so older gates still read it */
   names:NAME165,
   truth:truth165,
   phase:phase165,
@@ -621,7 +659,8 @@ root.IL165={
   retired:retired165,
   art:wrapArt165,
   markup:markup165,
-  sexOf:sexOf165,
+  sexOf:bucketOf165, /* old name, kept so older gates still read it */
+  lookOf:function(kind,pid){return bucketOf165(kind,pid)==='m'?'b':'a'},
   placeholder:placeholder165
 };
 })(typeof window!=='undefined'?window:this);
