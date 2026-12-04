@@ -7,6 +7,9 @@
       IL171.fibArms and IL154.fibArms (fixUI) point at the table; re-applied
       after IL171.publish(). refreshMsg and v198 msgs() are overwritten on
       #patGrowMsg so the child sees the table.
+      Once the cap line is shown (390: 377 seeds, 34 and 55; 1280: 987 seeds, 55 and 89),
+      further Grow taps do not raise the depth or the How many? count, and the Grow
+      button is disabled. Pi's table and the fibArms lock are unchanged.
    2. Great Red Spot is left at the v199 / NASA wording ("more than 300 years").
    3. RR Lyrae / stars.json is left at v199 (screen is unreachable).
    4. Thuban / Vega Look Up EN, plus the Grown-ups Sky Tonight paragraphs
@@ -103,18 +106,54 @@ function growState(){
   try{if(root.PAT106)return root.PAT106.grow}catch(e){}
   return null;
 }
+function sunflowerAtCap(g){
+  g=g||growState();
+  if(!g||g.shape!=='sunflower'||g._rest||!isGoldSun(g))return false;
+  return (g.depth||0)>=capOf(g);
+}
+function clampSunflower(){
+  var g=growState(),cap,changed=false;
+  if(!g||g.shape!=='sunflower'||g._rest||!isGoldSun(g))return false;
+  cap=capOf(g);
+  if((g.depth||0)>cap){g.depth=cap;changed=true}
+  if(g._d198!=null&&g._d198>cap){g._d198=cap;changed=true}
+  return changed;
+}
+function growButtons(){
+  var el=document.getElementById('patterns');if(!el)return[];
+  return Array.prototype.filter.call(el.querySelectorAll('button'),function(b){
+    var on=b.getAttribute('onclick')||'';
+    var txt=(b.textContent||'').trim();
+    return /patGrowStep106/.test(on)||/^(Grow|Crecer)$/i.test(txt);
+  });
+}
+function syncGrowBtn(){
+  var at=false,btns,i;
+  try{at=sunflowerAtCap()}catch(e){}
+  btns=growButtons();
+  for(i=0;i<btns.length;i++){
+    if(at){btns[i].disabled=true;btns[i].setAttribute('aria-disabled','true')}
+    else{btns[i].disabled=false;btns[i].removeAttribute('aria-disabled')}
+  }
+}
+
 function applySunflowerMsg(){
   if(!on())return;
   var g=growState();
   if(!g||g.shape!=='sunflower')return;
+  if(clampSunflower()&&!applySunflowerMsg._drawing){
+    applySunflowerMsg._drawing=1;
+    try{if(typeof patGrowDraw106==='function')patGrowDraw106()}finally{applySunflowerMsg._drawing=0}
+    g=growState();
+  }
   var el=document.getElementById('patGrowMsg');
-  if(!((g.depth||0)>0)||g._rest)return;
-  if(!isGoldSun(g))return;
+  if(!((g.depth||0)>0)||g._rest){syncGrowBtn();return}
+  if(!isGoldSun(g)){syncGrowBtn();return}
   var n=copiesOf(g);
   /* Only labelled sizes (the SUN / PAR keys) get a pair on screen. */
-  if(!TABLE[n])return;
+  if(!TABLE[n]){syncGrowBtn();return}
   var fa=fibArmsFixed(n);
-  if(!fa)return;
+  if(!fa){syncGrowBtn();return}
   var line=t('The spirals you can count: {a} and {b}.',{a:String(fa.a),b:String(fa.b)})+' '+t('At this turn the seeds pack tight.');
   var cap=capOf(g),atCap=(g.depth||0)>=cap&&!g._rest;
   if(atCap){
@@ -127,6 +166,7 @@ function applySunflowerMsg(){
     el.textContent=line;
     el._nfLock=0;
   }
+  syncGrowBtn();
 }
 
 function watchGrowMsg(){
@@ -166,7 +206,22 @@ function hookOneGrow(name){
 }
 function hookGrow(){
   hookOneGrow('patGrowDraw106');
-  hookOneGrow('patGrowStep106');
+  hook('patGrowStep106',function(prev){
+    return function(){
+      try{
+        if(on()&&sunflowerAtCap()){
+          applySunflowerMsg();
+          return;
+        }
+      }catch(e){}
+      var r=prev.apply(this,arguments);
+      try{
+        if(clampSunflower()){try{if(typeof patGrowDraw106==='function')patGrowDraw106()}catch(e2){}}
+        publishFib();ensureGrowWatch();applySunflowerMsg();
+      }catch(e){}
+      return r;
+    };
+  });
   hookOneGrow('patGrowSet106');
   hookOneGrow('patOpen106');
   hookOneGrow('patGrowDrawOn106');
