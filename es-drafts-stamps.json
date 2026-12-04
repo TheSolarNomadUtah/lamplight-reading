@@ -1,0 +1,4 @@
+{
+  "_note": "Spanish is frozen. Lotus is a new stamp label. Do not add this key to lang/es.json until Ignacio unfreezes translations. Paw reuses the existing es.json key (Huella). Butterfly, Planet and Snowflake already have keys.",
+  "Lotus": "Loto"
+}
