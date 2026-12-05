@@ -23,7 +23,7 @@ done
 
 echo "== node --check (vNN.js, sw.js) =="
 js_files=(v[0-9]*.js)
-for extra in pack.js math.js; do if [[ -f $extra ]]; then js_files+=("$extra"); fi; done
+for extra in pack.js math.js math-sounds.js; do if [[ -f $extra ]]; then js_files+=("$extra"); fi; done
 if [[ -f sw.js ]]; then js_files+=(sw.js); fi
 if ((${#js_files[@]}==0)); then
   echo "FAIL: no vNN.js files found"
