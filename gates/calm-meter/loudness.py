@@ -11,6 +11,7 @@ S1_I, S1_TOL, S1_TP = -19.0, 1.5, -1.0
 # S2 UI/toy: short-term max ≤ -18 LUFS, true peak ≤ -3.0 dBTP
 S2_ST, S2_TP = -18.0, -3.0
 WORKERS = 12
+HERE_RENDER = Path(__file__).resolve().parent / 'render_recipes.js'
 
 
 def classify(rel, duration_hint=None):
@@ -59,6 +60,23 @@ def load_cache():
         return {}
 
 
+RECIPE_DIR = Path('/tmp/lamplight-recipes')
+RECIPE_RELS = ['audio/sfx/chime_correct', 'audio/sfx/sparkle_star', 'audio/sfx/try_again', 'audio/sfx/alt_correct_kenney',
+               'audio/sfx/tap_soft', 'audio/inst/drums/kick', 'audio/inst/drums/tom', 'audio/inst/drums/hat', 'audio/inst/drums/clap']
+
+
+def recipe_items():
+    """math-sounds: those 9 recordings are no longer in offline.json (math-sounds.js makes the sounds), so render the recipes offline
+    (gates/calm-meter/render_recipes.js, headless Chrome, gain 1 = the old file's level) and judge them under the old file's path.
+    If the render cannot run, every recipe is reported as a failure (never silently skipped)."""
+    try:
+        r = subprocess.run(['node', str(HERE_RENDER), str(RECIPE_DIR)], capture_output=True, text=True, timeout=240, cwd=str(ROOT))
+        res = json.loads(r.stdout)
+        return [(x['rel'], Path(x['wav'])) for x in res]
+    except Exception as e:
+        return [(rel, ('error', 'recipe render failed: %s' % e)) for rel in RECIPE_RELS]
+
+
 def audio_list():
     man = json.loads((ROOT / 'offline.json').read_text())
     out = []
@@ -67,11 +85,15 @@ def audio_list():
             fp = ROOT / p
             if fp.is_file():
                 out.append((p, fp))
+    if (ROOT / 'math-sounds.js').is_file():
+        out.extend(recipe_items())
     return out
 
 
 def measure_one(item, cache):
     rel, fp = item
+    if isinstance(fp, tuple):
+        return {'I': None, 'tp': None, 'st_max': None, 'error': fp[1], 'rel': rel, 'cached': True}
     key = sha(fp)
     if key in cache:
         rec = cache[key]

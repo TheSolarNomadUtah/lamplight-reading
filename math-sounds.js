@@ -35,7 +35,9 @@ chime_bell_sun(c,d,t){t=t||c.currentTime+.01;const {m,t:u,f}=bellBody(c,d,t,eF(c
 const SFX={chime_correct:'chime_bell_sun',sparkle_star:'sparkle_star',try_again:'try_again',alt_correct_kenney:'alt_correct_kenney',tap_soft:'tap_soft'};
 const DRUM={kick:1,tom:1,hat:1,clap:1};
 const LIFE={chime_bell_sun:1.7,sparkle_star:1.7,try_again:1.5,alt_correct_kenney:.5,tap_soft:.3,kick:.8,tom:.8,hat:.5,clap:.5}; // seconds after t that an event's nodes stay connected
-const NODECAP=240,ACT=[],BAD={},ST={plays:{},fallbacks:{},stolen:0,dropped:0},KINDS=['Oscillator','BufferSource','Gain','BiquadFilter','Delay','StereoPanner'];
+// TRIM: small per-sound level nudges measured against the recordings through the app's master bus (see audit-math-sounds); the chime is deliberately quieter, as the report sets (<= -20 LUFS)
+const TRIM={tap_soft:1.12,kick:1.06,tom:.94,hat:1.08,clap:1.04};
+const NODECAP=240,ACT=[],BAD={},ST={lastGain:0,plays:{},fallbacks:{},stolen:0,dropped:0},KINDS=['Oscillator','BufferSource','Gain','BiquadFilter','Delay','StereoPanner'];
 const bed=()=>document.body.classList.contains('bedtime')?.5:1;
 const wt=()=>ACT.reduce((n,e)=>n+e.nodes.length,0);
 function end(e,fast,fromStop){if(e.dead)return;e.dead=1;clearTimeout(e.tm);const i=ACT.indexOf(e);if(i>=0)ACT.splice(i,1);
@@ -50,7 +52,7 @@ function run(c,name,t,gain,drum){
  while(ACT.length&&wt()+60>NODECAP){let v=ACT[0];ACT.forEach(x=>{if(x.end<v.end)v=x});ST.stolen++;end(v,true)}   // at most ~240 nodes alive; the event that ends first is faded out and freed
  const restore=[];
  try{
-  e.g=c.createGain();e.g.gain.value=gain;e.g.connect(c.destination);
+  e.g=c.createGain();e.g.gain.value=ST.lastGain=gain*(TRIM[name]||1);e.g.connect(c.destination);
   KINDS.forEach(k=>{const m='create'+k,f=c[m];if(!f)return;c[m]=function(){const n=f.apply(c,arguments);e.nodes.push(n);if(k==='Oscillator'||k==='BufferSource')e.src.push(n);return n};restore.push(m)});
   RECIPES[name](c,e.g,e.t)
  }catch(x){restore.forEach(m=>{delete c[m]});e.nodes.push(e.g);end(e,false);BAD[name]=1;return false}
@@ -67,4 +69,4 @@ window.lampMathDrum=function(kind,t){if(!DRUM[kind]||BAD[kind])return false;cons
 const wake=()=>{try{const c=typeof ac==='function'?ac():null;if(c&&c.state!=='running'&&c.state!=='closed'){const p=c.resume();p&&p.catch&&p.catch(()=>{})}}catch(x){}};
 ['pointerdown','touchend','click','keydown'].forEach(k=>document.addEventListener(k,wake,{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});window.addEventListener('pageshow',wake);window.addEventListener('focus',wake);
-window.LampMathSounds={RECIPES,stats:ST,active:()=>ACT.length,nodes:wt,bad:BAD,cap:NODECAP}})();
+window.LampMathSounds={RECIPES,stats:ST,active:()=>ACT.length,nodes:wt,bad:BAD,cap:NODECAP,trim:TRIM}})();

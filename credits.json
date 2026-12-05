@@ -96,7 +96,7 @@
       "author": "Xavimart, Gonzalo, Roberto / FreePats; congas from VCSL",
       "license": "CC0",
       "url": "unknown",
-      "notes": "LICENSE-CONTENT.txt Audio samples. No pack URL is written there."
+      "notes": "LICENSE-CONTENT.txt Audio samples. No pack URL is written there. Since the math-sounds build the app makes kick, tom, hat and clap itself (math-sounds.js, Web Audio recipes written for Lamplight, CC0); these congas stay in the repo only as a fallback if a recipe cannot run, and are no longer in the offline save."
     },
     {
       "id": "t011",
@@ -232,7 +232,7 @@
       "author": "Kenney",
       "license": "CC0",
       "url": "https://kenney.nl",
-      "notes": "LICENSE-CONTENT.txt and the README Credits section: Interface and page sounds: Kenney (kenney.nl), CC0. This filename names Kenney."
+      "notes": "LICENSE-CONTENT.txt and the README Credits section: Interface and page sounds: Kenney (kenney.nl), CC0. This filename names Kenney. Since the math-sounds build alt_correct_kenney is made by the app (math-sounds.js recipe, original synthesis); this recorded file stays in the repo only as a fallback. Kenney is still credited because page_turn stays a Kenney recording."
     },
     {
       "id": "t028",
@@ -240,7 +240,7 @@
       "author": "Lamplight Learning",
       "license": "CC0",
       "url": "https://lamplightlearn.org",
-      "notes": "README Credits section: \"Chimes and sparkles: made for Lamplight from simple harmonic ratios (3:2, 5:4), CC0.\""
+      "notes": "README Credits section: \"Chimes and sparkles: made for Lamplight from simple harmonic ratios (3:2, 5:4), CC0.\" Since the math-sounds build the correct chime, sparkle and try-again are made by the app (math-sounds.js, Web Audio recipes written for Lamplight, CC0); these recordings stay in the repo only as a fallback."
     },
     {
       "id": "t029",
@@ -248,7 +248,7 @@
       "author": "Kenney",
       "license": "CC0",
       "url": "https://kenney.nl",
-      "notes": "README Credits: \"Interface and page sounds: Kenney (kenney.nl), CC0.\" These are the remaining audio/sfx files named in the v38 list, not the chimes/sparkles line."
+      "notes": "README Credits: \"Interface and page sounds: Kenney (kenney.nl), CC0.\" These are the remaining audio/sfx files named in the v38 list, not the chimes/sparkles line. tap_soft is now made by the app (math-sounds.js); its recording stays only as a fallback. page_turn is still played from its Kenney recording."
     },
     {
       "id": "t030",
