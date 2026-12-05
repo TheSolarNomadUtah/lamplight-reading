@@ -45,7 +45,7 @@ function end(e,fast,fromStop){if(e.dead)return;e.dead=1;clearTimeout(e.tm);const
  const done=()=>{e.src.forEach(s=>{try{s.stop()}catch(x){}});e.nodes.forEach(n=>{try{n.disconnect()}catch(x){}})};
  if(fast){try{e.g.gain.cancelScheduledValues(0);e.g.gain.setTargetAtTime(0,e.c.currentTime,.008)}catch(x){}setTimeout(done,50)}else done()}
 function run(c,name,t,gain,drum){
- if(name==='chime_bell_sun'&&typeof c.createStereoPanner!=='function')return false;
+ if(name==='chime_bell_sun'&&typeof c.createStereoPanner!=='function'){BAD[name]=1;return false}   // old Safari: no StereoPanner, so the recording plays
  if(c.state!=='running'){try{const p=c.resume();p&&p.catch&&p.catch(()=>{})}catch(x){}if(ACT.length>=3){ST.dropped++;return true}}   // a stopped clock (iOS backgrounded): keep at most 3 waiting, never a pile-up
  const e={c,nodes:[],src:[],t:Math.max(t||c.currentTime+.01,c.currentTime)};
  e.end=e.t+LIFE[name];
