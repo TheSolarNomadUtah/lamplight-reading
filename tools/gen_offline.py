@@ -12,6 +12,7 @@ def is_hidden(rel):
       return True
   return False
 
+RECIPE_SOUNDS={'audio/sfx/%s.%s'%(n,e) for n in ('chime_correct','sparkle_star','try_again','alt_correct_kenney','tap_soft') for e in ('mp3','opus')}|{'audio/inst/drums/%s.%s'%(n,e) for n in ('kick','tom','hat','clap') for e in ('mp3','opus')}
 for d,_,n in os.walk(R):
   rel=os.path.relpath(d,R)
   if is_hidden(rel):
@@ -31,6 +32,8 @@ for d,_,n in os.walk(R):
     # Core save is English + Spanish only. Hidden lang stubs and optional
     # language packs stay out of the 15 MiB bundle (packs/index.json stays,
     # so the app can see that no packs are installed).
+    # math-sounds: these 9 sounds are made by math-sounds.js now. Their recordings stay in the repo (a fallback the app fetches on demand if a recipe can't run) but are not saved offline.
+    if p in RECIPE_SOUNDS:continue
     if p.startswith('lang/') and p!='lang/es.json':continue
     if p.startswith('packs/') and p!='packs/index.json':continue
     if p in ('stars.json','seq-demos.js','fonts/PlaywriteUSTrad-OFL.txt','v75.js','v77.js','v29.js','v55.js','v96.js','v98.js','v107.js','v117.js','v134.js','v136.js','v142.js','v144.js','v146.js','v158.js'):continue

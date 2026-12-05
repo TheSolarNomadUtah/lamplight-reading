@@ -1,11 +1,12 @@
 // v38: gentle UI sound effects from the Lamplight kit (all CC0), copied as-is into audio/sfx/.
 // Opus first, MP3 fallback (AFMT from v25). Cached on the device for offline. Instruments are untouched.
-const SFX_NAMES=['chime_correct','try_again','sparkle_star','tap_soft','page_turn','alt_correct_kenney'];
+const SFX_NAMES=['page_turn'];                                    // math-sounds.js synthesizes the other five (their recordings are only a fallback, fetched on demand); page_turn stays a recording
 const SFX_GAIN={page_turn:.5,alt_correct_kenney:.5};                       // kit: page turn at 0.5; the rest play as delivered (pre-leveled)
 const SFXB={},SFXLAST={};
 function sfxLoad(n){if(n in SFXB)return SFXB[n];const c=ac();return SFXB[n]=c?fetch('audio/sfx/'+n+AEXT).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>c.decodeAudioData(a)).catch(()=>{delete SFXB[n];return null}):Promise.resolve(null)}
 async function sfx(n){try{const now=performance.now();if(SFXLAST[n]&&now-SFXLAST[n]<150)return;SFXLAST[n]=now;
  if(typeof window.LAMP_SFX!=='undefined'&&!window.LAMP_SFX)return;                    // no app mute exists yet; this is the hook for one
+ if(window.lampMathSfx&&window.lampMathSfx(n))return;                       // math-sounds.js: synthesized here; false = no recipe (page_turn) or it can't run, so the recording plays
  const c=ac();if(!c)return;const b=await sfxLoad(n);if(!b)return;const s=c.createBufferSource(),g=c.createGain();
  g.gain.value=(SFX_GAIN[n]||1)*(document.body.classList.contains('bedtime')?.5:1);s.buffer=b;s.connect(g).connect(c.destination);s.start(c.currentTime+.01)}catch(e){}}
 // keep them on the device for offline use (same pattern as the v25 heart cache)

@@ -22,11 +22,11 @@ const bedGain=()=>document.body.classList.contains('bedtime')?.5:1;
  const v=.5*Math.min(1.25,(vol||.25)/.3)*bedGain(),end=t+Math.max(.15,dur||.5);
  g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v,end);g.gain.exponentialRampToValueAtTime(.0001,end+.12);
  s.connect(g).connect(c.destination);s.start(t);s.stop(end+.15);MSRC.push(s)}}
-{const dh=drumHit;drumHit=function(kind,t){const c=ac();if(!c)return;drumsLoad();const b=INSTB['audio/inst/drums/'+kind+AEXT];
+{const dh=drumHit;drumHit=function(kind,t){const c=ac();if(!c)return;if(window.lampMathDrum&&window.lampMathDrum(kind,t))return;drumsLoad();   // math-sounds.js synthesizes the four drums; false = it can't run, so the recording plays
+ const b=INSTB['audio/inst/drums/'+kind+AEXT];
  if(!b)return dh(kind,t);t=Math.max(t||c.currentTime,c.currentTime);
  const s=c.createBufferSource(),g=c.createGain();s.buffer=b;g.gain.value=(DRUM_GAIN[kind]||.8)*bedGain();s.connect(g).connect(c.destination);s.start(t);MSRC.push(s)}}
-// drums are tiny (8 KB): fetch them on the first tap anywhere so Rhythm Echo's first pattern already uses them
-document.addEventListener('pointerdown',()=>{try{drumsLoad()}catch(e){}},{once:true,capture:true});
+// (the first-tap drum fetch is gone: math-sounds.js makes the drums; the recordings load only if a recipe cannot run)
 
 // Free play: a bigger two-octave piano (C4-C6), scrolls sideways on upright phones.
 const FPCOL=['#ff6b6b','#ff8f6b','#ffb86b','#ffd06b','#ffe66b','#b8f06b','#6bff9e','#6be0d0','#6bc8ff','#7b9bff','#a98bff','#e08bff'];
