@@ -35,8 +35,8 @@ chime_bell_sun(c,d,t){t=t||c.currentTime+.01;const {m,t:u,f}=bellBody(c,d,t,eF(c
 const SFX={chime_correct:'chime_bell_sun',sparkle_star:'sparkle_star',try_again:'try_again',alt_correct_kenney:'alt_correct_kenney',tap_soft:'tap_soft'};
 const DRUM={kick:1,tom:1,hat:1,clap:1};
 const LIFE={chime_bell_sun:1.7,sparkle_star:1.7,try_again:1.5,alt_correct_kenney:.5,tap_soft:.3,kick:.8,tom:.8,hat:.5,clap:.5}; // seconds after t that an event's nodes stay connected
-// TRIM: small per-sound level nudges measured against the recordings through the app's master bus (see audit-math-sounds); the chime is deliberately quieter, as the report sets (<= -20 LUFS)
-const TRIM={tap_soft:1.12,kick:1.06,tom:.94,hat:1.08,clap:1.04};
+// TRIM: per-sound level nudges. chime_bell_sun 1.68 and hat 1.3 are QA's values (chime about -15.4 LUFS through the chain; hat restores 2.1 LU).
+const TRIM={chime_bell_sun:1.68,tap_soft:1.12,kick:1.06,tom:.94,hat:1.3,clap:1.04};
 const NODECAP=240,ACT=[],BAD={},ST={lastGain:0,plays:{},fallbacks:{},stolen:0,dropped:0},KINDS=['Oscillator','BufferSource','Gain','BiquadFilter','Delay','StereoPanner'];
 const bed=()=>document.body.classList.contains('bedtime')?.5:1;
 const wt=()=>ACT.reduce((n,e)=>n+e.nodes.length,0);
