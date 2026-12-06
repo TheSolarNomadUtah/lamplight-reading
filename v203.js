@@ -58,11 +58,7 @@ function hookSparkle(){
   x.globalCompositeOperation='source-over';
   x.strokeStyle=tintA(PT.col,.72,.55);x.shadowColor=tintA(PT.col,.4,.7);
  }});
- wrapG(root,'paintSeg',function(prev){return function(){
-  if(!driftOn()||!(typeof PT==='object'&&PT&&PT.tool==='sparkle'))return prev.apply(this,arguments);
-  inSp++;glowSeg++;
-  try{return prev.apply(this,arguments)}finally{inSp--}
- }});
+ /* paintSeg is wrapped once, in hookSeg, so the copy rationing mark is not skipped */
 }
 document.addEventListener('pointerdown',function(){if(open('paint'))glowSeg=0},true);
 
@@ -106,7 +102,13 @@ function hookCopy(){
   return DI.apply(this,arguments)};
  next[MARK]=1;next._lpPrev=DI;P.drawImage=next;
 }
-function hookSeg(){wrapG(root,'paintSeg',function(prev){return function(){if(!driftOn())return prev.apply(this,arguments);inSeg++;try{return prev.apply(this,arguments)}finally{inSeg--}}})}
+function hookSeg(){wrapG(root,'paintSeg',function(prev){return function(){
+  if(!driftOn())return prev.apply(this,arguments);
+  var sparkle=typeof PT==='object'&&PT&&PT.tool==='sparkle';
+  if(sparkle){inSp++;glowSeg++}
+  inSeg++;
+  try{return prev.apply(this,arguments)}finally{inSeg--;if(sparkle)inSp--}
+ }})}
 document.addEventListener('pointerdown',function(){penUp=0},true);
 ['pointerup','pointercancel'].forEach(function(ev){document.addEventListener(ev,function(){penUp=1;if(pend){clearTimeout(pendT);pendT=0;schedule(0)}},true)});
 document.addEventListener('visibilitychange',function(){if(pend||pass)flushCopy()});
