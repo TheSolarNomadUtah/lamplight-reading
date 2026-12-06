@@ -140,14 +140,20 @@ function addAdultsRecordTile(){
   grid.appendChild(btn);
   if(typeof artRefresh63==='function') artRefresh63(btn);
 }
+function isLessonItem(s){
+  try{if(typeof sType==='function'&&sType(s)==='lesson')return true}catch(e){}
+  return /\b(lesson|echo)\b/i.test(String(s&&s.lvl||''))||/^Lesson\b/.test(String(s&&s.t||''));
+}
 function fillRecordPicker(q){
   const host=document.querySelector('[data-council-reclist]');
   if(!host||typeof S==='undefined')return;
   const needle=String(q||'').toLowerCase().trim();
+  /* every recordable story, none of the lessons or Echo activities (the Library's own Lesson test, plus Echo) */
   const list=S.filter(function(s){
+    if(isLessonItem(s))return false;
     if(!needle)return true;
     return (s.t+' '+s.lvl+' '+(s.focus||'')+' '+(s.text||'')).toLowerCase().indexOf(needle)>=0;
-  }).sort(function(a,b){return a.g-b.g}).slice(0,80);
+  }).sort(function(a,b){return a.g-b.g});
   host.innerHTML=list.map(function(s){
     const on=s.id===((typeof RC==='object'&&RC&&RC.sid)||'');
     return '<button type="button"'+(on?' aria-pressed="true" data-council-current="1" style="border:3px solid var(--acc)"':'')+
@@ -297,7 +303,12 @@ function watchAll(){['hub','lib','daycare','adults','record','arcade'].forEach(w
 if(!document.getElementById('council-fixes-css')){
   const st=document.createElement('style');
   st.id='council-fixes-css';
-  st.textContent='html.lamp-hide-readaloud #mic,html.lamp-hide-readaloud #ms{display:none!important}';
+  st.textContent='html.lamp-hide-readaloud #mic,html.lamp-hide-readaloud #ms{display:none!important}'+
+    /* Record screen (grown-ups): every tap target at least 56 x 56 px; the take player never wider than the screen */
+    '#record [data-council-back-adults],#record [data-council-pick],#record [data-council-sid]{min-height:56px;min-width:56px;box-sizing:border-box}'+
+    '#record [data-council-back-adults]{padding-left:1.1em;padding-right:1.1em}'+
+    '#record input[data-council-recq]{min-height:56px;box-sizing:border-box;width:100%;max-width:100%;padding:.5em .8em;font-size:1rem}'+
+    '#record audio,[data-council-play] audio{display:block;width:100%;max-width:100%;box-sizing:border-box}';
   document.head.appendChild(st);
 }
 hookAll();hideReadaloud();try{afterCouncil()}catch(e){}watchAll();

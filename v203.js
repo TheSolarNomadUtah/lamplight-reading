@@ -51,27 +51,50 @@ function hookSparkle(){
 /* While drift is on, v192's session copy (a full-canvas drawImage of #pcv into its off-screen master after EVERY
    paint segment) is the main cost of a stroke: 3.4-4.0 s of a 6 s heavy-sparkle run at 4x CPU. v192 also copies on
    pointerup and before every rebuild/refit, so during a drift-on stroke the in-between copies are rationed to one
-   every COPY_MS (the latest one always lands, at the latest COPY_MS later, on pointerup, leave or hide). Only
-   the copy of #pcv into a detached canvas, only inside a drift-on paintSeg; every other drawImage is untouched. */
-var COPY_MS=200,inSeg=0,lastCopy=0,pend=null,pendT=0,DI=null;
-function flushCopy(){clearTimeout(pendT);pendT=0;var c=pend;pend=null;if(!c||!DI)return;var cv=$('pcv');
+   pass every COPY_MS, and a pass is never one big task: the canvas is copied in NBANDS horizontal bands, one band per
+   timer task (about 3 ms each at 4x CPU on a 1280 canvas; a one-piece copy was 25-35 ms and, on top of the paint
+   segment, reached 84 ms). Nothing is lost: pointerup/cancel start a pass at once (and any full copy v192 makes
+   there simply replaces it); leaving the screen, hiding the page or a rebuild (show/visibilitychange/pagehide)
+   finish whatever is pending in one piece, right then. Only the copy of #pcv into a detached canvas, only inside a
+   drift-on paintSeg; every other drawImage is untouched. */
+var COPY_MS=200,NBANDS=10,inSeg=0,lastCopy=0,pend=null,pendT=0,DI=null,pass=null,penUp=1;
+function stopPass(){if(pass){clearTimeout(pass.t);pass=null}}
+function flushCopy(){clearTimeout(pendT);pendT=0;var c=pend||(pass&&pass.c);pend=null;stopPass();if(!c||!DI)return;var cv=$('pcv');
  if(cv&&c.canvas&&c.canvas.width===cv.width&&c.canvas.height===cv.height){try{DI.call(c,cv,0,0);lastCopy=now()}catch(e){}}}
+function startPass(){
+ pendT=0;var c=pend;if(!c||!DI||pass)return;var cv=$('pcv');
+ if(!cv||!c.canvas||c.canvas.width!==cv.width||c.canvas.height!==cv.height){pend=null;return}
+ pend=null;var h=cv.height,w=cv.width,bh=Math.ceil(h/NBANDS),y=0,p=pass={c:c,t:0};
+ (function step(){
+  if(pass!==p)return;var cv2=$('pcv');
+  if(!cv2||cv2.width!==w||cv2.height!==h){pass=null;pend=null;return}
+  try{DI.call(c,cv2,0,y,w,Math.min(bh,h-y),0,y,w,Math.min(bh,h-y))}catch(e){}
+  y+=bh;
+  if(y<h){p.t=setTimeout(step,0);return}
+  pass=null;lastCopy=now();
+  if(pend&&!pendT)pendT=setTimeout(startPass,penUp?0:COPY_MS);
+ })();
+}
+function schedule(delay){if(!pendT&&!pass)pendT=setTimeout(startPass,Math.max(0,delay))}
 function hookCopy(){
  var P=root.CanvasRenderingContext2D&&CanvasRenderingContext2D.prototype;if(!P||hasMark(P.drawImage,MARK))return;
  DI=P.drawImage;var next=function(img){
-  if(inSeg&&img&&img.id==='pcv'&&arguments.length===3&&this.canvas&&!this.canvas.isConnected){
-   var t=now();if(t-lastCopy<COPY_MS){pend=this;if(!pendT)pendT=setTimeout(flushCopy,Math.max(0,COPY_MS-(t-lastCopy)));return}
-   lastCopy=t;pend=null;
+  if(img&&img.id==='pcv'&&arguments.length===3&&this.canvas&&!this.canvas.isConnected){
+   if(inSeg){var t=now();pend=this;schedule(COPY_MS-(t-lastCopy));return}
+   /* a whole-canvas copy made by someone else (v192 on pointerup, refit...) is newer than anything pending */
+   if(pend===this){pend=null;clearTimeout(pendT);pendT=0}
+   if(pass&&pass.c===this)stopPass();
   }
   return DI.apply(this,arguments)};
  next[MARK]=1;next._lpPrev=DI;P.drawImage=next;
 }
 function hookSeg(){wrapG(root,'paintSeg',function(prev){return function(){if(!driftOn())return prev.apply(this,arguments);inSeg++;try{return prev.apply(this,arguments)}finally{inSeg--}}})}
-['pointerup','pointercancel'].forEach(function(ev){document.addEventListener(ev,function(){if(pend)flushCopy()},true)});
-document.addEventListener('visibilitychange',function(){if(pend)flushCopy()});
-root.addEventListener('pagehide',function(){if(pend)flushCopy()});
+document.addEventListener('pointerdown',function(){penUp=0},true);
+['pointerup','pointercancel'].forEach(function(ev){document.addEventListener(ev,function(){penUp=1;if(pend){clearTimeout(pendT);pendT=0;schedule(0)}},true)});
+document.addEventListener('visibilitychange',function(){if(pend||pass)flushCopy()});
+root.addEventListener('pagehide',function(){if(pend||pass)flushCopy()});
 
-root.LampDrift203={rate:RATE,burst:BURST,dense:DENSE,copyMs:COPY_MS,density:function(){decay(now());return dens},pending:function(){return !!pend}};
+root.LampDrift203={rate:RATE,burst:BURST,dense:DENSE,copyMs:COPY_MS,bands:NBANDS,density:function(){decay(now());return dens},pending:function(){return !!(pend||pass)}};
 
 /* tiny teach note when drift is turned on (English; other languages skip it until a reviewed translation exists) */
 var NOTE='Color drift: every color slowly travels around the color wheel, one trip every 9 seconds.';
@@ -98,7 +121,7 @@ function boot(){
  if(!$('lp203-css')){var s=document.createElement('style');s.id='lp203-css';s.textContent=CSS;document.head.appendChild(s)}
  traceMuteClass();
  wrapG(root,'speak',function(prev){return function(){if(!traceVoiceOn()&&open('trace'))return null;return prev.apply(this,arguments)}});
- wrapG(root,'show',function(prev){return function(id){if(pend)try{flushCopy()}catch(e){}var r=prev.apply(this,arguments);try{traceMuteClass();if(id!=='paint')dropNote()}catch(e){}return r}});
+ wrapG(root,'show',function(prev){return function(id){if(pend||pass)try{flushCopy()}catch(e){}var r=prev.apply(this,arguments);try{traceMuteClass();if(id!=='paint')dropNote()}catch(e){}return r}});
  hookSparkle();hookCopy();hookSeg();
 }
 boot();
