@@ -56,7 +56,9 @@ function hookInst(){
    Safari draws Georgia a little wider than Chrome, so at 390 px Home + Library + Grown-ups need ~354 px of a
    350 px row and Grown-ups dropped to its own line (QA v200-live §8). Only when the row would wrap, the three
    buttons get 8 px side padding and a 3 px icon gap (tap targets stay 56 px). If even that cannot fit one row
-   (320 px), nothing changes. Chrome at 390 already fits, so it is untouched. */
+   (320 px), nothing changes. Chrome at 390 already fits, so it is untouched.
+   Also: at 320 px WebKit, one Grown-ups credit line ran 1 px past the screen (a long unbroken run of text), so the
+   page could slide sideways; Grown-ups and About card text may now break inside a word that cannot fit. */
 function navRows(n){var tops={},k=0;var bs=n.querySelectorAll('button');for(var i=0;i<bs.length;i++){var r=bs[i].getBoundingClientRect();if(!r.width)continue;var t=Math.round(r.top);if(!tops[t]){tops[t]=1;k++}}return k}
 function navFit(){
  var n=document.querySelector('header nav');if(!n)return;
@@ -64,7 +66,7 @@ function navFit(){
  n.classList.add('nav202');if(navRows(n)>1)n.classList.remove('nav202')}
 function hookNav(){
  if(!document.getElementById('nav202css')){var st=document.createElement('style');st.id='nav202css';
-  st.textContent='header nav.nav202 button{padding-left:8px;padding-right:8px;gap:3px}';(document.head||document.documentElement).appendChild(st)}
+  st.textContent='header nav.nav202 button{padding-left:8px;padding-right:8px;gap:3px}#adults .card p,#about .card p{overflow-wrap:break-word}';(document.head||document.documentElement).appendChild(st)}
  var n=document.querySelector('header nav');
  if(n&&!n._mo202&&typeof MutationObserver==='function'){n._mo202=new MutationObserver(function(){navFit()});n._mo202.observe(n,{childList:true,subtree:true,characterData:true})}
  navFit();
