@@ -140,9 +140,10 @@ function addAdultsRecordTile(){
   grid.appendChild(btn);
   if(typeof artRefresh63==='function') artRefresh63(btn);
 }
+/* Exclude by stable id, never by translated lvl or title (ES uses "Eco" / "Lección", not "Echo" / "Lesson").
+   EN Pre-K Echo a1–a6 and K Lessons kl1–kl4 (stories2.js); ES Pre-K Eco es_p1–es_p5 (stories-es.js). */
 function isLessonItem(s){
-  try{if(typeof sType==='function'&&sType(s)==='lesson')return true}catch(e){}
-  return /\b(lesson|echo)\b/i.test(String(s&&s.lvl||''))||/^Lesson\b/.test(String(s&&s.t||''));
+  return /^(a|kl|es_p)\d+$/.test(String(s&&s.id||''));
 }
 function fillRecordPicker(q){
   const host=document.querySelector('[data-council-reclist]');
