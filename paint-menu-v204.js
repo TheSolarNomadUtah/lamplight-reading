@@ -159,9 +159,9 @@ function css(){
     '#pstudio.pb2 .pb2-k{font-size:.72rem;letter-spacing:.02em;font-weight:600;margin:0 2px 0 0;white-space:nowrap}'+
     '#pstudio.pb2 button.pb2-btn{padding:2px 4px;min-height:44px;min-width:44px;width:auto;max-width:72px;box-sizing:border-box;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}'+
     '#pstudio.pb2 button.pb2-btn .pb2-ico{width:20px;height:20px;display:block}'+
-    '#pstudio.pb2 button.pb2-btn .pfb199{width:22px;height:22px;display:block;margin:0;padding:0}'+
-    '#pstudio.pb2 button.pb2-btn .pfb199 svg{width:22px;height:22px;display:block}'+
-    '#pstudio.pb2 button.pb2-btn .pb2-art{width:22px;height:22px;display:block;margin:0;vertical-align:0}'+
+    '#pstudio.pb2 button.pb2-btn .pfb199-ico{width:22px;height:22px;display:block;margin:0;padding:0}'+
+    '#pstudio.pb2 button.pb2-btn .pfb199-ico svg{width:100%;height:100%;display:block}'+
+    '#pstudio.pb2 button.pb2-btn .pb2-art-ico{width:22px;height:22px;display:block;margin:0;vertical-align:0}'+
     '#pstudio.pb2 button.pb2-btn .pb2-lab{display:block;font-size:.62rem;line-height:1.05;white-space:normal;overflow-wrap:break-word;word-break:normal;max-width:100%;text-align:center;overflow:visible}'+
     '#pstudio.pb2 button.pb2-soon{opacity:1;border-style:dashed;background:transparent}'+
     '#pstudio.pb2 button.pb2-soon .pb2-lab,#pstudio.pb2 button.pb2-soon .pb2-ico{opacity:.8}'+
@@ -436,7 +436,7 @@ var OC={
 function driftArt(){
   try{
     var I=root.IL199FB&&IL199FB.icons;if(!I||!I.drift)return '';
-    return '<span class="picture63 pfb199" data-lamp-art="drift199" role="img" aria-hidden="true"><svg class="lamp-art63" data-original-art="drift199" viewBox="0 0 100 100" width="100" height="100" aria-hidden="true" focusable="false"><circle class="art-plate63" cx="50" cy="50" r="47" fill="#fff2d8" stroke="#72583f" stroke-width="2"/><g class="art-ink63">'+I.drift+'</g></svg></span>';
+    return '<span class="picture63 pfb199 pfb199-ico" data-lamp-art="drift199" role="img" aria-hidden="true"><svg class="lamp-art63" data-original-art="drift199" viewBox="0 0 100 100" width="100" height="100" aria-hidden="true" focusable="false"><circle class="art-plate63" cx="50" cy="50" r="47" fill="#fff2d8" stroke="#72583f" stroke-width="2"/><g class="art-ink63">'+I.drift+'</g></svg></span>';
   }catch(e){return ''}
 }
 /* Night/day paper keeps the app's own moon / sun art (art63), which follows the paper. */
@@ -444,7 +444,7 @@ function paperArt(){
   try{
     if(typeof lampArt63!=='function')return '';
     var k=isNight()?'moon':'sun';
-    return '<span class="picture63 pb2-art" data-lamp-art="'+k+'" role="img" aria-hidden="true">'+lampArt63(k)+'</span>';
+    return '<span class="picture63 pb2-art pb2-art-ico" data-lamp-art="'+k+'" role="img" aria-hidden="true">'+lampArt63(k)+'</span>';
   }catch(e){return ''}
 }
 function pick101(id){return "paintPick101('"+id+"')"}
