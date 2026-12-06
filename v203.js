@@ -23,10 +23,11 @@ function traceMuteClass(){document.documentElement.classList.toggle('lp203-trace
 /* ---------- 2. Color drift with Sparkle ----------
    Color drift itself is unchanged: v16's #pstudio.trip #pcv, filter hue-rotate 0 -> 360deg over 9 s, linear,
    and v16's prefers-reduced-motion rule still turns it off. While drift is on, Sparkle stars are rationed so a
-   Mandala 24 scribble cannot fill the screen: at most RATE stars a second (short bursts up to BURST), and as
-   they pile up the new stars get a little softer and less saturated. Drift off: Sparkle is exactly as before. */
-var RATE=90,BURST=12,DENSE=150,HALF=2.5;
-var tok=BURST,lastT=0,dens=0,densT=0;
+   Mandala 24 scribble cannot fill the screen: at most RATE stars a second (short bursts up to BURST). Stars
+   keep their colour. On night paper the glow under them is brightness-capped so a heavy stroke stays the
+   chosen colour (Color drift can move it) instead of climbing to a white disc. Drift off: Sparkle is exactly as before. */
+var RATE=90,BURST=12,DENSE=150,HALF=2.5,GLOW_N=24;
+var tok=BURST,lastT=0,dens=0,densT=0,glowSeg=0,inSp=0;
 function driftOn(){return !!(typeof PT==='object'&&PT&&PT.trip&&open('paint'))}
 function now(){return (root.performance&&performance.now)?performance.now():Date.now()}
 function decay(t){if(densT){dens*=Math.pow(.5,(t-densT)/1000/HALF)}densT=t}
@@ -35,19 +36,36 @@ function parseCol(c){var m;c=String(c||'');
  if((m=/^#([0-9a-f]{6})$/i.exec(c)))return[parseInt(m[1].slice(0,2),16),parseInt(m[1].slice(2,4),16),parseInt(m[1].slice(4,6),16),1];
  if((m=/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/i.exec(c)))return[+m[1],+m[2],+m[3],m[4]==null?1:+m[4]];
  return null}
-function softCol(c,k){var p=parseCol(c);if(!p)return c;var g=.299*p[0]+.587*p[1]+.114*p[2],d=.35*k;
- var r=Math.round(p[0]+(g-p[0])*d),gg=Math.round(p[1]+(g-p[1])*d),b=Math.round(p[2]+(g-p[2])*d);
- return 'rgba('+r+','+gg+','+b+','+(p[3]*(1-.4*k)).toFixed(3)+')'}
+/* Keep the star's hue and saturation (no wash toward grey). Night glow under Sparkle+drift is
+   capped: after a few additive passes the stroke is source-over in the chosen color, so the disc
+   stays that color (and Color drift can move it) instead of climbing to white. Light strokes
+   (glowSeg low) still use the original lighter glow, so a quiet scribble looks as before. */
+function tintA(c,w,a){var p=parseCol(c);if(!p)return c;
+ return 'rgba('+Math.round(p[0]+(255-p[0])*w)+','+Math.round(p[1]+(255-p[1])*w)+','+Math.round(p[2]+(255-p[2])*w)+','+a+')'}
 function hookSparkle(){
  wrapG(root,'paintSparkleSeg101',function(prev){return function(x,a,b){
   if(!driftOn()||!x)return prev.apply(this,arguments);
   if(!take())return;
-  var k=Math.min(1,dens/DENSE);
-  if(k<.05)return prev.apply(this,arguments);
-  var s=x.strokeStyle,f=x.fillStyle;
-  try{x.strokeStyle=softCol(s,k);return prev.apply(this,arguments)}finally{x.strokeStyle=s;x.fillStyle=f}
+  return prev.apply(this,arguments);
+ }});
+ wrapG(root,'brushStyle',function(prev){return function(x){
+  prev.apply(this,arguments);
+  if(!inSp||!x||!(typeof PT==='object'&&PT&&PT.dark&&PT.tool==='glow'))return;
+  var k=Math.min(1,glowSeg/GLOW_N);
+  if(k<.25)return; /* first few moves: the original lighter glow, so a light scribble is unchanged */
+  /* Then source-over a bright tint for the rest of the stroke: new areas still get coloured,
+     already-painted areas stay that colour instead of climbing to white. */
+  x.globalCompositeOperation='source-over';
+  x.strokeStyle=tintA(PT.col,.72,.55);x.shadowColor=tintA(PT.col,.4,.7);
+ }});
+ wrapG(root,'paintSeg',function(prev){return function(){
+  if(!driftOn()||!(typeof PT==='object'&&PT&&PT.tool==='sparkle'))return prev.apply(this,arguments);
+  inSp++;glowSeg++;
+  try{return prev.apply(this,arguments)}finally{inSp--}
  }});
 }
+document.addEventListener('pointerdown',function(){if(open('paint'))glowSeg=0},true);
+
 /* While drift is on, v192's session copy (a full-canvas drawImage of #pcv into its off-screen master after EVERY
    paint segment) is the main cost of a stroke: 3.4-4.0 s of a 6 s heavy-sparkle run at 4x CPU. v192 also copies on
    pointerup and before every rebuild/refit, so during a drift-on stroke the in-between copies are rationed to one
@@ -94,7 +112,7 @@ document.addEventListener('pointerdown',function(){penUp=0},true);
 document.addEventListener('visibilitychange',function(){if(pend||pass)flushCopy()});
 root.addEventListener('pagehide',function(){if(pend||pass)flushCopy()});
 
-root.LampDrift203={rate:RATE,burst:BURST,dense:DENSE,copyMs:COPY_MS,bands:NBANDS,density:function(){decay(now());return dens},pending:function(){return !!(pend||pass)}};
+root.LampDrift203={rate:RATE,burst:BURST,dense:DENSE,glowN:GLOW_N,copyMs:COPY_MS,bands:NBANDS,density:function(){decay(now());return dens},pending:function(){return !!(pend||pass)}};
 
 /* tiny teach note when drift is turned on (English; other languages skip it until a reviewed translation exists) */
 var NOTE='Color drift: every color slowly travels around the color wheel, one trip every 9 seconds.';
