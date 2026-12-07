@@ -544,6 +544,25 @@ This table lists each song or sung rhyme the app plays or shows. Origins are tak
 
 No other sung titles are documented in the shipped song lists. If a further tune is found without a credit in the repo, its origin should be written “origin unconfirmed (Ignacio checking)” until he confirms it.
 
+
+### Music Box pieces added in v204
+
+These eleven Music Box pieces were added in the v204 test copy. They play from notes in `music-box-data-v204.js` through the existing frozenglock5 voice (the same voice as the v5 and v6 pieces; it sounds a whole tone higher than the written score). There is no new recording. Ten are traditional tunes read from public-domain page scans of Walter Crane, *The Baby's Opera* (1900 edition) and *The Baby's Bouquet* (1878), both at archive.org (Library of Congress: "Public domain"). Infinity Lullaby is a Lamplight original, licensed CC BY-SA 4.0.
+
+| Title | Origin | Source file |
+| --- | --- | --- |
+| Sleep, Baby, Sleep | Public domain / traditional (Schlaf, Kindlein, schlaf), from Walter Crane, *The Baby's Bouquet* (1878). | `music-box-data-v204.js` (id `schlaf`); score <https://archive.org/details/babyquotsbouque00cran> |
+| Lavender's Blue | Public domain / traditional, from Walter Crane, *The Baby's Opera* (1900). | `music-box-data-v204.js` (id `lavender`); score <https://archive.org/details/babyquotsopera00cran> |
+| Dance a Baby Diddy | Public domain / traditional, from Walter Crane, *The Baby's Opera* (1900). | `music-box-data-v204.js` (id `diddy`); score <https://archive.org/details/babyquotsopera00cran> |
+| On the Bridge of Avignon | Public domain / traditional (Sur le pont d'Avignon), from Walter Crane, *The Baby's Opera* (1900). | `music-box-data-v204.js` (id `avignon`); score <https://archive.org/details/babyquotsopera00cran> |
+| The Mulberry Bush | Public domain / traditional, from Walter Crane, *The Baby's Bouquet* (1878). | `music-box-data-v204.js` (id `mulberry`); score <https://archive.org/details/babyquotsbouque00cran> |
+| Ring Dance | Public domain / traditional (Ringel Tanz), from Walter Crane, *The Baby's Bouquet* (1878). | `music-box-data-v204.js` (id `ringel`); score <https://archive.org/details/babyquotsbouque00cran> |
+| Polly Put the Kettle On | Public domain / traditional, from Walter Crane, *The Baby's Opera* (1900). | `music-box-data-v204.js` (id `polly`); score <https://archive.org/details/babyquotsopera00cran> |
+| Hickory Dickory Dock | Public domain / traditional, from Walter Crane, *The Baby's Opera* (1900). | `music-box-data-v204.js` (id `dickory`); score <https://archive.org/details/babyquotsopera00cran> |
+| I Had a Little Nut Tree | Public domain / traditional, from Walter Crane, *The Baby's Opera* (1900). | `music-box-data-v204.js` (id `nuttree`); score <https://archive.org/details/babyquotsopera00cran> |
+| Girls and Boys, Come Out to Play | Public domain / traditional, from Walter Crane, *The Baby's Opera* (1900). | `music-box-data-v204.js` (id `girlsboys`); score <https://archive.org/details/babyquotsopera00cran> |
+| Infinity Lullaby | Original Lamplight lullaby (2026), licensed CC BY-SA 4.0, with credit to Lamplight Learning (lamplightlearn.org). Not a transcription. | `music-box-data-v204.js` (id `infinity`) |
+
 ### Pictures inspired by public-domain works
 
 The Shell, Owl, and Moth pictures take a little inspiration from two public-domain works: Ernst Haeckel, *Kunstformen der Natur* (1904), and John James Audubon, *The Birds of America*, plate 171, “Barn Owl” (1833, engraved by Robert Havell Jr.). The marks are original, drawn from code, not traced from those plates. The Lamp’s Inner light form and the other Inner light friends are original pictures, drawn from code. Those original pictures are CC BY-SA 4.0, with credit to Lamplight Learning (lamplightlearn.org).
