@@ -174,12 +174,19 @@ function paperHexNow() {
 }
 /* Soft darker edge on light paper so pale ink stays readable. On dark
    paper the existing look is kept, unless the ink itself would sit under
-   3:1 against the night paper — then a light rim is added. No shadowBlur. */
+   3:1 against the night paper — then a light rim is added. No shadowBlur.
+   Light paper: the outline is drawn at EDGE_A, so the colour is chosen for
+   the RENDERED pixel (outline at EDGE_A over the paper) to reach EDGE_TARGET
+   (4.5:1), not the opaque colour: that keeps >= 3:1 on antialiased and thin
+   twig edges too (QA recheck efc6d81 measured 2.4-2.99:1 with the old
+   opaque 4.6:1 target drawn at 0.92 x 0.8). */
+var EDGE_A = 0.95, EDGE_TARGET = 4.5;
+var BOLT_RIM_DAY = '#1f3f9e', BOLT_GLOW_DAY = '#6f9cff', layerBolt = false;
 function strokeEdgeColor(col) {
   if (!paperIsDark()) {
-    /* 0.62 toward dark brown; pale colours (white, yellow) go darker until the outline itself is >= 4.6:1 on the paper, so it is still >= 3:1 on thin or antialiased lines */
     var t = 0.62, e = mixHex(col, '#3d2a18', t), ph = paperHexNow();
-    while (t < 0.96 && contrastHex(e, ph) < 4.6) { t += 0.05; e = mixHex(col, '#3d2a18', t); }
+    while (t < 0.98 && contrastHex(mixHex(ph, e, EDGE_A), ph) < EDGE_TARGET) { t += 0.04; e = mixHex(col, '#3d2a18', t); }
+    if (contrastHex(mixHex(ph, e, EDGE_A), ph) < EDGE_TARGET) e = '#2a1c10';
     return e;
   }
   if (contrastHex(col, paperHexNow()) >= 3.15) return null;
@@ -195,10 +202,21 @@ function paintLayers(w, col, add, fade) {
     out.push({op: op, style: withAlpha(c, a), width: width, solid: op === 'source-over' && a >= 0.85});
   }
   var darkPaper = paperIsDark();
+  if (!darkPaper && (layerBolt || col === BOLT_COL)) {
+    /* Lightning on day paper: the same soft glow as Bedtime, then a deep-blue rim
+       (>= 3:1 on the paper, also on the faded forks) and a white-hot core, so it
+       reads as a bright thin bolt and not a pale tube with a grey outline. */
+    var core = Math.max(0.9 * dpr, w * 0.40);
+    layer('source-over', 0.24 * fade, BOLT_GLOW_DAY, w * 1.45);
+    layer('source-over', EDGE_A, BOLT_RIM_DAY, core + 2.4 * dpr);
+    layer('source-over', 1, '#ffffff', core);
+    return out;
+  }
   var edge = strokeEdgeColor(col);
   if (edge) {
-    /* The outline keeps >= 3:1 on light paper even where the branch is faded (deep twigs fade to 0.4, and one draw does not stack like the old overlay did): its alpha stops at 0.8 of the full value. */
-    layer('source-over', (darkPaper ? 0.90 * fade : 0.92 * Math.max(fade, 0.8)), edge, Math.max(w + 1.5 * dpr, w * 1.48));
+    /* Light paper: full EDGE_A even on faded twigs, and at least 1.2 css px each side,
+       so a fully covered outline pixel exists on thin branches (the rendered edge is what is measured). */
+    layer('source-over', (darkPaper ? 0.90 * fade : EDGE_A), edge, darkPaper ? Math.max(w + 1.5 * dpr, w * 1.48) : Math.max(w + 2.4 * dpr, w * 1.48));
   }
   if (darkPaper) {
     layer('source-over', (add ? 0.14 : 0.22) * fade, col, w * 2.1);
@@ -388,6 +406,7 @@ function drawInkStroke(ctx, st, pts) {
     }
   });
   var sharp = st.magic === 'lightning';
+  layerBolt = sharp;
   for (k = 0; k < groups.length; k++) {
     g = groups[k];
     strokePaint(ctx, g.w, g.col, add, g.fade, function () {
@@ -395,6 +414,7 @@ function drawInkStroke(ctx, st, pts) {
       for (i = 0; i < g.list.length; i++) addPath(ctx, g.list[i], sharp);
     });
   }
+  layerBolt = false;
 }
 
 function snapBase() {
@@ -638,7 +658,8 @@ function scaleStrokes(list, sx, sy) {
   for (i = 0; i < list.length; i++) {
     st = list[i];
     for (j = 0; j < st.pts.length; j++) { p = st.pts[j]; p[0] *= sx; p[1] *= sy; }
-    if (st.cell) st.cell *= (sx + sy) * 0.5;
+    /* geometric mean: a portrait->landscape->portrait round trip gives the cell back exactly (the old (sx+sy)/2 grew it each trip) */
+    if (st.cell) st.cell *= Math.sqrt(sx * sy);
   }
 }
 /* Keep what is on the overlay: commit a stroke still being drawn and finish
@@ -746,7 +767,7 @@ function drawBud(ctx,b,u){
     if(darkPaper)ctx.globalCompositeOperation='lighter';
     else{
       ctx.globalCompositeOperation='source-over';
-      ctx.strokeStyle=withAlpha('#3d2a18',0.75*u);ctx.lineWidth=Math.max(1.2,r*0.50);ctx.lineCap='round';
+      ctx.strokeStyle=withAlpha(BOLT_RIM_DAY,0.9*u);ctx.lineWidth=Math.max(1.2,r*0.50);ctx.lineCap='round';
       ctx.beginPath();ctx.moveTo(-r*1.8,0);ctx.lineTo(r*1.8,0);ctx.moveTo(0,-r*1.15);ctx.lineTo(0,r*1.15);ctx.stroke();
     }
     ctx.strokeStyle=withAlpha('#d8eaff',0.85*u);ctx.lineWidth=Math.max(0.8,r*0.35);ctx.lineCap='round';
@@ -754,14 +775,16 @@ function drawBud(ctx,b,u){
     ctx.fillStyle=withAlpha('#ffffff',0.95*u);ctx.beginPath();ctx.arc(0,0,r*0.55,0,7);ctx.fill();
   }else{
     ctx.globalCompositeOperation='source-over';
+    /* light paper: the soft halo goes first, so it does not wash over the outline */
+    if(!darkPaper){ctx.fillStyle=withAlpha(b.c||'#d5e07a',0.22*u);ctx.beginPath();ctx.arc(r*0.9,0,r*1.05,0,7);ctx.fill();}
     if(!darkPaper){
-      ctx.strokeStyle=withAlpha(mixHex(b.c||'#d5e07a','#3d2a18',0.62),0.88*u);
-      ctx.lineWidth=Math.max(1.1,r*0.28);ctx.lineJoin='round';ctx.lineCap='round';
+      ctx.strokeStyle=withAlpha(strokeEdgeColor(b.c||'#d5e07a'),EDGE_A*u);
+      ctx.lineWidth=Math.max(1.6*dpr,r*0.30);ctx.lineJoin='round';ctx.lineCap='round';
       ctx.beginPath();ctx.moveTo(0,0);
       ctx.bezierCurveTo(r*0.55,-r*0.70,r*1.50,-r*0.46,r*2.05,0);
       ctx.bezierCurveTo(r*1.50,r*0.46,r*0.55,r*0.70,0,0);ctx.stroke();
     }
-    ctx.fillStyle=withAlpha(b.c||'#d5e07a',0.22*u);ctx.beginPath();ctx.arc(r*0.9,0,r*1.05,0,7);ctx.fill();
+    if(darkPaper){ctx.fillStyle=withAlpha(b.c||'#d5e07a',0.22*u);ctx.beginPath();ctx.arc(r*0.9,0,r*1.05,0,7);ctx.fill();}
     ctx.fillStyle=withAlpha(b.c||'#d5e07a',0.90*u);
     ctx.beginPath();ctx.moveTo(0,0);
     ctx.bezierCurveTo(r*0.55,-r*0.70,r*1.50,-r*0.46,r*2.05,0);
@@ -911,11 +934,29 @@ function drawTreeAt(t,glow){
     if(!g){g={col:s.col,w:s.w,fade:fade,list:[]};groups[key]=g;glist.push(g)}
     g.list.push(pts);
   }
+  layerBolt=!!bolt;
+  if(bolt&&!paperIsDark()){
+    /* day bolt: every glow and rim first, then every white core, so the forks join without a rim line across the core */
+    var pass,LL,li2;
+    ink.lineCap='round';ink.lineJoin='round';
+    for(pass=0;pass<2;pass++)for(i=0;i<glist.length;i++){
+      g=glist[i];LL=paintLayers(g.w,g.col,true,g.fade);
+      for(li2=0;li2<LL.length;li2++){
+        if((li2===LL.length-1)!==(pass===1))continue;
+        ink.globalCompositeOperation=LL[li2].op;ink.strokeStyle=LL[li2].style;ink.lineWidth=LL[li2].width;
+        ink.beginPath();for(j=0;j<g.list.length;j++)addPath(ink,g.list[j],true);ink.stroke();
+      }
+    }
+    ink.globalCompositeOperation='source-over';
+  }else{
   for(i=0;i<glist.length;i++){
     g=glist[i];
     strokePaint(ink,g.w,g.col,true,g.fade,function(){var j,sh=tStroke&&tStroke.magic==='lightning';for(j=0;j<g.list.length;j++)addPath(ink,g.list[j],sh)});
   }
-  for(i=0;i<tBuds.length;i++){b=tBuds[i];if(t<b.t)continue;drawBud(ink,b,Math.min(1,(t-b.t)/0.08))}
+  }
+  layerBolt=false;
+  /* t>=1 (finished, replay): every bud at full size, so late buds are not left half-faded and under 3:1 */
+  for(i=0;i<tBuds.length;i++){b=tBuds[i];if(t<b.t)continue;drawBud(ink,b,t>=1?1:Math.min(1,(t-b.t)/0.08))}
 }
 /* ---- /tree ---- */
 function finishGrow(keep){
@@ -1141,7 +1182,7 @@ var API = {
       for (i = 0; i < history.length; i++) {
         st = history[i];
         for (j = 0; j < st.pts.length; j++) { p = st.pts[j]; p[0] *= sx; p[1] *= sy; }
-        if (st.cell) st.cell *= (sx + sy) * 0.5;
+        if (st.cell) st.cell *= Math.sqrt(sx * sy);
       }
     } else if (keep && ink && oldW > 0) {
       copy = document.createElement('canvas');
