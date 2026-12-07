@@ -206,7 +206,8 @@ function css(){
     '#pstudio.pb2.pb2-compact>.pbar101{padding:1px 4px 4px!important}'+
     '#pstudio.pb2.pb2-compact .pb2-row,#pstudio.pb2.pb2-compact .pb2-opts{gap:2px}'+
     '#pstudio.pb2.pb2-compact .pbar101,#pstudio.pb2.pb2-compact.pb2-hasopts .pbar101{padding-bottom:4px}'+
-    '@media (max-width:480px){'+
+    /* icon-only strip: only for very narrow screens (320-360 px), where the labelled buttons do not fit on screen; from 361 px the labels stay */
+    '@media (max-width:360px){'+
       '#pstudio.pb2.pb2-compact .pbar101>.pb2-brush,#pstudio.pb2.pb2-compact .pbar101>.pb2-magic{display:contents}'+
       '#pstudio.pb2.pb2-compact button.pb2-btn .pb2-lab{display:none}'+
       '#pstudio.pb2.pb2-compact button.pb2-btn{width:44px;max-width:44px;padding:0}'+

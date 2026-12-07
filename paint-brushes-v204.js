@@ -176,7 +176,12 @@ function paperHexNow() {
    paper the existing look is kept, unless the ink itself would sit under
    3:1 against the night paper — then a light rim is added. No shadowBlur. */
 function strokeEdgeColor(col) {
-  if (!paperIsDark()) return mixHex(col, '#3d2a18', 0.62);
+  if (!paperIsDark()) {
+    /* 0.62 toward dark brown; pale colours (white, yellow) go darker until the outline itself is >= 4.6:1 on the paper, so it is still >= 3:1 on thin or antialiased lines */
+    var t = 0.62, e = mixHex(col, '#3d2a18', t), ph = paperHexNow();
+    while (t < 0.96 && contrastHex(e, ph) < 4.6) { t += 0.05; e = mixHex(col, '#3d2a18', t); }
+    return e;
+  }
   if (contrastHex(col, paperHexNow()) >= 3.15) return null;
   return mixHex(col, '#f4efe6', 0.70);
 }
@@ -192,7 +197,8 @@ function paintLayers(w, col, add, fade) {
   var darkPaper = paperIsDark();
   var edge = strokeEdgeColor(col);
   if (edge) {
-    layer('source-over', (darkPaper ? 0.90 : 0.92) * fade, edge, Math.max(w + 1.5 * dpr, w * 1.48));
+    /* The outline keeps >= 3:1 on light paper even where the branch is faded (deep twigs fade to 0.4, and one draw does not stack like the old overlay did): its alpha stops at 0.8 of the full value. */
+    layer('source-over', (darkPaper ? 0.90 * fade : 0.92 * Math.max(fade, 0.8)), edge, Math.max(w + 1.5 * dpr, w * 1.48));
   }
   if (darkPaper) {
     layer('source-over', (add ? 0.14 : 0.22) * fade, col, w * 2.1);
