@@ -13,7 +13,13 @@
    renderPaintBar or any render function (LESSON 31 / v192): each wrap calls
    the previous one first.
    iOS 15 safe: no optional chaining, nullish coalescing, logical assignment,
-   Array.at, Object.hasOwn, :has(), or 100dvh. */
+   Array.at, Object.hasOwn, :has(), or 100dvh.
+   v204 QA fixes (RC bab19e6): Magic strokes live only on the #pmagic overlay
+   and in the module's own list; they are no longer pressed into the v192
+   session copy (that copy is the brush picture). Leaving Paint commits a
+   stroke in progress and finishes a growing tree or bolt; coming back, or
+   turning the screen, replays every Magic stroke at the new size. The fridge
+   picture is the same composite as Save PNG (new wrap _lp204mFr). */
 (function(root){
 'use strict';
 var filling=0;
@@ -157,7 +163,8 @@ function css(){
     '#pstudio.pb2 .pb2-k,#pstudio.pb2 .pb2-hint,#pstudio.pb2 .pb2-pal,#pstudio.pb2 label.pb2-k,#pstudio.pb2 .pb2-sel-val,#pstudio.pb2 .pb2-picker .pb2-k,#pstudio.pb2 .pb2-picker label{'+
       'color:#f4f0e6!important;opacity:1!important}'+
     '#pstudio.pb2 .pb2-k{font-size:.72rem;letter-spacing:.02em;font-weight:600;margin:0 2px 0 0;white-space:nowrap}'+
-    '#pstudio.pb2 button.pb2-btn{padding:2px 4px;min-height:44px;min-width:44px;width:auto;max-width:72px;box-sizing:border-box;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}'+
+    /* QA item 6: 56 px tap targets wherever the layout has room (short screens use the compact rules below) */
+    '#pstudio.pb2 button.pb2-btn{padding:2px 4px;min-height:56px;min-width:56px;width:auto;max-width:76px;box-sizing:border-box;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}'+
     '#pstudio.pb2 button.pb2-btn .pb2-ico{width:20px;height:20px;display:block}'+
     '#pstudio.pb2 button.pb2-btn .pfb199-ico{width:22px;height:22px;display:block;margin:0;padding:0}'+
     '#pstudio.pb2 button.pb2-btn .pfb199-ico svg{width:100%;height:100%;display:block}'+
@@ -170,23 +177,43 @@ function css(){
     '#pstudio.pb2 .pcols{display:flex;flex-wrap:wrap;gap:3px;max-width:100%;overflow:hidden}'+
     '#pstudio.pb2 .pb2-palwrap{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:100%;flex:0 1 auto}'+
     '#pstudio.pb2 .pb2-pal{display:inline-flex;align-items:center;gap:4px;margin:0;white-space:nowrap}'+
-    '#pstudio.pb2 .pb2-sel{position:relative;display:inline-flex;align-items:center;min-height:44px;min-width:7em;max-width:12em;background:#2a2f44;border:1px solid #5a5f78;border-radius:8px;padding:0 28px 0 10px;color:#f4f0e6;box-sizing:border-box}'+
+    '#pstudio.pb2 .pb2-sel{position:relative;display:inline-flex;align-items:center;min-height:56px;min-width:7em;max-width:12em;background:#2a2f44;border:1px solid #5a5f78;border-radius:8px;padding:0 28px 0 10px;color:#f4f0e6;box-sizing:border-box}'+
     '#pstudio.pb2 .pb2-sel-val{color:#f4f0e6;font-weight:500;pointer-events:none;z-index:1;white-space:nowrap}'+
     '#pstudio.pb2 .pb2-sel select{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0!important;margin:0;cursor:pointer;font-size:16px}'+
-    '#pstudio.pb2 .pb2-size{width:84px;flex:0 0 84px;max-width:100%;margin:0;position:relative;z-index:1}'+
+    '#pstudio.pb2 .pb2-size{width:84px;flex:0 0 84px;max-width:100%;margin:0;position:relative;z-index:1;height:56px;min-height:56px}'+
     '#pstudio.pb2 .pb2-marks{display:flex;flex-wrap:wrap;gap:3px}'+
-    '#pstudio.pb2 .pstamp101 button.pb2-btn{padding:0;min-width:48px;min-height:48px}'+
+    '#pstudio.pb2 .pstamp101 button.pb2-btn{padding:0;min-width:56px;min-height:56px}'+
     '#pstudio.pb2 .paint-hidebtn181{position:fixed!important;right:8px;bottom:8px;z-index:9;margin:0}'+
     '#paint:not(.hidden){overflow-x:hidden;overflow-y:auto}'+
     '#pstudio.pb2 .pbar101{padding-bottom:8px}'+
     '#pstudio.pb2.pb2-hasopts .pbar101{padding-bottom:12px}'+
     '@media (max-width:480px){#pstudio.pb2 .pb2-opts{padding-right:8px;box-sizing:border-box}}'+
     '#pstudio #pmagic{pointer-events:none;z-index:2}'+
-    /* short screens (iPod touch 320x568, phones turned sideways): the chrome row becomes one sideways strip, like the
-       v193 compact bar, so at least 45% of the paper stays free; the Brush and Magic rows still wrap and never scroll. */
-    '#pstudio.pb2.pb2-compact .pb2-chrome{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x;scrollbar-width:none}'+
-    '#pstudio.pb2.pb2-compact .pb2-chrome::-webkit-scrollbar{display:none}'+
+    /* the fridge dialog sits above both bars (they are z-index 6), so a real tap reaches its buttons */
+    '#pstudio.pb2 #pfridge{z-index:11}'+
+    /* short screens (iPod touch 320x568, phones turned sideways): QA item 5, every control stays ON screen (no
+       sideways strip). Controls are 44 px, the rows wrap tightly, and on narrow screens the buttons show their
+       pictures only (the name stays as title / aria-label) and Brush + Magic share one wrap, so at least 45% of
+       the paper stays free. */
+    '#pstudio.pb2.pb2-compact .pb2-chrome{flex-wrap:wrap;overflow:visible;touch-action:manipulation}'+
     '#pstudio.pb2.pb2-compact .pb2-chrome>*{flex:0 0 auto}'+
+    '#pstudio.pb2.pb2-compact button.pb2-btn{min-height:44px;min-width:44px}'+
+    '#pstudio.pb2.pb2-compact .pstamp101 button.pb2-btn{min-width:44px;min-height:44px}'+
+    '#pstudio.pb2.pb2-compact .pb2-sel{min-height:44px}'+
+    '#pstudio.pb2.pb2-compact .pb2-size{height:44px;min-height:44px}'+
+    /* (beats the v193 compact padding/gap, which is !important too) */
+    '#pstudio.pb2.pb2-compact>.pbar,#pstudio.pb2.pb2-compact>.pbar101{row-gap:2px!important;gap:2px!important;padding:2px 4px!important}'+
+    '#pstudio.pb2.pb2-compact>.pbar101{padding:1px 4px 4px!important}'+
+    '#pstudio.pb2.pb2-compact .pb2-row,#pstudio.pb2.pb2-compact .pb2-opts{gap:2px}'+
+    '#pstudio.pb2.pb2-compact .pbar101,#pstudio.pb2.pb2-compact.pb2-hasopts .pbar101{padding-bottom:4px}'+
+    '@media (max-width:480px){'+
+      '#pstudio.pb2.pb2-compact .pbar101>.pb2-brush,#pstudio.pb2.pb2-compact .pbar101>.pb2-magic{display:contents}'+
+      '#pstudio.pb2.pb2-compact button.pb2-btn .pb2-lab{display:none}'+
+      '#pstudio.pb2.pb2-compact button.pb2-btn{width:44px;max-width:44px;padding:0}'+
+      /* the Brush / Magic words stay for screen readers; a gap marks where the Magic buttons start */
+      '#pstudio.pb2.pb2-compact .pbar101>.pb2-brush>.pb2-k,#pstudio.pb2.pb2-compact .pbar101>.pb2-magic>.pb2-k{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:-1px;padding:0;border:0}'+
+      '#pstudio.pb2.pb2-compact .pbar101>.pb2-magic>button.pb2-btn:first-of-type{margin-left:8px}'+
+    '}'+
     '#pstudio #pgd{z-index:3}'+
     '#pstudio.pb2 .pb2-hint{font-weight:500;white-space:normal;max-width:100%}'+
     '#pstudio.pb2{overflow:visible;max-width:100%}'+
@@ -680,6 +707,7 @@ function hookRenderPaintBar(){
 
 function hookShow(){
   wrapFn(root,'show','_lp204mShow',function(prev){return function(id){
+    if(id!=='paint'){try{settleMagic()}catch(e){}}
     var r=prev.apply(this, arguments);
     try{
       if(id!=='paint'){
@@ -692,6 +720,7 @@ function hookShow(){
         }
       }else{
         fillBars();
+        refreshOverlay();
       }
     }catch(e){}
     return r;
@@ -728,11 +757,13 @@ function brushColor(){
   }catch(e){}
   return '#e6b454';
 }
+var ovFresh=false;
 function ensureOverlay(){
   var s=studio(), cv=$('pcv'), g=$('pgd');
   if(!s||!cv)return null;
   var ov=$('pmagic');
   if(!ov){
+    ovFresh=true;
     ov=document.createElement('canvas');
     ov.id='pmagic';
     ov.setAttribute('aria-hidden','true');
@@ -740,6 +771,7 @@ function ensureOverlay(){
     else if(cv.parentNode)cv.parentNode.insertBefore(ov,cv.nextSibling);
   }
   if(ov.width!==cv.width||ov.height!==cv.height){
+    ovFresh=true;
     ov.width=cv.width;ov.height=cv.height;
   }
   return ov;
@@ -769,9 +801,32 @@ function syncModule(){
     if(PT.magic==='tree'&&!magicShown('tree')){}
     else if(PT.magic==='tile'||PT.magic==='nested'||PT.magic==='tree'||PT.magic==='lightning')B.setMagic(PT.magic);
   }
-  if(cv&&(ov.width!==cv.width||ov.height!==cv.height)){
+  /* A new or resized overlay is blank: replay every Magic stroke at this size. */
+  var geo=B.geo?B.geo():null;
+  if(cv&&B.fit&&(ovFresh||ov.width!==cv.width||ov.height!==cv.height||(geo&&geo.w&&(geo.w!==cv.width||geo.h!==cv.height)))){
+    ovFresh=false;
+    B.fit(cv.width,cv.height);
+  }else if(cv&&!B.fit&&(ov.width!==cv.width||ov.height!==cv.height)){
     B.resize(cv.width,cv.height,true);
   }
+}
+function refreshOverlay(){
+  try{if(studio()&&$('pcv')&&paintShown()){ensureOverlay();syncModule()}}catch(e){}
+}
+var rfT=[];
+function scheduleRefresh(){
+  var i;for(i=0;i<rfT.length;i++)clearTimeout(rfT[i]);
+  rfT=[setTimeout(refreshOverlay,0),setTimeout(refreshOverlay,160),setTimeout(refreshOverlay,480)];
+}
+/* Keep the Magic picture: a stroke still under the finger is committed (one undo step) and a
+   growing tree or bolt is finished, before Paint is left or the page is hidden. */
+function settleMagic(){
+  var B=root.PAINT_BRUSHES, cv=$('pcv');
+  if(!B)return;
+  try{
+    if(B.isLive&&B.isLive()){B.pointerUp();noteMagicAction();if(cv)cv._pbPtr=null}
+    if(B.settle)B.settle();
+  }catch(e){}
 }
 function prefersReduced(){
   try{return !!(root.matchMedia&&root.matchMedia('(prefers-reduced-motion: reduce)').matches)}catch(e){return false}
@@ -843,10 +898,12 @@ function installPtr(){
   };
   function endPtr(e){
     if(isNewMagic()&&root.PAINT_BRUSHES&&(cv._pbPtr===e.pointerId||cv._pbPtr==null)){
+      /* only a stroke that is really in progress is one undo step (a late pointerup after
+         Leave already committed it, so it must not add a phantom step) */
+      var had=PAINT_BRUSHES.isLive?PAINT_BRUSHES.isLive():true;
       PAINT_BRUSHES.pointerUp();
       cv._pbPtr=null;
-      noteMagicAction();
-      try{if(window.IL192&&IL192.paintSnapshot)compositeThen(function(){IL192.paintSnapshot()})}catch(x){}
+      if(had)noteMagicAction();
       return;
     }
     if(e.type==='pointerup'&&up)return up.call(this,e);
@@ -857,6 +914,8 @@ function installPtr(){
   cv._pb2ptr=1;
 }
 function compositeThen(fn){
+  /* the tail of a just-lifted Tile/Nested stroke is drawn first */
+  try{if(root.PAINT_BRUSHES&&PAINT_BRUSHES.flush)PAINT_BRUSHES.flush()}catch(x){}
   var cv=$('pcv'), ov=$('pmagic');
   if(!cv||!ov){if(fn)fn();return}
   var bak=document.createElement('canvas');
@@ -937,18 +996,18 @@ function hookPaintClear(){
     return r;
   }});
 }
-function hookSnapshot(){
-  try{
-    if(!(root.IL192&&typeof IL192.paintSnapshot==='function'))return;
-    wrapFn(IL192,'paintSnapshot','_lp204mSnap',function(prev){return function(){
-      var self=this, args=arguments, out;
-      compositeThen(function(){out=prev.apply(self,args)});
-      return out;
-    }});
-  }catch(e){}
+/* (QA fix) No _lp204mSnap wrap any more: the v192 session copy stays the brush picture only.
+   Pressing the overlay into it froze a half-grown tree and drew Magic twice after a replay. */
+/* The fridge picture is the same composite as Save PNG (brush picture + Magic overlay). */
+function hookFridge(){
+  wrapFn(root,'frShrink','_lp204mFr',function(prev){return function(){
+    var self=this, args=arguments, out;
+    compositeThen(function(){out=prev.apply(self,args)});
+    return out;
+  }});
 }
 function hookRefit(){
-  function after(){try{ensureOverlay();syncModule();var cv=$('pcv'),ov=$('pmagic');if(cv&&ov&&root.PAINT_BRUSHES&&(ov.width!==cv.width||ov.height!==cv.height))PAINT_BRUSHES.resize(cv.width,cv.height,true)}catch(e){}}
+  function after(){try{ensureOverlay();syncModule()}catch(e){}}
   function mk(prev){return function(){var r=prev.apply(this,arguments);after();return r}}
   try{if(root.IL191&&typeof IL191.paintRefit==='function')wrapFn(IL191,'paintRefit','_lp204mRefitA',mk)}catch(e){}
   try{if(root.IL192&&typeof IL192.paintRefit==='function')wrapFn(IL192,'paintRefit','_lp204mRefitB',mk)}catch(e){}
@@ -961,7 +1020,7 @@ function bootBrushes(){
   hookGuides();
   hookPaintSave();
   hookPaintClear();
-  hookSnapshot();
+  hookFridge();
   hookRefit();
   try{ensureOverlay();syncModule();installPtr()}catch(e){}
 }
@@ -997,5 +1056,8 @@ root.ILPaintMenu={
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
 else boot();
 root.addEventListener('load',function(){boot();setTimeout(boot,0);setTimeout(boot,60)});
-root.addEventListener('resize',function(){try{setBarHeight();compactFit();ensureHide();setBarHeight()}catch(e){}});
+root.addEventListener('resize',function(){try{setBarHeight();compactFit();ensureHide();setBarHeight()}catch(e){}scheduleRefresh()});
+try{if(root.visualViewport)root.visualViewport.addEventListener('resize',scheduleRefresh)}catch(e){}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')settleMagic()});
+root.addEventListener('pagehide',settleMagic);
 })(typeof window!=='undefined'?window:this);

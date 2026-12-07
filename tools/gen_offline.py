@@ -34,6 +34,8 @@ for d,_,n in os.walk(R):
     # so the app can see that no packs are installed).
     # math-sounds: these 9 sounds are made by math-sounds.js now. Their recordings stay in the repo (a fallback the app fetches on demand if a recipe can't run) but are not saved offline.
     if p in RECIPE_SOUNDS:continue
+    # v204 QA: Spanish drafts (es-drafts-*.json) are for the reviewer, never read by the app: not in the save.
+    if rel=='.' and f.startswith('es-drafts') and f.endswith('.json'):continue
     if p.startswith('lang/') and p!='lang/es.json':continue
     if p.startswith('packs/') and p!='packs/index.json':continue
     if p in ('stars.json','seq-demos.js','fonts/PlaywriteUSTrad-OFL.txt','v75.js','v77.js','v29.js','v55.js','v96.js','v98.js','v107.js','v117.js','v134.js','v136.js','v142.js','v144.js','v146.js','v158.js'):continue

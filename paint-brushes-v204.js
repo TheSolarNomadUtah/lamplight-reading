@@ -7,6 +7,18 @@
    colors stay readable. The dark-paper look is unchanged except a light
    rim when the ink itself would fall under 3:1 against the night paper.
    Wired to the Brush / Magic rows by paint-menu-v204.js.
+   v204 QA fixes (RC bab19e6, 6 Dec 2026):
+   - The overlay has no paper of its own, so every redraw clears it first
+     (live strokes, the grow animation and replay no longer pile up layer on
+     layer: that pile-up made Lightning fat and its trunk thick).
+   - Lightning is the approved preview look: a thin near-white bolt (#cfe8ff)
+     whatever the brush colour.
+   - Tile and Nested worlds draw a long stroke piece by piece (only the new
+     part, batched per animation frame with a small time budget) instead of
+     redrawing the whole stroke on every move.
+   - fit(w,h) / settle(): a stroke in progress or a growing tree is kept,
+     and the strokes are replayed at the new size after leave/return or a
+     rotate (history is kept in the size it was drawn at: geoW x geoH).
 */
 /* (original header) paint-brushes.js
    Curator drop-in Magic brushes for Lamplight Paint.
@@ -50,6 +62,15 @@ var cv = null, gd = null, ink = null;
 var history = [], future = [];
 var live = null, base = null, baseCtx = null;
 var onChange = null;
+var BOLT_COL = '#cfe8ff';
+var geoW = 0, geoH = 0, pRaf = 0;
+var PIECE_BUDGET_MS = 8, pieceMs = 0, incJob = null;
+/* The canvas paints the pieces after the script (in the frame commit), so the
+   script time alone under-counts. Each frame also gets an area budget: the
+   painted area of the pieces (length x width x copies). A long jump in the
+   stroke is drawn in parts over a few frames. The share of the canvas follows
+   the real frame time: slow frames shrink it, quick frames let it grow. */
+var areaShare = 0.2, lastPumpTs = 0, wfOf = null, wfVal = 1;
 
 var MAGICS = [
   {id: 'tile', label: 'Tile', options: [
@@ -159,31 +180,41 @@ function strokeEdgeColor(col) {
   if (contrastHex(col, paperHexNow()) >= 3.15) return null;
   return mixHex(col, '#f4efe6', 0.70);
 }
-function strokePaint(ctx, w, col, add, fade, build) {
+/* The stroke layers (same list strokePaint always drew). solid = drawn
+   (nearly) opaque, so drawing it twice over itself shows no seam. */
+function paintLayers(w, col, add, fade) {
   if (fade == null || fade > 1) fade = 1;
   if (fade < 0.06) fade = 0.06;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  function layer(op, style, width) {
-    ctx.globalCompositeOperation = op;
-    ctx.strokeStyle = style;
-    ctx.lineWidth = width;
-    ctx.beginPath();
-    build();
-    ctx.stroke();
+  var out = [];
+  function layer(op, a, c, width) {
+    out.push({op: op, style: withAlpha(c, a), width: width, solid: op === 'source-over' && a >= 0.85});
   }
   var darkPaper = paperIsDark();
   var edge = strokeEdgeColor(col);
   if (edge) {
-    layer('source-over', withAlpha(edge, (darkPaper ? 0.90 : 0.92) * fade), Math.max(w + 1.5 * dpr, w * 1.48));
+    layer('source-over', (darkPaper ? 0.90 : 0.92) * fade, edge, Math.max(w + 1.5 * dpr, w * 1.48));
   }
   if (darkPaper) {
-    layer('source-over', withAlpha(col, (add ? 0.14 : 0.22) * fade), w * 2.1);
-    layer('source-over', withAlpha(col, (add ? 0.55 : 0.92) * fade), w);
-    layer(add ? 'lighter' : 'source-over', withAlpha(col, fade), Math.max(0.6, w * 0.38));
+    layer('source-over', (add ? 0.14 : 0.22) * fade, col, w * 2.1);
+    layer('source-over', (add ? 0.55 : 0.92) * fade, col, w);
+    layer(add ? 'lighter' : 'source-over', fade, col, Math.max(0.6, w * 0.38));
   } else {
-    layer('source-over', withAlpha(col, (add ? 0.86 : 0.96) * fade), w);
-    layer('source-over', withAlpha(col, 0.96 * fade), Math.max(0.6, w * 0.42));
+    layer('source-over', (add ? 0.86 : 0.96) * fade, col, w);
+    layer('source-over', 0.96 * fade, col, Math.max(0.6, w * 0.42));
+  }
+  return out;
+}
+function strokePaint(ctx, w, col, add, fade, build) {
+  var L = paintLayers(w, col, add, fade), i;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (i = 0; i < L.length; i++) {
+    ctx.globalCompositeOperation = L[i].op;
+    ctx.strokeStyle = L[i].style;
+    ctx.lineWidth = L[i].width;
+    ctx.beginPath();
+    build();
+    ctx.stroke();
   }
   ctx.globalCompositeOperation = 'source-over';
 }
@@ -315,10 +346,14 @@ function offscreen(mp, W, H, M) {
   return !any;
 }
 
+function paperClear() { return typeof PAPER !== 'string' || PAPER.charAt(0) !== '#'; }
 function paintBg(ctx) {
   ctx = ctx || ink;
   ctx.globalCompositeOperation = 'source-over';
   ctx.shadowBlur = 0;
+  /* The Paint overlay has no paper of its own (transparent): clear it, or
+     every redraw piles on top of the last one. */
+  if (paperClear()) ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 }
@@ -366,15 +401,265 @@ function snapBase() {
 }
 
 function redrawLive() {
-  if (base) ink.drawImage(base, 0, 0);
+  if (base) {
+    ink.globalCompositeOperation = 'source-over';
+    ink.clearRect(0, 0, cv.width, cv.height);
+    ink.drawImage(base, 0, 0);
+  }
   if (live && live.pts && live.pts.length) drawInkStroke(ink, live, live.pts);
 }
 
 function packState() {
   return {
     magic: magic, variant: tileVariant, tileSize: tileSize, cell: cellPx(),
-    ring: ring, alsoMirror: alsoMirror, color: color, size: size
+    ring: ring, alsoMirror: alsoMirror, color: magic === 'lightning' ? BOLT_COL : color, size: size
   };
+}
+
+/* ---- Tile / Nested live strokes: piece by piece ----
+   Pieces of the smooth path through points p[0..n-1]: piece 0 is p0 to the
+   first midpoint, piece i is the curve from midpoint(i-1,i) through p[i] to
+   midpoint(i,i+1), and the last piece runs to p[n-1]. A piece is final once
+   the point after it is known, so only new pieces are drawn on a move.
+   Pieces meet with butt ends on the same tangent; solid layers also redraw
+   the piece before, so no seam shows. */
+function isInc(st) { return !!st && (st.magic === 'tile' || st.magic === 'nested'); }
+/* Piece i of the smoothed path: start s, end e, control c (null = straight). */
+function pieceGeo(P, i, n) {
+  var s = i === 0 ? P(0) : [(P(i - 1)[0] + P(i)[0]) * 0.5, (P(i - 1)[1] + P(i)[1]) * 0.5];
+  if (i === n - 1) return {s: s, c: null, e: P(n - 1)};
+  if (i === 0) return {s: s, c: null, e: [(P(0)[0] + P(1)[0]) * 0.5, (P(0)[1] + P(1)[1]) * 0.5]};
+  return {s: s, c: P(i), e: [(P(i)[0] + P(i + 1)[0]) * 0.5, (P(i)[1] + P(i + 1)[1]) * 0.5]};
+}
+/* Point on the piece for the parameter pair (u, v): (t, t) is the point at t,
+   (t0, t1) is the control of the part from t0 to t1. */
+function pieceAt(g, u, v) {
+  if (!g.c) { var t = (u + v) * 0.5; return [g.s[0] + (g.e[0] - g.s[0]) * t, g.s[1] + (g.e[1] - g.s[1]) * t]; }
+  var A = (1 - u) * (1 - v), B = (1 - u) * v + u * (1 - v), C = u * v;
+  return [A * g.s[0] + B * g.c[0] + C * g.e[0], A * g.s[1] + B * g.c[1] + C * g.e[1]];
+}
+/* Path from piece a at ta to piece b at tb (n = whole stroke length). */
+function addPieces(ctx, q, off, a, ta, b, tb, n) {
+  function P(j) { return q[j - off]; }
+  var i, g, u, v, m;
+  for (i = a; i <= b; i++) {
+    g = pieceGeo(P, i, n);
+    u = i === a ? ta : 0; v = i === b ? tb : 1;
+    if (i === a) { m = pieceAt(g, u, u); ctx.moveTo(m[0], m[1]); }
+    m = pieceAt(g, v, v);
+    if (!g.c) ctx.lineTo(m[0], m[1]);
+    else { var c = pieceAt(g, u, v); ctx.quadraticCurveTo(c[0], c[1], m[0], m[1]); }
+  }
+}
+function addCap(ctx, c, from, r, back) {
+  var t = Math.atan2(c[1] - from[1], c[0] - from[0]);
+  if (back) t += Math.PI;
+  ctx.moveTo(c[0] + Math.cos(t - Math.PI / 2) * r, c[1] + Math.sin(t - Math.PI / 2) * r);
+  ctx.arc(c[0], c[1], r, t - Math.PI / 2, t + Math.PI / 2, false);
+  ctx.closePath();
+}
+/* Draw the stroke from piece a at ta to piece b at tb. Solid layers start at
+   (sa, st0), the start of the part drawn before, so no seam shows. */
+function drawRange(st, a, ta, b, tb, fin, sa, st0) {
+  var p = st.pts, n = p.length;
+  if (!n || !ink) return;
+  if (b > n - 1) { b = n - 1; tb = 1; }
+  if (!fin && b > n - 2) { b = n - 2; tb = 1; }
+  if (sa == null || sa > a || (sa === a && st0 > ta)) { sa = a; st0 = ta; }
+  var w = strokeWidth(st), col = st.color, add = st.magic === 'nested';
+  var lo = Math.max(0, Math.min(a, sa) - 2), hi = Math.min(n - 1, b + 1);
+  var sub = p.slice(lo, hi + 1);
+  var groups = [], byKey = {}, g, k;
+  walkCopies(sub, st, function (mp, sc, ki) {
+    var key, cc, ww;
+    if (st.magic === 'nested') {
+      ww = Math.max(0.8, w * sc);
+      cc = shiftColor(col, ki);
+      key = cc + '|' + Math.round(ww * 4) + '|' + ki;
+      g = byKey[key];
+      if (!g) { g = {col: cc, w: ww, fade: Math.pow(0.86, ki), list: []}; byKey[key] = g; groups.push(g); }
+    } else {
+      g = byKey.one;
+      if (!g) { g = {col: col, w: w, fade: 1, list: []}; byKey.one = g; groups.push(g); }
+    }
+    g.list.push(mp);
+  });
+  var gi, li, L, ly, j, q, r, ra, rt, startCap = a === 0 && ta === 0 && n >= 2, endCap = fin && n >= 2 && b === n - 1 && tb >= 1, dot = fin && n === 1;
+  ink.lineJoin = 'round';
+  for (gi = 0; gi < groups.length; gi++) {
+    g = groups[gi];
+    L = paintLayers(g.w, g.col, add, g.fade);
+    for (li = 0; li < L.length; li++) {
+      ly = L[li];
+      ink.globalCompositeOperation = ly.op;
+      ink.strokeStyle = ly.style;
+      ink.fillStyle = ly.style;
+      ink.lineWidth = ly.width;
+      ink.lineCap = 'butt';
+      ra = ly.solid ? sa : a; rt = ly.solid ? st0 : ta;
+      if (n >= 2 && (b > ra || (b === ra && tb > rt))) {
+        ink.beginPath();
+        for (j = 0; j < g.list.length; j++) addPieces(ink, g.list[j], lo, ra, rt, b, tb, n);
+        ink.stroke();
+      }
+      if (startCap || endCap || dot) {
+        r = ly.width / 2;
+        ink.beginPath();
+        for (j = 0; j < g.list.length; j++) {
+          q = g.list[j];
+          if (dot) { ink.moveTo(q[0][0] + r, q[0][1]); ink.arc(q[0][0], q[0][1], r, 0, Math.PI * 2); ink.closePath(); continue; }
+          if (startCap) addCap(ink, q[0 - lo], q[1 - lo], r, true);
+          if (endCap) addCap(ink, q[n - 1 - lo], q[n - 2 - lo], r, false);
+        }
+        ink.fill();
+      }
+    }
+  }
+  ink.globalCompositeOperation = 'source-over';
+  ink.lineCap = 'round';
+}
+/* Whole pieces a..b (used when the rest is drawn at once). */
+function drawPieces(st, a, b, fin) {
+  var pa = st.part || 0;
+  drawRange(st, a, a === st.drawn ? pa : 0, b, 1, fin, st.la, st.lt);
+}
+/* Sum over the copies of (scale x width scale): how much bigger the area of
+   one piece is than a single stroke. */
+function copyFactor(st) {
+  if (wfOf === st) return wfVal;
+  var f = 0;
+  walkCopies([[0, 0], [1, 1]], st, function (mp, sc) { sc = sc || 1; f += sc * Math.max(sc, 0.15); });
+  wfOf = st; wfVal = f || 1;
+  return wfVal;
+}
+function pieceArea(st, i) {
+  var p = st.pts, n = p.length;
+  function P(j) { return p[j]; }
+  var g = pieceGeo(P, i, n), len;
+  if (!g.c) len = Math.hypot(g.e[0] - g.s[0], g.e[1] - g.s[1]);
+  else len = Math.hypot(g.c[0] - g.s[0], g.c[1] - g.s[1]) + Math.hypot(g.e[0] - g.c[0], g.e[1] - g.c[1]);
+  return (len + 2) * strokeWidth(st) * 1.6 * copyFactor(st);
+}
+function nowMs() { return (root.performance && performance.now) ? performance.now() : Date.now(); }
+/* One frame of piece drawing: as many pieces as fit in PIECE_BUDGET_MS (learned cost per piece).
+   The job is the stroke under the finger, or the tail of a stroke that was just lifted. */
+function pumpPieces(ts) {
+  pRaf = 0;
+  var job = (live && isInc(live)) ? live : incJob;
+  if (!job) { lastPumpTs = 0; return; }
+  if (typeof ts === 'number' && ts > 0) {
+    if (lastPumpTs) {
+      var dt = ts - lastPumpTs;
+      if (dt > 34) areaShare = Math.max(0.08, areaShare * 0.6);
+      else if (dt < 21) areaShare = Math.min(2, areaShare * 1.25);
+    }
+    lastPumpTs = ts;
+  } else lastPumpTs = 0;
+  var fin = job === incJob, n = job.pts.length, target = fin ? n - 1 : n - 3;
+  var t0 = nowMs(), t1, b, k, per, i, left, need, room, tb, ta, a;
+  var area = areaShare * (cv ? cv.width * cv.height : 250000), used = 0;
+  if (!job.part) job.part = 0;
+  while (job.drawn <= target) {
+    k = pieceMs ? Math.floor((PIECE_BUDGET_MS - (nowMs() - t0)) / pieceMs) : 1;
+    if (k < 1) k = 1;
+    if (k > 8) k = 8;
+    a = job.drawn; ta = job.part;
+    room = area - used;
+    need = pieceArea(job, a) * (1 - ta);
+    if (need > room) {
+      /* Part of one piece: as far as the area left allows (at least an eighth). */
+      tb = ta + (1 - ta) * Math.max(0.125, room / need);
+      if (tb > 0.999) tb = 1;
+      b = a;
+      used = area;
+    } else {
+      used += need; b = a; tb = 1;
+      while (b - a + 1 < k && b + 1 <= target) {
+        need = pieceArea(job, b + 1);
+        if (used + need > area) break;
+        used += need; b++;
+      }
+    }
+    t1 = nowMs();
+    drawRange(job, a, ta, b, tb, fin && b === n - 1 && tb >= 1, job.la, job.lt);
+    per = (nowMs() - t1) / Math.max(1, b - a + (tb < 1 ? 0 : 1));
+    pieceMs = pieceMs ? pieceMs * 0.7 + per * 0.3 : per;
+    job.la = b; job.lt = (b === a) ? ta : 0;
+    if (tb >= 1) { job.drawn = b + 1; job.part = 0; }
+    else { job.drawn = b; job.part = tb; }
+    if (used >= area || nowMs() - t0 >= PIECE_BUDGET_MS) break;
+  }
+  if (job.drawn <= target) schedulePieces();
+  else { lastPumpTs = 0; if (fin) incJob = null; }
+}
+function flushJob() {
+  if (!incJob) return;
+  var j = incJob;
+  incJob = null;
+  if (j.drawn <= j.pts.length - 1) drawPieces(j, j.drawn, j.pts.length - 1, true);
+}
+function schedulePieces() {
+  if (pRaf) return;
+  if (typeof root.requestAnimationFrame === 'function') pRaf = root.requestAnimationFrame(pumpPieces);
+  else pRaf = setTimeout(pumpPieces, 16);
+}
+function stopPieces() {
+  incJob = null;
+  if (!pRaf) return;
+  try { if (typeof root.cancelAnimationFrame === 'function') root.cancelAnimationFrame(pRaf); } catch (e) {}
+  try { clearTimeout(pRaf); } catch (e2) {}
+  pRaf = 0;
+}
+/* The finger is up: the rest of the stroke is drawn in the next frames. */
+function finishPieces() {
+  if (!live || !isInc(live) || !live.pts.length) return;
+  var n = live.pts.length, d = live.drawn || 0, k, j;
+  /* Even a short rest (and the end caps) goes to the next frame: the lift itself stays light. */
+  j = {};
+  for (k in live) if (Object.prototype.hasOwnProperty.call(live, k)) j[k] = live[k];
+  j.pts = live.pts.slice();
+  incJob = j;
+  schedulePieces();
+}
+function noteGeo() {
+  if (!cv) return;
+  if (!history.length && !future.length) { geoW = cv.width; geoH = cv.height; }
+  else if (geoW && (geoW !== cv.width || geoH !== cv.height)) fitTo(cv.width, cv.height);
+  else if (!geoW) { geoW = cv.width; geoH = cv.height; }
+}
+function scaleStrokes(list, sx, sy) {
+  var i, j, st, p;
+  for (i = 0; i < list.length; i++) {
+    st = list[i];
+    for (j = 0; j < st.pts.length; j++) { p = st.pts[j]; p[0] *= sx; p[1] *= sy; }
+    if (st.cell) st.cell *= (sx + sy) * 0.5;
+  }
+}
+/* Keep what is on the overlay: commit a stroke still being drawn and finish
+   a growing tree or bolt. Returns true if anything was committed. */
+function settle() {
+  var did = false;
+  flushJob();
+  if (live) { endLive(); did = true; }
+  if (tSnap || tRaf) { finishGrow(true); did = true; }
+  return did;
+}
+/* Fit the overlay to w x h and replay every stroke there. */
+function fitTo(w, h) {
+  if (!cv) return;
+  settle();
+  stopPieces();
+  var ow = geoW || cv.width, oh = geoH || cv.height;
+  if (ow > 0 && oh > 0 && (ow !== w || oh !== h)) {
+    scaleStrokes(history, w / ow, h / oh);
+    scaleStrokes(future, w / ow, h / oh);
+  }
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  if (gd && (gd.width !== w || gd.height !== h)) { gd.width = w; gd.height = h; }
+  ink = cv.getContext('2d');
+  geoW = w; geoH = h;
+  base = null;
+  replay();
 }
 
 var LEAF = {
@@ -590,6 +875,8 @@ function buildTree(pts,seed,bolt,col){
 function drawTreeAt(t,glow){
   if(!tSnap||!tSegs)return;
   if(glow==null)glow=tGlow;
+  ink.globalCompositeOperation='source-over';
+  ink.clearRect(0,0,cv.width,cv.height);
   ink.drawImage(tSnap,0,0);
   var bolt=tStroke&&tStroke.magic==='lightning';
   var groups={},glist=[],i,s,u,j,key,g,pts,fade,cut,n,target,m,f,a,bp,k,b;
@@ -633,6 +920,7 @@ function finishGrow(keep){
 }
 function cancelGrow(){
   if(tRaf){cancelAnimationFrame(tRaf);tRaf=0}
+  stopPieces();
   tSnap=null;tSegs=null;tBuds=null;tStroke=null;tGlow=1;live=null;base=null;
 }
 function beginGrow(stroke,opts){
@@ -710,11 +998,14 @@ function replay() {
 
 function startLive(pt) {
   if (tSnap || tRaf) finishGrow(true);
+  if (live) endLive();
+  flushJob();
+  noteGeo();
+  live = packState();
+  live.pts = pt ? [pt] : [];
+  live.drawn = 0;
+  if (isInc(live)) { base = null; return; }
   snapBase();
-  live = {
-    pts: [pt], magic: magic, variant: tileVariant, tileSize: tileSize, cell: cellPx(),
-    ring: ring, alsoMirror: alsoMirror, color: color, size: size
-  };
   redrawLive();
 }
 function addLive(pt) {
@@ -722,11 +1013,13 @@ function addLive(pt) {
   var p = live.pts, n = p.length;
   if (n && Math.hypot(pt[0] - p[n - 1][0], pt[1] - p[n - 1][1]) < 1.1 * dpr) p[n - 1] = pt;
   else p.push(pt);
+  if (isInc(live)) { schedulePieces(); return; }
   if (p.length > PT_CAP * 2) live.pts = simplify(p, 2.2 * dpr);
   redrawLive();
 }
 function endLive() {
   if (!live || live.pts.length < 1) { live = null; return; }
+  if (isInc(live)) finishPieces();
   live.pts = simplify(live.pts, 2.4 * dpr);
   if (live.magic === 'tree' || live.magic === 'lightning') {
     var st = live;
@@ -743,6 +1036,8 @@ function endLive() {
 
 function setMagic(id) {
   if (id !== 'tile' && id !== 'nested' && id !== 'tree' && id !== 'lightning') return;
+  /* Same Magic again (the toolbar re-syncs often): keep a stroke in progress and a growing tree. */
+  if (id === magic) return;
   if (tSnap || tRaf) finishGrow(true);
   if (live) endLive();
   magic = id;
@@ -796,7 +1091,13 @@ var API = {
   pointerDown: function (x, y) { startLive([x, y]); },
   pointerMove: function (x, y) { addLive([x, y]); },
   pointerUp: function () { endLive(); },
-  startLiveStroke: function () { if (tSnap || tRaf) finishGrow(true); snapBase(); live = packState(); live.pts = []; },
+  startLiveStroke: function () { startLive(null); },
+  isLive: function () { return !!live; },
+  isGrowing: function () { return !!(tSnap || tRaf); },
+  settle: function () { var d = settle(); if (d) notify(); return d; },
+  flush: function () { flushJob(); },
+  fit: function (w, h) { fitTo(w, h); },
+  geo: function () { return {w: geoW, h: geoH}; },
   addLivePoint: function (pt) { if (!live) { startLive(pt); return; } if (!live.pts) live.pts = []; addLive(pt); },
   undo: function () {
     if (tSnap || tRaf) { finishGrow(true); }
@@ -819,12 +1120,15 @@ var API = {
   clear: function () {
     cancelGrow();
     history = []; future = []; live = null; base = null;
+    if (cv) { geoW = cv.width; geoH = cv.height; }
     paintBg(ink);
     if (gd) API.drawGuides(showGuides);
     notify();
   },
   replay: replay,
   resize: function (w, h, keep) {
+    /* keep: replay the strokes at the new size (a growing tree and a stroke in progress are kept too). */
+    if (keep && cv) { fitTo(w, h); return; }
     var oldW = cv.width, oldH = cv.height, copy = null, i, st, p, j;
     if (keep && ink && oldW > 0 && oldH > 0 && (history.length || live)) {
       var sx = w / oldW, sy = h / oldH;
@@ -934,6 +1238,7 @@ var API = {
   commitStroke: function (pts, opts) {
     opts = opts || {};
     if (tSnap || tRaf) finishGrow(true);
+    noteGeo();
     var st = packState();
     if (opts.magic) st.magic = opts.magic;
     if (opts.variant) st.variant = opts.variant;
@@ -941,6 +1246,7 @@ var API = {
     if (opts.ring != null) st.ring = !!opts.ring;
     if (opts.alsoMirror != null) st.alsoMirror = !!opts.alsoMirror;
     if (opts.color) st.color = opts.color;
+    if (st.magic === 'lightning') st.color = BOLT_COL;
     if (opts.size != null) st.size = opts.size;
     st.pts = simplify(pts, 2.4 * dpr);
     if (opts.seed != null) st.seed = opts.seed;
