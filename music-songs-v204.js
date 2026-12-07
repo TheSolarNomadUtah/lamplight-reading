@@ -44,14 +44,23 @@ function css(){
   document.head.appendChild(s);
 }
 
+function langOf(){
+  try{if(typeof root.lang==='function')return root.lang()}catch(e){}
+  try{return localStorage.getItem('lamp_lang')||'en'}catch(e2){return 'en'}
+}
+function titleOf(p){
+  var en=(p&&p.t&&p.t.en)||(p&&p.id)||'', es=(p&&p.t&&p.t.es)||en;
+  /* Signed-off Spanish titles live in the data files (t.es). New v204 songs have no t.es, so Spanish keeps English until drafts are signed off. Other languages look the title up as UI text. */
+  if(langOf()==='es')return es;
+  return t(en);
+}
 function retitle(list){
-  var M=root.MusicBox, btns=list.querySelectorAll('[data-mb]'), i, b, id, p, en, label, small;
+  var M=root.MusicBox, btns=list.querySelectorAll('[data-mb]'), i, b, id, p, label, small;
   for(i=0;i<btns.length;i++){
     b=btns[i];
     id=b.getAttribute('data-mb');
     p=M&&M.get&&M.get(id);
-    en=(p&&p.t&&p.t.en)||id;
-    label=t(en);
+    label=titleOf(p||{id:id});
     small=b.querySelector('small');
     b.innerHTML=esc(label)+(small?small.outerHTML:'');
   }
@@ -101,10 +110,15 @@ function watch(){
   if(obs)return;
   var host=document.body||document.documentElement;
   if(!host||typeof MutationObserver!=='function')return;
+  var oTimer=null;
   obs=new MutationObserver(function(){
-    var list=$$('mb186list');
-    if(list&&list.getAttribute('data-mbg')!=='1')enhance();
-    else if($$('mb186credit'))fixCredit();
+    if(oTimer)clearTimeout(oTimer);
+    oTimer=setTimeout(function(){
+      oTimer=null;
+      var list=$$('mb186list');
+      if(list&&list.getAttribute('data-mbg')!=='1')enhance();
+      else if($$('mb186credit'))fixCredit();
+    },40);
   });
   try{obs.observe(host,{childList:true,subtree:true})}catch(e){}
 }
