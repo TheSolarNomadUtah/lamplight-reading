@@ -230,20 +230,19 @@ function paintLayers(w, col, add, fade) {
   }
   var darkPaper = paperIsDark();
   if (!darkPaper && (layerBolt || col === BOLT_COL)) {
-    /* Lightning on day paper: a soft glow, a dark rim, a solid saturated body in the
-       brush's own electric colour (>= 3.8:1 on the paper) and a thin pale-yellow hot
-       centre. The body is a real fill, so it never reads as a hollow tube. The body
-       and hot centre are "late" layers: drawTreeAt draws every glow and rim first. */
+    /* Lightning on day paper: a soft glow, a crisp narrow darker edge and ONE solid saturated body in the
+       brush's own electric colour (>= 3.8:1 on the paper), edge to edge (no pale hot centre: QA recheck 63e751a).
+       The body is a "late" layer: drawTreeAt draws every glow and rim first. Night paper is unchanged. */
     var tone = boltTone(boltTint), main = fade >= 0.99;
-    /* The main bolt (depth 0, fade 1) has the 2.4 px rim and a thin pale-yellow hot centre. Forks (fade < 1) are the same
-       solid saturated colour, slimmer: the rim hugs the body (0.7 px a side) and there is no hot line, so a fork is a
-       solid coloured line, never a pale centre between two dark rims. */
+    /* The main bolt (depth 0, fade 1) is the full width; forks (fade < 1) are the same solid colour, slimmer. */
     var body = main ? Math.max(3.4 * dpr, w * 0.40) : Math.max(2.4 * dpr, w * 0.36);
-    var rimX = main ? 2.4 * dpr : 1.4 * dpr;
+    /* QA recheck 63e751a: the pale-yellow hot centre split the body into two coloured bands (a striped neon hose), and the
+       2.4 dpr rim was wide. Day paper: NO hot line, on the main bolt or the forks; the rim is a crisp narrow edge
+       (0.9 dpr added to the width = about 0.45 dpr each side). One solid saturated colour from edge to edge. */
+    var rimX = 0.9 * dpr;
     layer('source-over', 0.26 * fade, tone.glow, w * 1.5);
     layer('source-over', EDGE_A, tone.rim, body + rimX);
     layer('source-over', 1, tone.body, body, true);
-    if (main) layer('source-over', 0.95, tone.hot, Math.max(1.2 * dpr, body * 0.22), true);
     return out;
   }
   var edge = strokeEdgeColor(col);
@@ -809,7 +808,6 @@ function drawBud(ctx,b,u){
       ctx.strokeStyle=withAlpha(bt.rim,0.95*u);ctx.lineWidth=Math.max(1.2,r*0.50)+1.6*dpr;ctx.lineCap='round';
       ctx.beginPath();ctx.moveTo(-r*1.8,0);ctx.lineTo(r*1.8,0);ctx.moveTo(0,-r*1.15);ctx.lineTo(0,r*1.15);ctx.stroke();
       ctx.strokeStyle=withAlpha(bt.body,u);ctx.lineWidth=Math.max(1.2,r*0.50);ctx.beginPath();ctx.moveTo(-r*1.8,0);ctx.lineTo(r*1.8,0);ctx.moveTo(0,-r*1.15);ctx.lineTo(0,r*1.15);ctx.stroke();
-      ctx.fillStyle=withAlpha(bt.hot,0.95*u);ctx.beginPath();ctx.arc(0,0,r*0.40,0,7);ctx.fill();
       ctx.restore();ctx.globalCompositeOperation='source-over';return;
     }
     ctx.strokeStyle=withAlpha('#d8eaff',0.85*u);ctx.lineWidth=Math.max(0.8,r*0.35);ctx.lineCap='round';
