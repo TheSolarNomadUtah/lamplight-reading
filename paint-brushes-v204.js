@@ -234,11 +234,16 @@ function paintLayers(w, col, add, fade) {
        brush's own electric colour (>= 3.8:1 on the paper) and a thin pale-yellow hot
        centre. The body is a real fill, so it never reads as a hollow tube. The body
        and hot centre are "late" layers: drawTreeAt draws every glow and rim first. */
-    var tone = boltTone(boltTint), body = Math.max(2.2 * dpr, w * 0.36);
+    var tone = boltTone(boltTint), main = fade >= 0.99;
+    /* The main bolt (depth 0, fade 1) has the 2.4 px rim and a thin pale-yellow hot centre. Forks (fade < 1) are the same
+       solid saturated colour, slimmer: the rim hugs the body (0.7 px a side) and there is no hot line, so a fork is a
+       solid coloured line, never a pale centre between two dark rims. */
+    var body = main ? Math.max(3.4 * dpr, w * 0.40) : Math.max(2.4 * dpr, w * 0.36);
+    var rimX = main ? 2.4 * dpr : 1.4 * dpr;
     layer('source-over', 0.26 * fade, tone.glow, w * 1.5);
-    layer('source-over', EDGE_A, tone.rim, body + 2.4 * dpr);
+    layer('source-over', EDGE_A, tone.rim, body + rimX);
     layer('source-over', 1, tone.body, body, true);
-    layer('source-over', 0.95, tone.hot, Math.max(1.2 * dpr, body * 0.20), true);
+    if (main) layer('source-over', 0.95, tone.hot, Math.max(1.2 * dpr, body * 0.22), true);
     return out;
   }
   var edge = strokeEdgeColor(col);
