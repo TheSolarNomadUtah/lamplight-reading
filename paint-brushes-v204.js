@@ -182,6 +182,33 @@ function paperHexNow() {
    opaque 4.6:1 target drawn at 0.92 x 0.8). */
 var EDGE_A = 0.95, EDGE_TARGET = 4.5;
 var BOLT_RIM_DAY = '#1f3f9e', BOLT_GLOW_DAY = '#6f9cff', layerBolt = false;
+/* Day-paper Lightning takes its colour from the brush colour the child chose
+   (stroke.userCol; night paper keeps the approved near-white bolt). boltTint is set
+   while a bolt is drawn. boltTone() makes a saturated electric body that is >= 3.8:1
+   on the paper (pale colours such as yellow turn amber, white/grey turn electric
+   blue-violet), a darker rim, a soft glow and a pale-yellow hot centre line. */
+var boltTint = null, boltToneKey = '', boltToneVal = null;
+function hslHexA(h, s, l) {
+  var q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q, H = (((h % 360) + 360) % 360) / 360;
+  function hx(v) { var x = Math.round(v * 255).toString(16); return x.length < 2 ? '0' + x : x; }
+  return '#' + hx(hue2rgb(p, q, H + 1 / 3)) + hx(hue2rgb(p, q, H)) + hx(hue2rgb(p, q, H - 1 / 3));
+}
+function boltTone(T) {
+  var ph = paperHexNow();
+  if (typeof T !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(T)) T = '#2f6bff';
+  var key = T + '|' + ph;
+  if (key === boltToneKey && boltToneVal) return boltToneVal;
+  var t = hexHsl(T), h = t.h, l, l2, body, rim;
+  if (t.s < 0.22 || t.l > 0.93 || t.l < 0.07) h = 228;
+  else if (h >= 44 && h <= 75) h = 34 + (h - 44) * 0.2;
+  l = 0.54; body = hslHexA(h, 0.95, l);
+  while (l > 0.16 && contrastHex(body, ph) < 3.8) { l -= 0.02; body = hslHexA(h, 0.95, l); }
+  l2 = Math.max(0.10, l - 0.24); rim = hslHexA(h, 0.9, l2);
+  while (l2 > 0.08 && contrastHex(rim, ph) < 5.5) { l2 -= 0.02; rim = hslHexA(h, 0.9, l2); }
+  boltToneKey = key;
+  boltToneVal = {body: body, rim: rim, glow: hslHexA(h, 0.9, 0.62), hot: '#fff1a0'};
+  return boltToneVal;
+}
 function strokeEdgeColor(col) {
   if (!paperIsDark()) {
     var t = 0.62, e = mixHex(col, '#3d2a18', t), ph = paperHexNow();
@@ -198,18 +225,20 @@ function paintLayers(w, col, add, fade) {
   if (fade == null || fade > 1) fade = 1;
   if (fade < 0.06) fade = 0.06;
   var out = [];
-  function layer(op, a, c, width) {
-    out.push({op: op, style: withAlpha(c, a), width: width, solid: op === 'source-over' && a >= 0.85});
+  function layer(op, a, c, width, late) {
+    out.push({op: op, style: withAlpha(c, a), width: width, solid: op === 'source-over' && a >= 0.85, late: !!late});
   }
   var darkPaper = paperIsDark();
   if (!darkPaper && (layerBolt || col === BOLT_COL)) {
-    /* Lightning on day paper: the same soft glow as Bedtime, then a deep-blue rim
-       (>= 3:1 on the paper, also on the faded forks) and a white-hot core, so it
-       reads as a bright thin bolt and not a pale tube with a grey outline. */
-    var core = Math.max(0.9 * dpr, w * 0.40);
-    layer('source-over', 0.24 * fade, BOLT_GLOW_DAY, w * 1.45);
-    layer('source-over', EDGE_A, BOLT_RIM_DAY, core + 2.4 * dpr);
-    layer('source-over', 1, '#ffffff', core);
+    /* Lightning on day paper: a soft glow, a dark rim, a solid saturated body in the
+       brush's own electric colour (>= 3.8:1 on the paper) and a thin pale-yellow hot
+       centre. The body is a real fill, so it never reads as a hollow tube. The body
+       and hot centre are "late" layers: drawTreeAt draws every glow and rim first. */
+    var tone = boltTone(boltTint), body = Math.max(2.2 * dpr, w * 0.36);
+    layer('source-over', 0.26 * fade, tone.glow, w * 1.5);
+    layer('source-over', EDGE_A, tone.rim, body + 2.4 * dpr);
+    layer('source-over', 1, tone.body, body, true);
+    layer('source-over', 0.95, tone.hot, Math.max(1.2 * dpr, body * 0.20), true);
     return out;
   }
   var edge = strokeEdgeColor(col);
@@ -407,6 +436,7 @@ function drawInkStroke(ctx, st, pts) {
   });
   var sharp = st.magic === 'lightning';
   layerBolt = sharp;
+  boltTint = sharp ? st.userCol : null;
   for (k = 0; k < groups.length; k++) {
     g = groups[k];
     strokePaint(ctx, g.w, g.col, add, g.fade, function () {
@@ -415,6 +445,7 @@ function drawInkStroke(ctx, st, pts) {
     });
   }
   layerBolt = false;
+  boltTint = null;
 }
 
 function snapBase() {
@@ -436,10 +467,12 @@ function redrawLive() {
 }
 
 function packState() {
-  return {
+  var st = {
     magic: magic, variant: tileVariant, tileSize: tileSize, cell: cellPx(),
     ring: ring, alsoMirror: alsoMirror, color: magic === 'lightning' ? BOLT_COL : color, size: size
   };
+  if (magic === 'lightning') st.userCol = color;
+  return st;
 }
 
 /* ---- Tile / Nested live strokes: piece by piece ----
@@ -767,8 +800,12 @@ function drawBud(ctx,b,u){
     if(darkPaper)ctx.globalCompositeOperation='lighter';
     else{
       ctx.globalCompositeOperation='source-over';
-      ctx.strokeStyle=withAlpha(BOLT_RIM_DAY,0.9*u);ctx.lineWidth=Math.max(1.2,r*0.50);ctx.lineCap='round';
+      var bt=boltTone(boltTint);
+      ctx.strokeStyle=withAlpha(bt.rim,0.95*u);ctx.lineWidth=Math.max(1.2,r*0.50)+1.6*dpr;ctx.lineCap='round';
       ctx.beginPath();ctx.moveTo(-r*1.8,0);ctx.lineTo(r*1.8,0);ctx.moveTo(0,-r*1.15);ctx.lineTo(0,r*1.15);ctx.stroke();
+      ctx.strokeStyle=withAlpha(bt.body,u);ctx.lineWidth=Math.max(1.2,r*0.50);ctx.beginPath();ctx.moveTo(-r*1.8,0);ctx.lineTo(r*1.8,0);ctx.moveTo(0,-r*1.15);ctx.lineTo(0,r*1.15);ctx.stroke();
+      ctx.fillStyle=withAlpha(bt.hot,0.95*u);ctx.beginPath();ctx.arc(0,0,r*0.40,0,7);ctx.fill();
+      ctx.restore();ctx.globalCompositeOperation='source-over';return;
     }
     ctx.strokeStyle=withAlpha('#d8eaff',0.85*u);ctx.lineWidth=Math.max(0.8,r*0.35);ctx.lineCap='round';
     ctx.beginPath();ctx.moveTo(-r*1.8,0);ctx.lineTo(r*1.8,0);ctx.moveTo(0,-r*1.15);ctx.lineTo(0,r*1.15);ctx.stroke();
@@ -935,6 +972,7 @@ function drawTreeAt(t,glow){
     g.list.push(pts);
   }
   layerBolt=!!bolt;
+  boltTint=bolt&&tStroke?tStroke.userCol:null;
   if(bolt&&!paperIsDark()){
     /* day bolt: every glow and rim first, then every white core, so the forks join without a rim line across the core */
     var pass,LL,li2;
@@ -942,7 +980,7 @@ function drawTreeAt(t,glow){
     for(pass=0;pass<2;pass++)for(i=0;i<glist.length;i++){
       g=glist[i];LL=paintLayers(g.w,g.col,true,g.fade);
       for(li2=0;li2<LL.length;li2++){
-        if((li2===LL.length-1)!==(pass===1))continue;
+        if(!!LL[li2].late!==(pass===1))continue;
         ink.globalCompositeOperation=LL[li2].op;ink.strokeStyle=LL[li2].style;ink.lineWidth=LL[li2].width;
         ink.beginPath();for(j=0;j<g.list.length;j++)addPath(ink,g.list[j],true);ink.stroke();
       }
@@ -957,6 +995,7 @@ function drawTreeAt(t,glow){
   layerBolt=false;
   /* t>=1 (finished, replay): every bud at full size, so late buds are not left half-faded and under 3:1 */
   for(i=0;i<tBuds.length;i++){b=tBuds[i];if(t<b.t)continue;drawBud(ink,b,t>=1?1:Math.min(1,(t-b.t)/0.08))}
+  boltTint=null;
 }
 /* ---- /tree ---- */
 function finishGrow(keep){
@@ -1293,7 +1332,7 @@ var API = {
     if (opts.ring != null) st.ring = !!opts.ring;
     if (opts.alsoMirror != null) st.alsoMirror = !!opts.alsoMirror;
     if (opts.color) st.color = opts.color;
-    if (st.magic === 'lightning') st.color = BOLT_COL;
+    if (st.magic === 'lightning') { st.userCol = opts.color || st.userCol || color; st.color = BOLT_COL; }
     if (opts.size != null) st.size = opts.size;
     st.pts = simplify(pts, 2.4 * dpr);
     if (opts.seed != null) st.seed = opts.seed;
