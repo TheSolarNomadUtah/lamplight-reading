@@ -216,7 +216,7 @@ function paintLayers(w, col, add, fade) {
   if (edge) {
     /* Light paper: full EDGE_A even on faded twigs, and at least 1.2 css px each side,
        so a fully covered outline pixel exists on thin branches (the rendered edge is what is measured). */
-    layer('source-over', (darkPaper ? 0.90 * fade : EDGE_A), edge, darkPaper ? Math.max(w + 1.5 * dpr, w * 1.48) : Math.max(w + 2.4 * dpr, w * 1.48));
+    layer('source-over', (darkPaper ? 0.90 * fade : EDGE_A), edge, darkPaper ? Math.max(w + 1.5 * dpr, w * 1.48) : Math.max(w + 2.4 * dpr, w + 3.2, w * 1.48));
   }
   if (darkPaper) {
     layer('source-over', (add ? 0.14 : 0.22) * fade, col, w * 2.1);
@@ -779,7 +779,7 @@ function drawBud(ctx,b,u){
     if(!darkPaper){ctx.fillStyle=withAlpha(b.c||'#d5e07a',0.22*u);ctx.beginPath();ctx.arc(r*0.9,0,r*1.05,0,7);ctx.fill();}
     if(!darkPaper){
       ctx.strokeStyle=withAlpha(strokeEdgeColor(b.c||'#d5e07a'),EDGE_A*u);
-      ctx.lineWidth=Math.max(1.6*dpr,r*0.30);ctx.lineJoin='round';ctx.lineCap='round';
+      ctx.lineWidth=Math.max(1.6*dpr,2.2,r*0.30);ctx.lineJoin='round';ctx.lineCap='round';
       ctx.beginPath();ctx.moveTo(0,0);
       ctx.bezierCurveTo(r*0.55,-r*0.70,r*1.50,-r*0.46,r*2.05,0);
       ctx.bezierCurveTo(r*1.50,r*0.46,r*0.55,r*0.70,0,0);ctx.stroke();
