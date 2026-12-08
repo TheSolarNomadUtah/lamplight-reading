@@ -178,8 +178,9 @@ function css(){
        and qa5 failed). At 320-360 the icon-only strip now lays Brush and Magic buttons out together on a 6-column grid of
        44 px cells: 6 / 3 + 3 / 3 rows, so Magic is 3 + 3, Nested worlds is never alone, and the strip is 3 rows tall again
        (barsBottom 282, paper 286 at 320x568), as before r8. */
-    '@media (max-width:360px){#pstudio.pb2.pb2-park6.pb2-compact>.pbar101{display:grid!important;grid-template-columns:repeat(6,44px)!important;justify-content:start}'+
+    '@media (max-width:360px){#pstudio.pb2.pb2-park6.pb2-compact:not(.paint-hide181)>.pbar101{display:grid!important;grid-template-columns:repeat(6,44px)!important;justify-content:start}'+
       '#pstudio.pb2.pb2-park6.pb2-compact .pbar101>.pb2-magic{display:contents!important;flex:none!important;width:auto!important}'+
+      /* :not(.paint-hide181): Hide tools hides the strip with display:none!important (v175-183.js); without :not the grid rule outranks it and the strip stays visible */
       /* the options strip (stamp / pattern choices) and any other non-button child keep a full-width row under the buttons */
       '#pstudio.pb2.pb2-park6.pb2-compact>.pbar101>.pb2-opts{grid-column:1 / -1;justify-self:start;width:calc(100vw - 8px)!important;max-width:none!important}'+
       '}'+
