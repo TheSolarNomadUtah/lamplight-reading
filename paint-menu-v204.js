@@ -57,6 +57,14 @@ function ensurePT(){}
    false, or set the tree entry's show:false, to drop the button cleanly
    without other Magic-row changes. Default is on. */
 var SHOW_FRACTAL_TREE=true;
+/* r8 (2026-12-07): Ignacio (via QA): "Lets get rid of the lightning and tree brush. They still need work done so
+   im not %100 I will add them later". ONE flag parks both: true = Fractal tree and Lightning are not in the Magic
+   row and cannot be picked by tap, keyboard or ILPaintMenu.pickMagic; a current Magic of tree/lightning (a value kept
+   from earlier in the session) falls back to None. Their drawing code stays in paint-brushes-v204.js, so strokes
+   already drawn (and fridge pictures) still show. Set to false to bring both buttons back. */
+var PAINT_PARKED_BRUSHES=true;
+var PARKED_IDS={tree:1,lightning:1};
+function parkedMagic(id){return !!PAINT_PARKED_BRUSHES&&!!PARKED_IDS[id]}
 var MAGIC_ROW=[
   {id:'none',icon:'none',title:'None'},
   {id:'mirror',icon:'mirror',title:'Mirror'},
@@ -64,8 +72,8 @@ var MAGIC_ROW=[
   {id:'spiral',icon:'spiral',title:'Golden spiral'},
   {id:'tile',icon:'tile',title:'Tile'},
   {id:'nested',icon:'nested',title:'Nested worlds'},
-  {id:'tree',icon:'tree',title:'Fractal tree',show:function(){return !!SHOW_FRACTAL_TREE}},
-  {id:'lightning',icon:'lightning',title:'Lightning'}
+  {id:'tree',icon:'tree',title:'Fractal tree',show:function(){return !!SHOW_FRACTAL_TREE&&!parkedMagic('tree')}},
+  {id:'lightning',icon:'lightning',title:'Lightning',show:function(){return !parkedMagic('lightning')}}
 ];
 function magicRowEntry(id){
   var i;
@@ -158,6 +166,15 @@ function css(){
     '#pstudio.pb2 .pb2-row{display:flex;flex-wrap:wrap;align-items:center;gap:3px;width:100%;max-width:100%;overflow-x:hidden;overflow-y:visible}'+
     '#pstudio.pb2 .pb2-brush{width:100%;flex:1 0 100%}'+
     '#pstudio.pb2 .pb2-magic{width:auto;flex:1 1 auto;min-width:0}'+
+    /* r8: with Fractal tree and Lightning parked the Magic row has 6 buttons; at 390/412 (56 px buttons) and 360 (compact)
+       the 6th (Nested worlds) wrapped alone onto its own row. When the flag is on (studio class pb2-park6), screens
+       361-429 px put the Magic row on a 3-column grid after its label: two even rows of 3. */
+    '#pstudio.pb2.pb2-park6 .pb2-magic{display:grid;grid-template-columns:auto repeat(3,max-content);justify-content:start;align-items:center}'+
+    '#pstudio.pb2.pb2-park6 .pb2-magic>.pb2-k{grid-row:1 / span 2}'+
+    '@media (max-width:360px),(min-width:430px){#pstudio.pb2.pb2-park6 .pb2-magic{display:flex}#pstudio.pb2.pb2-park6 .pb2-magic>.pb2-k{grid-row:auto}}'+
+    /* 320-360 icon-only compact: the old rule made Brush and Magic share one wrap; with 6 Magic buttons that left Nested
+       worlds alone on the last row at 360. The Magic group now starts its own row: 3 + 3. */
+    '@media (max-width:360px){#pstudio.pb2.pb2-park6.pb2-compact .pbar101>.pb2-magic{display:grid;flex:1 0 100%;width:100%;grid-template-columns:repeat(3,max-content)}}'+
     '#pstudio.pb2 .pb2-chrome{width:100%;flex:1 0 100%;gap:3px}'+
     '#pstudio.pb2 .pb2-opts{flex:1 0 100%}'+
     '#pstudio.pb2 .pb2-k,#pstudio.pb2 .pb2-hint,#pstudio.pb2 .pb2-pal,#pstudio.pb2 label.pb2-k,#pstudio.pb2 .pb2-sel-val,#pstudio.pb2 .pb2-picker .pb2-k,#pstudio.pb2 .pb2-picker label{'+
@@ -248,10 +265,19 @@ function currentSym(){
 }
 function waterOn(){var x=currentTool();return x==='watercolor'||x==='flow'||x==='ribbon'}
 function glowOn(){var x=currentTool();return x==='glow'||x==='neon'}
+/* A current Magic that is parked (tree/lightning) falls back to None (the default Magic), and the module stops
+   treating new strokes as that Magic. Strokes already drawn stay in the module's list and are replayed as before. */
+function dropParkedCurrent(){
+  try{
+    if(typeof PT!=='object'||!PT.magic||!parkedMagic(PT.magic))return false;
+    PT.magic='';PT.sym=1;PT.mirror=false;
+    return true;
+  }catch(e){return false}
+}
 function magicKind(){
   try{
     if(typeof PT==='object'&&PT.magic){
-      if(PT.magic==='tree'&&!magicShown('tree')){/* hidden: fall through */}
+      if(!magicShown(PT.magic)){/* hidden or parked: fall through */}
       else if(PT.magic==='tile'||PT.magic==='nested'||PT.magic==='tree'||PT.magic==='lightning')return PT.magic;
     }
   }catch(e){}
@@ -280,7 +306,7 @@ function pickNightGlow(){
 function pickMagic(kind,value){
   ensurePT();
   try{
-    if(kind==='tree'&&!magicShown('tree'))kind='none';
+    if((kind==='tree'||kind==='lightning')&&!magicShown(kind))kind='none';
     if(kind==='tile'||kind==='nested'||kind==='tree'||kind==='lightning'){
       PT.sym=1;PT.mirror=false;PT.magic=kind;
       syncModule();
@@ -651,8 +677,10 @@ function fillBars(){
   filling=1;
   try{
     ensurePT();
+    dropParkedCurrent();
     css();
     s.classList.add('pb2');
+    if(s.classList.toggle)s.classList.toggle('pb2-park6',!!PAINT_PARKED_BRUSHES);else if(PAINT_PARKED_BRUSHES)s.classList.add('pb2-park6');
     if(typeof PT==='object'&&PT.trip)s.classList.add('trip');
     var optHtml=optionsHTML();
     if(s.classList.toggle)s.classList.toggle('pb2-hasopts',optHtml!=='');
@@ -734,7 +762,7 @@ var act=[], actF=[], lampRedo=[];
 function isNewMagic(){
   try{
     var m=typeof PT==='object'&&PT.magic;
-    if(m==='tree'&&!magicShown('tree'))return false;
+    if((m==='tree'||m==='lightning')&&!magicShown(m))return false;
     return m==='tile'||m==='nested'||m==='tree'||m==='lightning';
   }catch(e){return false}
 }
@@ -799,7 +827,7 @@ function syncModule(){
   if(typeof PT==='object'){
     B.setColor(brushColor());
     B.setSize(PT.size||14);
-    if(PT.magic==='tree'&&!magicShown('tree')){}
+    if((PT.magic==='tree'||PT.magic==='lightning')&&!magicShown(PT.magic)){}
     else if(PT.magic==='tile'||PT.magic==='nested'||PT.magic==='tree'||PT.magic==='lightning')B.setMagic(PT.magic);
   }
   /* A new or resized overlay is blank: replay every Magic stroke at this size. */
