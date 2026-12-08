@@ -174,7 +174,12 @@ function css(){
     '@media (max-width:360px),(min-width:430px){#pstudio.pb2.pb2-park6 .pb2-magic{display:flex}#pstudio.pb2.pb2-park6 .pb2-magic>.pb2-k{grid-row:auto}}'+
     /* 320-360 icon-only compact: the old rule made Brush and Magic share one wrap; with 6 Magic buttons that left Nested
        worlds alone on the last row at 360. The Magic group now starts its own row: 3 + 3. */
-    '@media (max-width:360px){#pstudio.pb2.pb2-park6.pb2-compact .pbar101>.pb2-magic{display:grid;flex:1 0 100%;width:100%;grid-template-columns:repeat(3,max-content)}}'+
+    /* r9: that own Magic row cost one row of height: at 320x568 the paper below the bars was 240 px (< 256 needed; toolbar
+       and qa5 failed). At 320-360 the icon-only strip now lays Brush and Magic buttons out together on a 6-column grid of
+       44 px cells: 6 / 3 + 3 / 3 rows, so Magic is 3 + 3, Nested worlds is never alone, and the strip is 3 rows tall again
+       (barsBottom 282, paper 286 at 320x568), as before r8. */
+    '@media (max-width:360px){#pstudio.pb2.pb2-park6.pb2-compact>.pbar101{display:grid!important;grid-template-columns:repeat(6,44px)!important;justify-content:start}'+
+      '#pstudio.pb2.pb2-park6.pb2-compact .pbar101>.pb2-magic{display:contents!important;flex:none!important;width:auto!important}}'+
     '#pstudio.pb2 .pb2-chrome{width:100%;flex:1 0 100%;gap:3px}'+
     '#pstudio.pb2 .pb2-opts{flex:1 0 100%}'+
     '#pstudio.pb2 .pb2-k,#pstudio.pb2 .pb2-hint,#pstudio.pb2 .pb2-pal,#pstudio.pb2 label.pb2-k,#pstudio.pb2 .pb2-sel-val,#pstudio.pb2 .pb2-picker .pb2-k,#pstudio.pb2 .pb2-picker label{'+
