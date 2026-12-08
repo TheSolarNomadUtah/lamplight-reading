@@ -179,7 +179,10 @@ function css(){
        44 px cells: 6 / 3 + 3 / 3 rows, so Magic is 3 + 3, Nested worlds is never alone, and the strip is 3 rows tall again
        (barsBottom 282, paper 286 at 320x568), as before r8. */
     '@media (max-width:360px){#pstudio.pb2.pb2-park6.pb2-compact>.pbar101{display:grid!important;grid-template-columns:repeat(6,44px)!important;justify-content:start}'+
-      '#pstudio.pb2.pb2-park6.pb2-compact .pbar101>.pb2-magic{display:contents!important;flex:none!important;width:auto!important}}'+
+      '#pstudio.pb2.pb2-park6.pb2-compact .pbar101>.pb2-magic{display:contents!important;flex:none!important;width:auto!important}'+
+      /* the options strip (stamp / pattern choices) and any other non-button child keep a full-width row under the buttons */
+      '#pstudio.pb2.pb2-park6.pb2-compact>.pbar101>.pb2-opts{grid-column:1 / -1;justify-self:start;width:calc(100vw - 8px)!important;max-width:none!important}'+
+      '}'+
     '#pstudio.pb2 .pb2-chrome{width:100%;flex:1 0 100%;gap:3px}'+
     '#pstudio.pb2 .pb2-opts{flex:1 0 100%}'+
     '#pstudio.pb2 .pb2-k,#pstudio.pb2 .pb2-hint,#pstudio.pb2 .pb2-pal,#pstudio.pb2 label.pb2-k,#pstudio.pb2 .pb2-sel-val,#pstudio.pb2 .pb2-picker .pb2-k,#pstudio.pb2 .pb2-picker label{'+
