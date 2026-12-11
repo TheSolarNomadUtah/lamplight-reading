@@ -15,3 +15,12 @@ Optional: `CALM_APP=http://127.0.0.1:8765 OUT=/workspace/audit-vNN`. Do not use 
 A **FAIL** blocks the release unless it is already listed in `gates/calm-meter/baseline.json` as a known leftover. New FAILs, or leftovers that get worse, fail the build. Known leftovers are listed in the report so they stay visible.
 
 The runner is also called from `tools/preship.sh`.
+
+## Cursive model + look gates
+
+```
+node gates/cursive-model/cursive-model.js          # table check (Zaner-Bloser), no browser, 209 checks
+node gates/cursive-model/cursive-look.js           # look check vs the OFL reference font, headless Chrome, 122 checks
+```
+
+`ref-font/` holds Playwrite US Trad (SIL OFL 1.1) as a gate-only reference. It is not an app file: never shipped, never precached, no network at runtime. See `gates/cursive-model/GATE_NOTES.md`.

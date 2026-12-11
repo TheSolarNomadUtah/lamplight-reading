@@ -11,11 +11,11 @@
   ],
   "note": "Every asset path appears once and points at a credit template. Templates are taken only from existing Lamplight credit and license files (LICENSE, LICENSE-CONTENT.txt including the former LICENSES.md map, gallery manifests, soundcards-u13.js CREDITS, and the Credits section of the previous README). If an asset is not named in those sources, source/author/license/url are \"unknown\". Nothing here was guessed. The app's visible credits were not changed. A rule with a prefix applies to every shipped file under that path. Assets listed under \"assets\" are the ones not covered by a prefix rule.",
   "counts": {
-    "assets": 4765,
+    "assets": 4766,
     "templates": 53,
     "unknown_or_partial": 1,
     "rules": 12,
-    "listed_paths": 228
+    "listed_paths": 229
   },
   "templates": [
     {
@@ -661,6 +661,11 @@
     {
       "path": "fonts/cursive.woff2",
       "use": "t033"
+    },
+    {
+      "path": "cursive-hints.js",
+      "use": "t033",
+      "notes": "Cursive Trace letter paths (stroke centrelines) traced from Playwrite US Trad by the Art Director (v1.1). The font file itself is not shipped in this file. SIL Open Font License, Version 1.1; license text in fonts/PlaywriteUSTrad-OFL.txt."
     },
     {
       "path": "gallery/app-pack/images/haeckel-spumellaria.webp",

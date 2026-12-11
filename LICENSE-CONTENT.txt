@@ -478,6 +478,7 @@ These keep their own licenses. Credits already shown in the app stay as they are
 ### Fonts
 
 - Playwrite US Trad (`fonts/cursive.woff2`). Copyright 2023 The Playwrite Project Authors. SIL Open Font License, Version 1.1. The license text is in `fonts/PlaywriteUSTrad-OFL.txt`.
+- Cursive Trace letter shapes (`cursive-hints.js`, test copy): the stroke centrelines are traced from Playwrite US Trad. Copyright 2023 The Playwrite Project Authors. SIL Open Font License, Version 1.1. The license text is in `fonts/PlaywriteUSTrad-OFL.txt`.
 
 ### Word lists
 
