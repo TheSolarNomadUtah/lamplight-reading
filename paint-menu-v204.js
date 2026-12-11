@@ -178,7 +178,9 @@ function css(){
        and qa5 failed). At 320-360 the icon-only strip now lays Brush and Magic buttons out together on a 6-column grid of
        44 px cells: 6 / 3 + 3 / 3 rows, so Magic is 3 + 3, Nested worlds is never alone, and the strip is 3 rows tall again
        (barsBottom 282, paper 286 at 320x568), as before r8. */
-    '@media (max-width:360px){#pstudio.pb2.pb2-park6.pb2-compact:not(.paint-hide181)>.pbar101{display:grid!important;grid-template-columns:repeat(6,44px)!important;justify-content:start}'+
+    '@media (max-width:360px){#pstudio.pb2.pb2-park6.pb2-compact:not(.paint-hide181)>.pbar101{display:grid!important;grid-template-columns:repeat(6,minmax(44px,1fr))!important;justify-content:stretch}'+
+      /* r14 (QA note 3): the 6 columns grow to share the full width (cells stay >= 44 px), so at 340-360 no 76-96 px strip is left empty on the right */
+      '#pstudio.pb2.pb2-park6.pb2-compact:not(.paint-hide181)>.pbar101 .pb2-row>button.pb2-btn{width:100%!important;max-width:none!important;justify-self:stretch}'+
       '#pstudio.pb2.pb2-park6.pb2-compact .pbar101>.pb2-magic{display:contents!important;flex:none!important;width:auto!important}'+
       /* :not(.paint-hide181): Hide tools hides the strip with display:none!important (v175-183.js); without :not the grid rule outranks it and the strip stays visible */
       /* the options strip (stamp / pattern choices) and any other non-button child keep a full-width row under the buttons */
@@ -239,7 +241,7 @@ function css(){
       '#pstudio.pb2.pb2-compact button.pb2-btn{width:44px;max-width:44px;padding:0}'+
       /* the Brush / Magic words stay for screen readers; a gap marks where the Magic buttons start */
       '#pstudio.pb2.pb2-compact .pbar101>.pb2-brush>.pb2-k,#pstudio.pb2.pb2-compact .pbar101>.pb2-magic>.pb2-k{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:-1px;padding:0;border:0}'+
-      '#pstudio.pb2.pb2-compact .pbar101>.pb2-magic>button.pb2-btn:first-of-type{margin-left:8px}'+
+      /* r14 (QA note 2): no 8 px margin before the first Magic button (None). In the r9 grid it pushed the selected None 8 px right, over Mirror. */
     '}'+
     '#pstudio #pgd{z-index:3}'+
     '#pstudio.pb2 .pb2-hint{font-weight:500;white-space:normal;max-width:100%}'+
@@ -636,8 +638,15 @@ function compactFit(){
   var ih=root.innerHeight||0, need=Math.min(300,ih*0.45)+8;
   var was=s.classList.contains('pb2-compact');
   if(was)s.classList.remove('pb2-compact');
+  /* r14 (QA note 1): after a sideways turn and back, v193 can keep v193-compact, which makes the un-compacted bars a
+     little shorter (421 instead of 434 px at 390x740). The paper left (319 px) then just clears `need` (308 px), so
+     pb2-compact was never added back and the tall labelled strip stayed. Measure the natural stack without
+     v193-compact, then put it back; v193 drops it by itself once the compact strip is short again. */
+  var had193=s.classList.contains('v193-compact');
+  if(had193)s.classList.remove('v193-compact');
   /* the second bar is placed from --pbar0h, which still holds the old height: add the two heights instead */
   var r1=b1.getBoundingClientRect(), bottom=Math.max(0,r1.top)+r1.height+b2.getBoundingClientRect().height;
+  if(had193)s.classList.add('v193-compact');
   var want=ih>0&&r1.height>0&&(ih-bottom)<need;
   if(want)s.classList.add('pb2-compact');
   if(want!==was||want)setBarHeight();
