@@ -1,5 +1,5 @@
 /* Lamplight v205a Music Box credits (test copy, 2026-12-10).
-   The nine songs added in music-box-data-v205a.js each show their own credit line (who wrote the tune, where the note file
+   The three songs added in music-box-data-v205a.js each show their own credit line (who wrote the tune, where the note file
    came from, its licence) instead of the v186 line "From a public-domain score.", because several of them were read from
    CC0 files on Wikimedia Commons and the Mutopia Project and the credit has to name them. v186 renders #mb186credit on every song
    pick; a MutationObserver (as in music-songs-v204.js) replaces that text for these ids. Credit text is looked up as UI text
@@ -7,7 +7,7 @@
    Unique wrap mark _lp205mPO on patOpen106. No new sound, no voice change, no picture, no fetch. */
 (function(root){
 'use strict';
-var CREDITS={"greensleeves":"Traditional English tune, 1580s (public domain). Notes: CC0 MIDI by Project Firecorn, Wikimedia Commons.","dermond":"Tune by Johann Abraham Peter Schulz, 1790 (public domain). Notes: CC0 setting by Rabanus Flavus (Peter Gerloff), Wikimedia Commons. Tune only.","auclair":"Traditional French song, 18th century (public domain). Notes: CC0 setting by Rabanus Flavus (Peter Gerloff), Wikimedia Commons.","minuetg":"Christian Pezold, about 1725, long credited to J. S. Bach (public domain). Notes: public-domain MIDI by the Mutopia Project, via Wikimedia Commons.","mymother":"Antonín Dvořák, 1880 (public domain). Notes: the Mutopia Project edition of the 1904 score (public domain); first verse, simplified left hand.","edolullaby":"Traditional Japanese lullaby (public domain). Notes: CC0 setting by Rabanus Flavus (Peter Gerloff), Wikimedia Commons.","riuriu":"Traditional Spanish tune, 16th century (public domain). Notes: CC0 setting by Rabanus Flavus (Peter Gerloff), Wikimedia Commons. Tune only.","schubertlull":"Franz Schubert, 1816 (public domain). Notes: the Mutopia Project edition (public domain); first verse, simplified left hand. Tune only.","sobrelasolas":"Juventino Rosas, 1884 (public domain). Notes: transcribed from the public-domain edition printed in Tiflis, about 1900, Wikimedia Commons."};
+var CREDITS={"minuetg":"Christian Pezold, about 1725, long credited to J. S. Bach (public domain). Notes: public-domain MIDI by the Mutopia Project, via Wikimedia Commons.","edolullaby":"Traditional Japanese lullaby (public domain). Notes: CC0 setting by Rabanus Flavus (Peter Gerloff), Wikimedia Commons.","riuriu":"Traditional Spanish tune, 16th century (public domain). Notes: CC0 setting by Rabanus Flavus (Peter Gerloff), Wikimedia Commons. Tune only."};
 function $$(id){return document.getElementById(id)}
 function t(s){
   try{if(typeof root.patT==='function')return root.patT(s)}catch(e){}
