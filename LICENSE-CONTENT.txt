@@ -564,6 +564,35 @@ These eleven Music Box pieces were added in the v204 test copy. They play from n
 | Girls and Boys, Come Out to Play | Public domain / traditional, from Walter Crane, *The Baby's Opera* (1900). | `music-box-data-v204.js` (id `girlsboys`); score <https://archive.org/details/babyquotsopera00cran> |
 | Infinity Lullaby | Original Lamplight lullaby (2026), licensed CC BY-SA 4.0, with credit to Lamplight Learning (lamplightlearn.org). Not a transcription. | `music-box-data-v204.js` (id `infinity`) |
 
+### Music Box pieces added in v205a
+
+These nine Music Box pieces were added in the v205a test copy, bringing the Music Box to 49. They play from notes in `music-box-data-v205a.js` through the existing frozenglock5 voice (unchanged). There is no new recording. Each tune is public domain; the notes were read from a CC0 or public-domain MIDI file (Wikimedia Commons settings by Rabanus Flavus / Peter Gerloff, CC0; Mutopia Project editions, public domain), listed below with each file's name. The notes were converted to the Music Box's own note format by a script, with times snapped to a sixteenth-note grid, a tempo chosen for the Music Box, and bass notes below E2 raised an octave; the exact steps are in each piece's `arr` text in the data file. The credit line shown under each song is in `music-box-data-v205a.js` (`cr`).
+
+| Title | Origin | Source file |
+| --- | --- | --- |
+| Greensleeves | Traditional English tune (1580s), public domain. Notes: CC0 MIDI of the melody by Project Firecorn, Wikimedia Commons (`Greensleeves_Correct_Melody.mid`). | `music-box-data-v205a.js` (id `greensleeves`) |
+| The Moon Has Risen | Tune by Johann Abraham Peter Schulz (1790), public domain. Notes: CC0 four-voice setting by Rabanus Flavus (Peter Gerloff), Wikimedia Commons (`Der_Mond_ist_aufgegangen.mid`). Tune only, no words. | `music-box-data-v205a.js` (id `dermond`) |
+| Au Clair de la Lune | Traditional French song (18th century), public domain. Notes: CC0 four-voice setting by Rabanus Flavus (Peter Gerloff), Wikimedia Commons (`Au_clair_de_la_lune_(à_4_voix).mid`). | `music-box-data-v205a.js` (id `auclair`) |
+| Minuet in G | Minuet in G (BWV Anh. 114) by Christian Pezold (about 1725), long credited to J. S. Bach; public domain. Notes: public-domain MIDI by the Mutopia Project, via Wikimedia Commons (`Bach_-_Minuet_in_G_Major.mid`). | `music-box-data-v205a.js` (id `minuetg`) |
+| Songs My Mother Taught Me | Antonín Dvořák, *Songs My Mother Taught Me* (Gypsy Songs, Op. 55 No. 4, 1880), public domain. Notes: MIDI of the Mutopia Project edition (public domain; from The University Society's 1904 score), Mutopia piece 584. First verse only, simplified left hand. | `music-box-data-v205a.js` (id `mymother`) |
+| Edo Lullaby | Traditional Japanese lullaby (Edo no komoriuta), public domain. Notes: CC0 setting by Rabanus Flavus (Peter Gerloff), Wikimedia Commons (`Wiegenlied_aus_Edo.mid`). | `music-box-data-v205a.js` (id `edolullaby`) |
+| Ríu, Ríu, Chíu | Traditional Spanish villancico tune (16th century), public domain. Notes: CC0 setting by Rabanus Flavus (Peter Gerloff), Wikimedia Commons (`Ríu_Ríu_Chíu.mid`). Tune only, no words. | `music-box-data-v205a.js` (id `riuriu`) |
+| Schubert's Lullaby | Franz Schubert, Wiegenlied D. 498 (1816), public domain. Notes: MIDI of the Mutopia Project edition (public domain), Mutopia piece 1040. Voice melody of the first verse, simplified left hand. Tune only. | `music-box-data-v205a.js` (id `schubertlull`) |
+| Over the Waves | Juventino Rosas, *Sobre las olas*, 1884 (public domain). Notes: transcribed from the public-domain scan *Juventino Rosas - Sobre las olas, waltz (Tiflis, circa 1900).pdf* on Wikimedia Commons. Waltz No. 1 once through, second ending. | `music-box-data-v205a.js` (id `sobrelasolas`) |
+
+### Sound Cards recordings added in v205a
+
+The Cat, Dog, Cow and Duck Sound Cards now play real recordings (before, they made a synthesized sound). The files are `audio/sc13/cat`, `dog`, `cow` and `duck` in Opus and MP3. All four are CC0 1.0 (public domain dedication) recordings from Freesound; credit is given in the app although CC0 does not require it. Each was trimmed to the one call, high-passed at 70 Hz, given a short fade in and out, and set to one loudness level (no denoising, pitch shift or time stretch); the full notes per file are in `credits.json` (t054 to t057).
+
+- Cat meow: "Cat Meow.wav" by Therealnoshoes, Freesound (<https://freesound.org/people/Therealnoshoes/sounds/650748/>), CC0 1.0.
+- Dog bark: "single bark - small to medium dog" by haulaway, Freesound (<https://freesound.org/people/haulaway/sounds/630648/>), CC0 1.0.
+- Cow moo: "Moo 1 - Moo Moo the Cow" by manofham, Freesound (<https://freesound.org/people/manofham/sounds/700378/>), CC0 1.0.
+- Duck quack: "Duck Quack" by gibarroule, Freesound (<https://freesound.org/people/gibarroule/sounds/365133/>), CC0 1.0.
+
+### Quiet Gallery pictures resized in v205a
+
+Eight of the eleven Quiet Gallery pictures listed above (core and app pack) are shown at the same look but resized so the longest side is at most 800 px (WebP, quality 75), to save space. The two Jamnitzer engravings and the bark picture stay at their previous 1024 px size, so they stay crisp on a high-density phone. The works, scans, credits and licences are unchanged.
+
 ### Pictures inspired by public-domain works
 
 The Shell, Owl, and Moth pictures take a little inspiration from two public-domain works: Ernst Haeckel, *Kunstformen der Natur* (1904), and John James Audubon, *The Birds of America*, plate 171, “Barn Owl” (1833, engraved by Robert Havell Jr.). The marks are original, drawn from code, not traced from those plates. The Lamp’s Inner light form and the other Inner light friends are original pictures, drawn from code. Those original pictures are CC BY-SA 4.0, with credit to Lamplight Learning (lamplightlearn.org).

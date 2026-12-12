@@ -11,11 +11,11 @@
   ],
   "note": "Every asset path appears once and points at a credit template. Templates are taken only from existing Lamplight credit and license files (LICENSE, LICENSE-CONTENT.txt including the former LICENSES.md map, gallery manifests, soundcards-u13.js CREDITS, and the Credits section of the previous README). If an asset is not named in those sources, source/author/license/url are \"unknown\". Nothing here was guessed. The app's visible credits were not changed. A rule with a prefix applies to every shipped file under that path. Assets listed under \"assets\" are the ones not covered by a prefix rule.",
   "counts": {
-    "assets": 4766,
-    "templates": 53,
+    "assets": 4774,
+    "templates": 57,
     "unknown_or_partial": 1,
     "rules": 12,
-    "listed_paths": 229
+    "listed_paths": 237
   },
   "templates": [
     {
@@ -439,6 +439,38 @@
       "license": "CC BY-SA 4.0",
       "url": "https://codeberg.org/astronexus/hyg",
       "notes": "LICENSE-CONTENT.txt: Look Up star places and brightness. Positions are for the year 2000. Already credited in the app."
+    },
+    {
+      "id": "t054",
+      "source": "\"Cat Meow.wav\" by Therealnoshoes, Freesound (https://freesound.org/people/Therealnoshoes/sounds/650748/), CC0 1.0",
+      "author": "Therealnoshoes",
+      "license": "CC0 1.0 Universal (public domain dedication)",
+      "url": "https://freesound.org/people/Therealnoshoes/sounds/650748/",
+      "notes": "0.38-1.42 s of a 3.15 s file (the first of two meows), gain -6.1 dB. Decoded Freesound's public 128 kbps MP3 preview (the original WAV needs a Freesound login, which we did not use); mono; trimmed to the call; 70 Hz high-pass; short fade-in and fade-out; one gain change to -23 LUFS; no denoise, no pitch-shift, no time-stretch; encoded Opus 24 kbps mono 48 kHz and MP3 32 kbps mono 22.05 kHz like audio/sc13."
+    },
+    {
+      "id": "t055",
+      "source": "\"single bark - small to medium dog\" by haulaway, Freesound (https://freesound.org/people/haulaway/sounds/630648/), CC0 1.0",
+      "author": "haulaway",
+      "license": "CC0 1.0 Universal (public domain dedication)",
+      "url": "https://freesound.org/people/haulaway/sounds/630648/",
+      "notes": "0.66-1.30 s of a 1.44 s file (one bark plus its natural tail), gain +1.0 dB. Decoded Freesound's public 128 kbps MP3 preview (the original WAV needs a Freesound login, which we did not use); mono; trimmed to the call; 70 Hz high-pass; short fade-in and fade-out; one gain change to -23 LUFS; no denoise, no pitch-shift, no time-stretch; encoded Opus 24 kbps mono 48 kHz and MP3 32 kbps mono 22.05 kHz like audio/sc13."
+    },
+    {
+      "id": "t056",
+      "source": "\"Moo 1 - Moo Moo the Cow\" by manofham, Freesound (https://freesound.org/people/manofham/sounds/700378/), CC0 1.0",
+      "author": "manofham",
+      "license": "CC0 1.0 Universal (public domain dedication)",
+      "url": "https://freesound.org/people/manofham/sounds/700378/",
+      "notes": "0.36-1.62 s of a 2.06 s file (one moo), gain -11.9 dB. Decoded Freesound's public 128 kbps MP3 preview (the original WAV needs a Freesound login, which we did not use); mono; trimmed to the call; 70 Hz high-pass; short fade-in and fade-out; one gain change to -23 LUFS; no denoise, no pitch-shift, no time-stretch; encoded Opus 24 kbps mono 48 kHz and MP3 32 kbps mono 22.05 kHz like audio/sc13."
+    },
+    {
+      "id": "t057",
+      "source": "\"Duck Quack\" by gibarroule, Freesound (https://freesound.org/people/gibarroule/sounds/365133/), CC0 1.0",
+      "author": "gibarroule",
+      "license": "CC0 1.0 Universal (public domain dedication)",
+      "url": "https://freesound.org/people/gibarroule/sounds/365133/",
+      "notes": "0.22-1.38 s of a 6.4 s file (two consecutive quacks, not stitched), gain +22.9 dB (the source preview is very quiet). Decoded Freesound's public 128 kbps MP3 preview (the original WAV needs a Freesound login, which we did not use); mono; trimmed to the call; 70 Hz high-pass; short fade-in and fade-out; one gain change to -23 LUFS; no denoise, no pitch-shift, no time-stretch; encoded Opus 24 kbps mono 48 kHz and MP3 32 kbps mono 22.05 kHz like audio/sc13."
     }
   ],
   "assets": [
@@ -1358,6 +1390,38 @@
     {
       "path": "year-wheel/index.html",
       "use": "t003"
+    },
+    {
+      "path": "audio/sc13/cat.mp3",
+      "use": "t054"
+    },
+    {
+      "path": "audio/sc13/cat.opus",
+      "use": "t054"
+    },
+    {
+      "path": "audio/sc13/dog.mp3",
+      "use": "t055"
+    },
+    {
+      "path": "audio/sc13/dog.opus",
+      "use": "t055"
+    },
+    {
+      "path": "audio/sc13/cow.mp3",
+      "use": "t056"
+    },
+    {
+      "path": "audio/sc13/cow.opus",
+      "use": "t056"
+    },
+    {
+      "path": "audio/sc13/duck.mp3",
+      "use": "t057"
+    },
+    {
+      "path": "audio/sc13/duck.opus",
+      "use": "t057"
     }
   ],
   "rules": [

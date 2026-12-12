@@ -1,0 +1,24 @@
+{
+  "_status": "DRAFT for v205a, waiting for the Spanish reviewer. Spanish is frozen, so NONE of this is in lang/es.json. Until approved, these strings show in English on the Spanish page.",
+  "_where": "music-box-data-v205a.js and music-songs-v205a.js (nine new Music Box songs: titles and credit lines).",
+  "strings": {
+    "Greensleeves": "Mangas verdes",
+    "Traditional English tune, 1580s (public domain). Notes: CC0 MIDI by Project Firecorn, Wikimedia Commons.": "Melodía tradicional inglesa, década de 1580 (dominio público). Notas: MIDI CC0 de Project Firecorn, Wikimedia Commons.",
+    "The Moon Has Risen": "Ya salió la luna",
+    "Tune by Johann Abraham Peter Schulz, 1790 (public domain). Notes: CC0 setting by Rabanus Flavus (Peter Gerloff), Wikimedia Commons. Tune only.": "Melodía de Johann Abraham Peter Schulz, 1790 (dominio público). Notas: arreglo CC0 de Rabanus Flavus (Peter Gerloff), Wikimedia Commons. Solo la melodía.",
+    "Au Clair de la Lune": "Al claro de la luna",
+    "Traditional French song, 18th century (public domain). Notes: CC0 setting by Rabanus Flavus (Peter Gerloff), Wikimedia Commons.": "Canción tradicional francesa, siglo XVIII (dominio público). Notas: arreglo CC0 de Rabanus Flavus (Peter Gerloff), Wikimedia Commons.",
+    "Minuet in G": "Minueto en sol",
+    "Christian Pezold, about 1725, long credited to J. S. Bach (public domain). Notes: public-domain MIDI by the Mutopia Project, via Wikimedia Commons.": "Christian Pezold, hacia 1725, durante mucho tiempo atribuido a J. S. Bach (dominio público). Notas: MIDI de dominio público del Mutopia Project, vía Wikimedia Commons.",
+    "Songs My Mother Taught Me": "Canciones que mi madre me enseñó",
+    "Antonín Dvořák, 1880 (public domain). Notes: the Mutopia Project edition of the 1904 score (public domain); first verse, simplified left hand.": "Antonín Dvořák, 1880 (dominio público). Notas: edición del Mutopia Project de la partitura de 1904 (dominio público); primera estrofa, mano izquierda simplificada.",
+    "Edo Lullaby": "Canción de cuna de Edo",
+    "Traditional Japanese lullaby (public domain). Notes: CC0 setting by Rabanus Flavus (Peter Gerloff), Wikimedia Commons.": "Canción de cuna tradicional japonesa (dominio público). Notas: arreglo CC0 de Rabanus Flavus (Peter Gerloff), Wikimedia Commons.",
+    "Ríu, Ríu, Chíu": "Ríu, ríu, chíu",
+    "Traditional Spanish tune, 16th century (public domain). Notes: CC0 setting by Rabanus Flavus (Peter Gerloff), Wikimedia Commons. Tune only.": "Melodía tradicional española, siglo XVI (dominio público). Notas: arreglo CC0 de Rabanus Flavus (Peter Gerloff), Wikimedia Commons. Solo la melodía.",
+    "Schubert's Lullaby": "La canción de cuna de Schubert",
+    "Franz Schubert, 1816 (public domain). Notes: the Mutopia Project edition (public domain); first verse, simplified left hand. Tune only.": "Franz Schubert, 1816 (dominio público). Notas: edición del Mutopia Project (dominio público); primera estrofa, mano izquierda simplificada. Solo la melodía.",
+    "Over the Waves": "Sobre las olas",
+    "Juventino Rosas, 1884 (public domain). Notes: transcribed from the public-domain edition printed in Tiflis, about 1900, Wikimedia Commons.": "Juventino Rosas, 1884 (dominio público). Notas: transcritas de la edición de dominio público impresa en Tiflis, hacia 1900, Wikimedia Commons."
+  }
+}

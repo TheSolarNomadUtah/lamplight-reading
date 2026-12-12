@@ -1,0 +1,65 @@
+/* Lamplight Music Box note data v205a (test copy, 2026-12-10).
+   Nine more songs, bringing the Music Box to 49. Every song is a public-domain tune whose notes come from a CC0 or public-domain MIDI file
+   (Wikimedia Commons CC0 settings by Rabanus Flavus / Peter Gerloff and others, and Mutopia Project public-domain editions); what each one is and how it was
+   read is in its arr text and in LICENSE-CONTENT.txt. No recording is shipped and no voice is added: the pieces play through the existing frozenglock5 voice,
+   as v5, v6 and v204 do. Same data format as music-box-v2.js (beats: 1 = quarter note; times snapped to a sixteenth-note grid).
+   cr = the credit line shown under the song (music-songs-v205a.js). Spanish titles and credits are NOT here; they are drafts in es-drafts-v205a.json.
+   This file runs after music-box-data-v204.js and adds its ids to MusicBoxData.groups, so the v204 song-list code groups them. */
+(function(){var D=window.MusicBoxData=window.MusicBoxData||{pieces:[]};D.pieces=D.pieces||[];D.pieces.push(
+{id:'greensleeves',g:1.56,t:{en:'Greensleeves'},by:'Traditional English',yr:'c. 1580',bpm:92,
+ cr:'Traditional English tune, 1580s (public domain). Notes: CC0 MIDI by Project Firecorn, Wikimedia Commons.',
+ arr:'Melody only (no bass part), from the CC0 MIDI of the tune on Wikimedia Commons (Project Firecorn; source MIDI 100 beats a minute). Two sections of the MIDI are joined (74 beats in all, no repeats). Times snapped to a sixteenth-note grid.',
+ src:'https://commons.wikimedia.org/wiki/File:Greensleeves_Correct_Melody.mid',
+ m:'G4:1 Bb4:2 C5:1 D5:1.5 E5:0.5 D5:1 C5:2 A4:1 F4:1.5 G4:0.5 A4:1 Bb4:2 G4:1 G4:1.5 F#4:0.5 G4:1 A4:2 F#4:1 D4:2 G4:1 Bb4:2 C5:1 D5:1.5 E5:0.5 D5:1 C5:2 A4:1 F4:1.5 G4:0.5 A4:1 Bb4:1.5 A4:0.5 G4:1 F#4:1.5 E4:0.5 F#4:1 G4:6 F5:3 F5:1.5 E5:0.5 D5:1 C5:2 A4:1 F4:1.5 G4:0.5 A4:1 Bb4:1.5 A4:0.5 G4:1 F#4:1.5 E4:0.5 F#4:1 G4:3 G4:4'},
+{id:'dermond',g:0.99,t:{en:'The Moon Has Risen'},by:'Johann Abraham Peter Schulz',yr:'1790',bpm:84,
+ cr:'Tune by Johann Abraham Peter Schulz, 1790 (public domain). Notes: CC0 setting by Rabanus Flavus (Peter Gerloff), Wikimedia Commons. Tune only.',
+ arr:'German evening song (Der Mond ist aufgegangen), first verse once through (tune only, no words). Melody is the soprano line and the bass is the bass voice of the CC0 four-voice setting by Rabanus Flavus (Peter Gerloff) on Wikimedia Commons; source MIDI 110 beats a minute. Bass notes below E2 are raised an octave. Times snapped to a sixteenth-note grid.',
+ src:'https://commons.wikimedia.org/wiki/File:Der_Mond_ist_aufgegangen.mid',
+ m:'F4:1 G4 F4 Bb4 A4 G4:2 F4:0.75 r:0.25 A4:1 A4 A4 D5 C5 Bb4:2 A4:0.75 r:0.25 A4:1 A4 A4 Bb4 A4 G4:2.75 r:0.25 F4:1 G4 F4 Bb4 A4 G4:2 F4:0.75 r:0.25 A4:1 A4 A4 D5 C5 Bb4:2 A4:0.75 r:0.25 A4:1 A4 A4 Bb4 A4 G4 G4 F4:2',
+ parts:[{s:'F3:1 Bb2 A2 G2 A2 Bb2 C3 F2:0.75 r:0.25 F3:1 C3 D3 Bb2 C3 D3 E3 F3:0.75 r:0.25 F3:1 E3 D3 G2 A2 C3:2.75 r:0.25 D3:1 C#3 D3 G2 A2 B2 C#3 D3:0.75 r:0.25 F3:1 Eb3 C3 Bb2 A2 G2 C3 F2:0.75 r:0.25 A2:1 D3 Eb3 D3 C3 Bb2 C3 F2:2',v:0.6}]},
+{id:'auclair',g:0.93,t:{en:'Au Clair de la Lune'},by:'Traditional French',yr:'18th century',bpm:100,
+ cr:'Traditional French song, 18th century (public domain). Notes: CC0 setting by Rabanus Flavus (Peter Gerloff), Wikimedia Commons.',
+ arr:'French folk song, the tune once through. Melody is the top voice and the bass is the bass voice of the CC0 four-voice setting by Rabanus Flavus (Peter Gerloff) on Wikimedia Commons; source MIDI 145 beats a minute. Bass notes below E2 are raised an octave. Times snapped to a sixteenth-note grid.',
+ src:'https://commons.wikimedia.org/wiki/File:Au_clair_de_la_lune_(%C3%A0_4_voix).mid',
+ m:'G4:1 G4 G4 A4 B4:2 A4 G4:1 B4 A4 A4 G4:2.75 r:1.25 G4:1 G4 G4 A4 B4:2 A4 G4:1 B4 A4 A4 G4:2.75 r:1.25 A4:1 A4 A4 A4 E4:2 E4 A4:1 G4 F#4 E4 D4:2.75 r:1.25 G4:1 G4 G4 A4 B4:2 A4 G4:1 B4 A4 A4 G4:2.75',
+ parts:[{s:'G3:2 F#3 E3 C3 B2 D3 G2:2.75 r:1.25 G3:2 F#3 E3 B2 C3 D3 G2:2.75 r:1.25 F2:2 F#2 G2 G#2 A2 A#2 B2 A2 G2 F2 E2 A2 D3 D3 G2:2.75',v:0.6}]},
+{id:'minuetg',g:0.97,t:{en:'Minuet in G'},by:'Christian Pezold',yr:'c. 1725',bpm:120,
+ cr:'Christian Pezold, about 1725, long credited to J. S. Bach (public domain). Notes: public-domain MIDI by the Mutopia Project, via Wikimedia Commons.',
+ arr:'Minuet in G major (BWV Anh. 114), both parts once through, no repeats; long credited to J. S. Bach (Notebook for Anna Magdalena Bach) but by Christian Pezold. Melody is the right hand of the public-domain MIDI made by the Mutopia Project (source MIDI 140 beats a minute). Bass: the lowest left-hand note at the start of each bar, held for the bar. Times snapped to a sixteenth-note grid.',
+ src:'https://commons.wikimedia.org/wiki/File:Bach_-_Minuet_in_G_Major.mid',
+ m:'D5:1 G4:0.5 A4 B4 C5 D5:1 G4 G4 E5 C5:0.5 D5 E5 F#5 G5:1 G4 G4 C5 D5:0.5 C5 B4 A4 B4:1 C5:0.5 B4 A4 G4 F#4:1 G4:0.5 A4 B4 G4 B4:1.5 A4 D5:1 G4:0.5 A4 B4 C5 D5:1 G4 G4 E5 C5:0.5 D5 E5 F#5 G5:1 G4 G4 C5 D5:0.5 C5 B4 A4 B4:1 C5:0.5 B4 A4 G4 A4:1 B4:0.5 A4 G4 F#4 G4:3 B5:1 G5:0.5 A5 B5 G5 A5:1 D5:0.5 E5 F#5 D5 G5:1 E5:0.5 F#5 G5 D5 C#5:1 B4:0.5 C#5 A4:1 A4:0.5 B4 C#5 D5 E5 F#5 G5:1 F#5 E5 F#5 A4 C#5 D5:3 D5:1 G4:0.5 F#4 G4:1 E5 G4:0.5 F#4 G4:1 D5 C5 B4 A4:0.5 G4 F#4 G4 A4:1 D4:0.5 E4 F#4 G4 A4 B4 C5:1 B4 A4 B4:0.5 D5 G4:1 F#4 G4:3',
+ parts:[{s:'G3:3 B3 C4 B3 A3 G3 D4 D4 B3 G3 C4 B3 A3 G3 C4 G3 G3 F#3 E3 A3 A3 B3 D4 D4 B3 C4 B3 D4 D3 E3 G3 G3',v:0.6}]},
+{id:'mymother',g:1.33,t:{en:'Songs My Mother Taught Me'},by:'Antonín Dvořák',yr:'1880',bpm:66,
+ cr:'Antonín Dvořák, 1880 (public domain). Notes: the Mutopia Project edition of the 1904 score (public domain); first verse, simplified left hand.',
+ arr:'Gypsy Songs Op. 55 No. 4 (Als die alte Mutter), counted in 6/8; the first verse of the voice part once through (the piano introduction is left out). Notes read from the MIDI of the Mutopia Project edition (public domain, from the 1904 University Society score; source MIDI 90 beats a minute, played slower here). Bass: the lowest left-hand note at the start of each bar, held for the bar and raised to the Music Box bass range. Times snapped to a sixteenth-note grid.',
+ src:'https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=584',
+ m:'D5:1.5 C#5:0.75 B4 D5:1.5 C#5:0.75 B4 D5 G5:1.5 G4:0.75 G4:1.5 r C#5 B4:0.75 A4 C#5:1.5 B4:0.75 A4 C#5 F#5:1.5 F#4:0.75 F#4:1.5 r B4 B4 C#5:0.75 D5 E5 F#5 G5:2.25 C#5:0.75 C#5:2.25 r:0.75 D5:2.25 D5:0.75 C#5:1.5 B4 A4:3 A4:1.5',
+ parts:[{s:'D3:3 B2 E2 E2 C#3 A2 D3 D3 G2 G#2 C#3 A#2 B2 G2 D3 D3',v:0.6}]},
+{id:'edolullaby',g:1.08,t:{en:'Edo Lullaby'},by:'Traditional Japanese',yr:'traditional',bpm:72,
+ cr:'Traditional Japanese lullaby (public domain). Notes: CC0 setting by Rabanus Flavus (Peter Gerloff), Wikimedia Commons.',
+ arr:'Japanese lullaby (Edo no komoriuta), tune twice through. Melody is the top voice and the bass is the bass voice of the CC0 setting by Rabanus Flavus (Peter Gerloff) on Wikimedia Commons; source MIDI 78 beats a minute. Bass notes below E2 are raised an octave. Times snapped to a sixteenth-note grid.',
+ src:'https://commons.wikimedia.org/wiki/File:Wiegenlied_aus_Edo.mid',
+ m:'F4:2 F4:1 E4:1.25 r:0.25 F4:0.5 A4:1 F4 E4 r:0.5 C4 E4 F4 A4:1 F4:0.5 A4 E4:2 r:0.5 A3:2 B3:1 A3:0.5 B3:0.75 r:0.25 C4:0.5 E4:1 F4 E4 r:0.5 A3 B3:1 C4 A3 B3:2 r:1 F4:2 F4:1 E4:1.25 r:0.25 F4:0.5 A4:1 F4 E4 r:0.5 C4 E4 F4 A4:1 F4:0.5 A4 E4:2 r:0.5 A3:2 B3:1 A3:0.5 B3:0.75 r:0.25 C4:0.5 E4:1 F4 E4 r:0.5 A3 B3:1 C4 A3 B3:2',
+ parts:[{s:'F2:0.5 G2 A2 C3 D3:2.25 r:0.25 C3:0.5 F2 G2 A2 D3 G3:1 r:0.5 A3 G3:1 F3 D3 A3:2 r:0.5 D3:2 G2:1 D3:0.5 G3:0.75 r:0.25 A3:0.5 C4 A3:1 F3:0.5 G3:1 r:0.5 A3 A3:1 G3 F3:0.5 A2 E3:2 r:1 F2:0.5 G2 A2 C3 D3:2.25 r:0.25 C3:0.5 F2 G2 A2 D3 G3:1 r:0.5 A3 G3:1 F3 D3 A3:2 r:0.5 D3:2 G2:1 D3:0.5 G3:0.75 r:0.25 A3:0.5 C4 A3:1 F3:0.5 G3:1 r:0.5 A3 A3:1 G3 F3:0.5 A2 E3:2',v:0.6}]},
+{id:'riuriu',g:0.94,t:{en:'Ríu, Ríu, Chíu'},by:'Traditional Spanish',yr:'16th century',bpm:100,
+ cr:'Traditional Spanish tune, 16th century (public domain). Notes: CC0 setting by Rabanus Flavus (Peter Gerloff), Wikimedia Commons. Tune only.',
+ arr:'Spanish villancico tune from the 16th century (tune only, no words), the refrain melody played twice. Melody is the top voice and the bass is the bass voice of the CC0 setting by Rabanus Flavus (Peter Gerloff) on Wikimedia Commons; source MIDI 115 beats a minute. Bass notes below E2 are raised an octave. Times snapped to a sixteenth-note grid.',
+ src:'https://commons.wikimedia.org/wiki/File:R%C3%ADu_R%C3%ADu_Ch%C3%ADu.mid',
+ m:'A4:0.5 A4 G4 A4 F4:1 E4:0.5 D4:1 E4:0.5 F4 G4 A4:1 A4 r:2 A4:0.5 A4 G4 A4 F4:1 E4:0.5 F4:1 F4:0.5 E4 E4 D4:1 D4 r:2 A4:0.5 A4 G4 A4 F4:1 E4:0.5 D4:1 D4:0.5 C4 C4 D4:1 D4 r:2 A4:0.5 A4 G4 A4 F4:1 E4:0.5 D4:1 E4:0.5 F4 G4 A4:1 A4 r:2 A4:0.5 A4 G4 A4 F4:1 E4:0.5 F4:1 F4:0.5 E4 E4 D4:1 D4 r:2 A4:0.5 A4 G4 A4 F4:1 E4:0.5 D4:1 D4:0.5 C4 C4 D4:1 D4',
+ parts:[{s:'D3:0.5 r D4 r D3 r:1.5 D3:0.5 r A2 r D3 r:1.5 F2:0.5 r A2 r D3 r D4 r D3 r:1.5 D3:0.5 r A2 r D3 r:1.5 D3:0.5 r A2 r D3 r D4 r D3 r:1.5 D3:0.5 r A2 r D3 r:1.5 D3:0.5 r D3 r D3 r D4 r D3 r:1.5 D3:0.5 r A2 r D3 r:1.5 F2:0.5 r A2 r D3 r D4 r D3 r:1.5 D3:0.5 r A2 r D3 r:1.5 D3:0.5 r A2 r D3 r D4 r D3 r:1.5 D3:0.5 r A2 r D3',v:0.6}]},
+{id:'schubertlull',g:1.21,t:{en:'Schubert\'s Lullaby'},by:'Franz Schubert',yr:'1816',bpm:66,
+ cr:'Franz Schubert, 1816 (public domain). Notes: the Mutopia Project edition (public domain); first verse, simplified left hand. Tune only.',
+ arr:'Wiegenlied D. 498 (Schlafe, schlafe, holder, süßer Knabe), the voice melody of the first verse once through (tune only, no words). Notes read from the MIDI of the Mutopia Project edition (public domain; source MIDI 60 beats a minute). Bass: the lowest left-hand note at the start of each bar, held for the bar. Times snapped to a sixteenth-note grid.',
+ src:'https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1040',
+ m:'C5:1 Eb5 Bb4:0.75 C5:0.25 Db5:1 C5:0.5 C5 Bb4:0.25 Ab4 G4 Ab4 Bb4:1 Eb4 C5 Eb5 Bb4:0.75 C5:0.25 Db5:1 C5:0.5 C5 Bb4:0.25 C5 Db5 Bb4 Ab4:1 r Bb4:1.5 Bb4:0.5 C5:0.75 Bb4:0.25 Ab4:1 Eb5 F5:0.25 Eb5 Db5:0.5 C5 Bb4:1 Eb4 C5 Eb5 Bb4:0.75 C5:0.25 Db5:1 C5:0.5 C5 Bb4:0.25 C5 Db5 Bb4 Ab4:1',
+ parts:[{s:'Ab2:3 Eb3 Eb3 Ab2 Ab2 Ab2 Ab3 Ab3 Ab2 Eb3 Ab2:1',v:0.6}]},
+{id:'sobrelasolas',g:0.92,t:{en:'Over the Waves'},by:'Juventino Rosas',yr:'1884',bpm:120,
+ cr:'Juventino Rosas, 1884 (public domain). Notes: transcribed from the public-domain edition printed in Tiflis, about 1900, Wikimedia Commons.',
+ arr:'Sobre las olas (Over the Waves), waltz No. 1 once through, using the second ending and not the repeat. Melody is the treble line, with the two-note chords of the forte passage. Bass is the waltz accompaniment (bass note on beat 1, chords on beats 2 and 3), read from the same public-domain scan. Times are on a quarter-note beat.',
+ src:'https://commons.wikimedia.org/wiki/File:Juventino_Rosas_-_Sobre_las_olas,_waltz_(Tiflis,_circa_1900).pdf',
+ m:'C4:3 C#4:1 D4:1 E4:1 G4:3 G4:1 F#4:1 G4:1 B4:1 A4:1 G4:1 B4:1 D4:1 E4:1 G4:3 G4:1 r:1 r:1 C4:3 D4:1 E4:1 F#4:1 A4:3 A4:1 A#4:1 A4:1 B4:1 A4:1 A#4:1 A4:1 D4:1 A#4:1 A4:1 G4:1 F#4:1 G4:3 G4:1 r:1 r:1 D4:3 C#4:1 D4:1 E4:1 B4:3 B4:1 A4:1 B4:1 A4:1 G4:1 F#4:1 B4:1 D4:1 E4:1 G4:3 G4:1 r:1 r:1 A4+A5:3 C5+C6:1 E5+E6:1 D5+D6:1 D5+D#6:3 D5+D#6:1 C5+C6:1 B4+B5:1 A4+A5:1 G4+G5:1 F#4+F#5:1 E4+E5:1 F#4+F#5:1 A4+A5:1 G4+G5:3 G4+G5:1 r:1 r:1',
+ parts:[{s:'G2:1 D3+G3+B3:1 D3+G3+B3:1 D2:1 D3+F#3+A3:1 D3+F#3+A3:1 G2:1 D3+G3+B3:1 D3+G3+B3:1 D2:1 D3+G3+B3:1 D3+G3+B3:1 G2:1 D3+F#3+A3:1 D3+F#3+A3:1 D2:1 D3+F#3+A3:1 D3+F#3+A3:1 G2:1 D3+G3+B3:1 D3+G3+B3:1 D2:1 D3+G3+B3:1 D3+G3+B3:1 A2:1 E3+A3+C4:1 E3+A3+C4:1 D2:1 F#3+A3+C4:1 F#3+A3+C4:1 A2:1 E3+A3+C4:1 E3+A3+C4:1 D2:1 B2+D3+F#3:1 B2+D3+F#3:1 G2:1 D3+E3+G3:1 D3+E3+G3:1 B2:1 D3+E3+G3:1 D3+E3+G3:1 E2:1 D3+G3+B3:1 D3+G3+B3:1 G2:1 F#3+A3+C4:1 F#3+A3+C4:1 E2:1 D3+G3+B3:1 D3+G3+B3:1 G2:1 F#3+A3+C4:1 F#3+A3+C4:1 E2:1 D3+G3+B3:1 D3+G3+B3:1 G2:1 F#3+A3+C4:1 F#3+A3+C4:1 E2:1 D3+G3+B3:1 D3+G3+B3:1 G2:1 D3+G3+B3:1 D3+G3+B3:1 D2:1 D3+G3+B3:1 D3+G3+B3:1 B2:1 G3+B3+D4:1 G3+B3+D4:1 B2:1 G3+B3+D4:1 G3+B3+D4:1 D2:1 F#3+A3+D4:1 F#3+A3+D4:1 D2:1 F#3+A3+D4:1 F#3+A3+D4:1 E2:1 G3+B3+E4:1 G3+B3+E4:1 E2:1 G3+B3+D4:1 G3+B3+D4:1 E2:1 F#3+A3+C4:1 F#3+A3+C4:1 G2:1 G3+B3+D4:1 G3+B3+D4:1 G2+G3:1 D3:1 B2:1 B1+G2:1 r:1 r:1',v:0.55}]});
+var G=D.groups=D.groups||{lullabies:[],dances:[],folk:[]};
+var ADD={"lullabies": ["dermond", "mymother", "edolullaby", "schubertlull"], "dances": ["minuetg", "sobrelasolas"], "folk": ["greensleeves", "auclair", "riuriu"]};
+Object.keys(ADD).forEach(function(k){G[k]=G[k]||[];ADD[k].forEach(function(id){if(G[k].indexOf(id)<0)G[k].push(id)})});
+})();
