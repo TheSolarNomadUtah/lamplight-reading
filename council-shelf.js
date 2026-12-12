@@ -121,7 +121,7 @@ function hqDraw(box){
 /* ---------- wraps ---------- */
 function install(){
  wrapG(root,'patOpen106','_lpC2shelfPat',function(prev){return function(u){
-   if(u==='wind'){stopSleepy();return openShelf()}
+   if(u==='wind'&&!esWind()){stopSleepy();return openShelf()} /* es: old Wind-down route stays (Ignacio 2026-12-11 7:04 PM) */
    if(u==='frac')HQ.s=0;
    var r=prev.apply(this,arguments);try{dropWind();addHQ()}catch(e){}return r}});
  if(typeof RENDER==='object'&&RENDER&&RENDER.u14notes)wrapG(RENDER,'u14notes','_lpC2shelfRender',function(prev){return function(){
@@ -134,7 +134,8 @@ function install(){
   wrapG(ILU14,'home','_lpC2shelfHome',function(prev){return function(){SH.view=null;stopSleepy();return prev.apply(this,arguments)}});
  }
 }
-function dropWind(){var b=document.querySelectorAll('#patterns .pat-units [onclick*="patOpen106(\'wind\')"], #patterns .pat-units [data-pat="wind"]');for(var i=0;i<b.length;i++)b[i].remove()}
+function esWind(){try{return typeof LANG==='string'&&LANG==='es'}catch(e){return false}}
+function dropWind(){if(esWind())return; /* Spanish keeps the Wind-down tile (Ignacio 2026-12-11 7:04 PM MT) */var b=document.querySelectorAll('#patterns .pat-units [onclick*="patOpen106(\'wind\')"], #patterns .pat-units [data-pat="wind"]');for(var i=0;i<b.length;i++)b[i].remove()}
 function watch(){
  var n=$('u14notes'),p=$('patterns');if(typeof MutationObserver!=='function')return;
  if(n&&!n._c2shelf){n._c2shelf=1;new MutationObserver(function(){try{addShelf()}catch(e){}}).observe(n,{childList:true,subtree:false})}
