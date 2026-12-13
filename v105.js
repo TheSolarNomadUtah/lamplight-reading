@@ -381,6 +381,8 @@ function luTurtleNav105(){
   x.globalAlpha=Math.max(0,.5*(fade||1));
   x.translate(px,py);
   x.scale(sc/40,sc/40);
+  /* turtle-v7b-v210: one hook. wavesTurtleV7b(x) draws the v7 turtle and returns true; the old body below is the fallback (and LP_TURTLE_V7B_OFF). */
+  if(!(typeof wavesTurtleV7b==='function'&&wavesTurtleV7b(x))){
   x.fillStyle='#6f9a7a';
   x.strokeStyle='#8fb8a4';
   x.lineWidth=1.2;
@@ -396,6 +398,7 @@ function luTurtleNav105(){
   x.beginPath();x.ellipse(16,-11,6,3.2,.5,0,Math.PI*2);x.fill();
   x.strokeStyle=pal.mid;x.globalAlpha*=.8;x.lineWidth=1.1;
   x.beginPath();x.moveTo(-4,-2);x.lineTo(6,-8);x.lineTo(16,-2);x.stroke();
+  }
   x.restore();
  };
 }
