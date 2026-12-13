@@ -736,7 +736,6 @@ var ES={
   'Saved this pair.':'Se guardó este par.',
   'Show my favorite':'Ver mi favorito',
   'Look closer':'Mirar de cerca',
-  'Endless Honeycomb':'Panal sin fin',
   'A tile that grows by the same rule, without end.':'Una ficha que crece con la misma regla, sin fin.',
   'Fill the six around the one.':'Llena los seis alrededor del uno.',
   'Seven make one bigger tile.':'Siete forman una ficha más grande.',
@@ -811,7 +810,7 @@ function css(){
     '.sys177-row button{min-width:56px!important;min-height:56px!important}'+
     '.same181-scale{display:flex;gap:8px;justify-content:center;margin:8px 0}'+
     '.same181-quiz{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:12px}'+
-    '.frac181-pic{max-width:360px;margin:0 auto;text-align:center}'+'.eh181-stage{position:relative;max-width:420px;margin:12px auto}'+'.eh181-stage svg{display:block;width:100%;height:auto;background:#120E18;border-radius:16px}'+'.eh181-zoom{transform-origin:50% 50%;transition:transform 1.4s ease}'+'.eh181-fade{transition:opacity .8s ease}'+'@media(prefers-reduced-motion:reduce){.eh181-zoom,.eh181-fade{transition:none}}'+'.eh181-ghost{cursor:pointer;opacity:.45}'+'.eh181-glow .eh181-on{filter:drop-shadow(0 0 5px #e6b454)}'+'.loom181-stage{position:relative;max-width:420px;margin:12px auto;background:#120E18;border-radius:16px;overflow:hidden}'+'.loom181-stage svg{display:block;width:100%;height:auto;touch-action:none}'+'.loom181-toast{position:absolute;left:16px;right:16px;bottom:16px;background:#fffdf8ee;border-radius:16px;padding:10px 14px;color:#2f2a24;font:1rem/1.35 Georgia,serif;opacity:1;transition:opacity 1.6s ease}'+'.loom181-toast.loom181-out{opacity:0}'+'.loom181-dial{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:10px 0}'+'.loom181-dial button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;min-height:56px;padding:6px}'+'.loom181-dial button.on{box-shadow:inset 0 0 0 2px #c28500}'+'#patChCv.plate-circle181{border-radius:50%;overflow:hidden}'+'#patChCv.plate-circle181{border-radius:50%}'+
+    '.frac181-pic{max-width:360px;margin:0 auto;text-align:center}'+'.loom181-stage{position:relative;max-width:420px;margin:12px auto;background:#120E18;border-radius:16px;overflow:hidden}'+'.loom181-stage svg{display:block;width:100%;height:auto;touch-action:none}'+'.loom181-toast{position:absolute;left:16px;right:16px;bottom:16px;background:#fffdf8ee;border-radius:16px;padding:10px 14px;color:#2f2a24;font:1rem/1.35 Georgia,serif;opacity:1;transition:opacity 1.6s ease}'+'.loom181-toast.loom181-out{opacity:0}'+'.loom181-dial{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:10px 0}'+'.loom181-dial button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;min-height:56px;padding:6px}'+'.loom181-dial button.on{box-shadow:inset 0 0 0 2px #c28500}'+'#patChCv.plate-circle181{border-radius:50%;overflow:hidden}'+'#patChCv.plate-circle181{border-radius:50%}'+
     '.hdr-ico181 svg,.hdr-ico181 .lamp-art63{width:100%;height:100%;display:block}'+
     'h1{white-space:nowrap}'+
     '@media (max-width:420px){header h1{font-size:1.05rem;white-space:normal}}';
@@ -970,7 +969,6 @@ function tidyPatterns181(){
     var hx=el.querySelector('[data-pat="honeycomb"]');if(hx&&hx.parentNode)hx.parentNode.removeChild(hx);
   }
   try{loomTile181()}catch(e){}
-  try{ehTile181()}catch(e){}
   /* Year Wheel: go with from=patterns so Back can return here */
   var year=el.querySelector('[data-pat="year"]');
   if(year){
@@ -984,205 +982,7 @@ function tidyPatterns181(){
 }
 
 
-/* ---- Endless Honeycomb (Gosper; stays alongside the 19-cell Builder) ---- */
-var EH181={level:0,filled:[0,0,0,0,0,0],pal:0,busy:false,zooms:0};
-function ehRot60(q,r){return [-r,q+r]}
-function ehSteps(){
-  var q=3,r=-1,s=[],i,t;
-  for(i=0;i<6;i++){s.push([q,r]);t=ehRot60(q,r);q=t[0];r=t[1]}
-  return s;
-}
-function ehHexD(cx,cy,r){
-  var d=[],i,a;
-  for(i=0;i<6;i++){a=Math.PI/180*(60*i-30);d.push((i?'L':'M')+(cx+r*Math.cos(a)).toFixed(2)+' '+(cy+r*Math.sin(a)).toFixed(2))}
-  return d.join(' ')+'Z';
-}
-function ehXY(q,r,size){return [size*Math.sqrt(3)*(q+r/2), size*1.5*r]}
-function ehNeighbors(){var q=1,r=0,s=[],i,t;for(i=0;i<6;i++){s.push([q,r]);t=ehRot60(q,r);q=t[0];r=t[1]}return s}
-function ehStepN(v,n){
-  var q=v[0],r=v[1],k,t;
-  for(k=1;k<n;k++){t=[3*q+r,-q+2*r];q=t[0];r=t[1]}
-  return [q,r];
-}
-function ehCells(level){
-  if(level<=0) return [[0,0]];
-  if(level===1) return [[0,0]].concat(ehNeighbors());
-  var kids=ehCells(level-1), out=[], seen={},i,j,q,r,key,offs=[[0,0]],base=ehSteps();
-  for(i=0;i<6;i++) offs.push(ehStepN(base[i], level-1));
-  for(i=0;i<offs.length;i++){
-    for(j=0;j<kids.length;j++){
-      q=kids[j][0]+offs[i][0]; r=kids[j][1]+offs[i][1];
-      key=q+','+r; if(seen[key]) continue; seen[key]=1; out.push([q,r]);
-    }
-  }
-  return out;
-}
-function ehGroupOffset(level,i){
-  if(level<=0) return ehNeighbors()[i];
-  return ehStepN(ehSteps()[i], Math.max(1,level));
-}
-function ehFitSize(level){
-  var cells=ehCells(level), max=1,i,xy,st,k,q,r;
-  function consider(q,r){xy=ehXY(q,r,1);var d=Math.hypot(xy[0],xy[1])+1;if(d>max)max=d}
-  for(i=0;i<cells.length;i++) consider(cells[i][0],cells[i][1]);
-  if(level<3){
-    for(i=0;i<6;i++){
-      st=ehGroupOffset(level,i);
-      for(k=0;k<cells.length;k++) consider(cells[k][0]+st[0], cells[k][1]+st[1]);
-    }
-  }
-  var size=186/max;
-  if(size<6.8) size=6.8;
-  if(size>32) size=32;
-  return size;
-}
-function ehInk(i){
-  var p=PAL[i]||PAL[0];
-  return {fill:p.c[0], stroke:'#855A00', ghost:'#C4A07A'};
-}
-function ehArt(){
-  return '<svg width="56" height="56" viewBox="-28 -28 56 56" aria-hidden="true">'+
-    '<g fill="#e6b454" stroke="#72583f" stroke-width="1.2">'+
-    [[0,0],[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]].map(function(v){
-      var x=6.5*Math.sqrt(3)*(v[0]+v[1]/2), y=6.5*1.5*v[1];
-      return '<path d="'+ehHexD(x,y,6.2)+'"/>';
-    }).join('')+'</g></svg>';
-}
-function ehTile181(){
-  var g=document.querySelector('#patterns .pat-units');if(!g||g.querySelector('[data-pat="endless"]'))return;
-  var b=document.createElement('button');b.type='button';b.className='hubtile';b.setAttribute('data-pat','endless');
-  b.innerHTML=ehArt()+esc181(t181('Endless Honeycomb'))+'<small>'+esc181(t181('A tile that grows by the same rule, without end.'))+'</small>';
-  b.onclick=function(){ehOpen181()};
-  var hx=g.querySelector('[data-pat="honeycomb"]');
-  if(hx&&hx.nextSibling) g.insertBefore(b,hx.nextSibling);
-  else if(hx) hx.parentNode.appendChild(b);
-  else g.appendChild(b);
-}
-function ehChime181(i){
-  try{
-    if(typeof lampSfxOn73==='function'&&!lampSfxOn73())return;
-    var c=typeof ac==='function'?ac():null;if(!c)return;
-    var freqs=[261.63,293.66,329.63,392,440,523.25,392];
-    var f=freqs[Math.max(0,Math.min(freqs.length-1,i))];
-    var o=c.createOscillator(),g=c.createGain();
-    o.type='sine';o.frequency.value=f;
-    var vol=(document.body&&document.body.classList.contains('bedtime'))?0.05:0.09;
-    var t=c.currentTime;
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.04);g.gain.exponentialRampToValueAtTime(0.0001,t+0.9);
-    o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+1);
-  }catch(e){}
-}
-function ehCountLine(){
-  var n=EH181.level;
-  if(n<=0) return t181('Fill the six around the one.');
-  if(n===1) return '7';
-  if(n===2) return '7 × 7 = 49';
-  if(n===3) return '7 × 7 × 7 = 343';
-  return t181('Each tile is everything you built.');
-}
-function ehOpen181(){
-  try{
-    if(typeof PAT106==='object'){
-      PAT106.unit='endless';
-      if(PAT106.ch&&PAT106.ch.raf){cancelAnimationFrame(PAT106.ch.raf);PAT106.ch.raf=0}
-    }
-  }catch(e){}
-  try{if(typeof scStop101==='function')scStop101()}catch(e){}
-  var host=$('patterns');if(host)host.classList.remove('pat-wind-dim');
-  EH181.level=0;EH181.filled=[0,0,0,0,0,0];EH181.busy=false;EH181.zooms=EH181.zooms||0;
-  ehDraw181();
-}
-function ehDraw181(){
-  var el=$('patterns');if(!el)return;
-  var ink=ehInk(EH181.pal||0), level=Math.min(EH181.level,3), i;
-  var size=ehFitSize(level), cx=200, cy=200, parts=[];
-  function drawCluster(ox,oy,lev,cls,fill){
-    var cells=ehCells(lev),k,xy,d,ghost=cls.indexOf('ghost')>=0;
-    for(k=0;k<cells.length;k++){
-      xy=ehXY(cells[k][0],cells[k][1],size);
-      d=ehHexD(cx+ox+xy[0],cy+oy+xy[1],size*0.96);
-      parts.push('<path class="'+cls+'" d="'+d+'" fill="'+fill+'" fill-opacity="'+(ghost?'0':'0.92')+'" stroke="'+(ghost?ink.ghost:ink.stroke)+'" stroke-width="1.4" stroke-linejoin="round"/>');
-    }
-  }
-  drawCluster(0,0,level,'eh181-on',ink.fill);
-  var showGhosts=level<3;
-  if(showGhosts){
-    for(i=0;i<6;i++){
-      var st=ehGroupOffset(level,i), xy=ehXY(st[0],st[1],size), on=!!EH181.filled[i];
-      drawCluster(xy[0],xy[1],level,on?'eh181-on':'eh181-ghost', on?ink.fill:'transparent');
-    }
-  }
-  var fact=level>=1?('<p class="soft">'+esc181(t181("It's not a perfect hexagon. Copies still fit with no gaps."))+'</p>'):'';
-  var msg=ehCountLine();
-  if(level===0&&EH181.filled.filter(Boolean).length===0) msg=t181('Fill the six around the one.');
-  if(level===0&&EH181.filled.filter(Boolean).length===6) msg=t181('Seven make one bigger tile.');
-  if(level>=3) msg='7 × 7 × 7 = 343. '+t181('Each tile is everything you built.');
-  var glow=showGhosts&&EH181.filled.filter(Boolean).length===6;
-  var inner='<p class="soft">'+esc181(t181('A tile that grows by the same rule, without end.'))+'</p>'+
-    '<div class="eh181-stage" id="eh181stage"><svg viewBox="0 0 400 400" width="360" height="360" class="'+(glow?'eh181-glow':'')+'" role="img" aria-label="'+esc181(t181('Endless Honeycomb'))+'">'+parts.join('')+'</svg></div>'+
-    '<p class="kline" id="eh181msg" aria-live="polite">'+esc181(msg)+'</p>'+fact+
-    '<div class="g181-row">'+
-    '<button type="button" data-g181reset="endless">'+esc181(t181('Start again'))+'</button>'+
-    palButtons181(EH181.pal||0)+'</div>';
-  el.innerHTML=(typeof patShell==='function'?patShell(esc181(t181('Endless Honeycomb')),inner):'<div class="card"><h2>'+esc181(t181('Endless Honeycomb'))+'</h2>'+inner+'</div>');
-  if(showGhosts&&!EH181.busy){
-    var hits=document.createElement('div');hits.style.cssText='position:absolute;inset:0';
-    var stage=el.querySelector('#eh181stage');
-    if(stage){
-      stage.style.position='relative';
-      for(i=0;i<6;i++){
-        (function(idx){
-          var st=ehGroupOffset(level,idx), xy=ehXY(st[0],st[1],size);
-          var btn=document.createElement('button');
-          btn.type='button';btn.setAttribute('aria-label',t181('Fill the six around the one.'));
-          var px=xy[0]+cx, py=xy[1]+cy;
-          var span=level===0?18:level===1?22:28;
-          btn.style.cssText='position:absolute;left:'+(px/400*100)+'%;top:'+(py/400*100)+'%;width:'+span+'%;height:'+span+'%;transform:translate(-50%,-50%);background:transparent;border:0;padding:0;min-width:56px;min-height:56px;cursor:pointer';
-          if(EH181.filled[idx]) btn.disabled=true;
-          btn.onclick=function(){ehFill181(idx)};
-          hits.appendChild(btn);
-        })(i);
-      }
-      stage.appendChild(hits);
-    }
-  }
-  var rst=el.querySelector('[data-g181reset="endless"]');
-  if(rst) rst.onclick=function(){if(!EH181.busy) ehOpen181()};
-  el.querySelectorAll('[data-g181pal-i]').forEach(function(b){
-    b.onclick=function(){EH181.pal=+b.getAttribute('data-g181pal-i');ehDraw181()};
-  });
-  if(typeof turtlePlace105==='function') try{turtlePlace105('patterns')}catch(e){}
-}
-function ehFill181(idx){
-  if(EH181.busy||EH181.level>=3||EH181.filled[idx])return;
-  EH181.filled[idx]=1;
-  ehChime181(EH181.filled.filter(Boolean).length-1);
-  if(EH181.filled.filter(Boolean).length<6){ehDraw181();return}
-  EH181.busy=true;
-  ehDraw181();
-  var stage=$('eh181stage'), svg=stage&&stage.querySelector('svg');
-  var ang=19.1066, sc=Math.sqrt(7);
-  function next(){
-    EH181.level=Math.min(EH181.level+1, 3);
-    EH181.filled=[0,0,0,0,0,0];
-    EH181.busy=false;
-    EH181.zooms=(EH181.zooms||0)+1;
-    try{if(EH181.zooms===1&&typeof earn124==='function') earn124('hex')}catch(e){}
-    ehChime181(6);
-    ehDraw181();
-  }
-  if(!svg){next();return}
-  if(reduced181()){
-    svg.classList.add('eh181-fade');svg.style.opacity='0.2';
-    setTimeout(function(){next()},800);
-  }else{
-    svg.classList.add('eh181-zoom');
-    svg.style.transform='scale('+sc.toFixed(4)+') rotate('+ang+'deg)';
-    setTimeout(function(){next()},1400);
-  }
-}
-
-
+/* polish-v206 (Ignacio 12 Dec 9:46 PM): Endless Honeycomb removed (tile, engine, re-root, sound). A saved Endless unit falls back to the Patterns list. */
 
 /* ---- Pattern Loom (U1): Bloom dial 1/2/3/6, turns only, Pi's line after the first ring of six ---- */
 var LOOM181={bloom:1,centers:[[0,0]],turn:0,revealed:false,holding:false,holdT:null,raf:0};
@@ -1557,7 +1357,7 @@ function tidyGrow181(){
   /* Move How many jar below all controls */
   var jar=el.querySelector('[data-gaf3jar]');
   if(jar){
-    var last=el.querySelector('[data-g181ctrl], [data-gaf3ctrl], button[onclick*="patGrowKeep106"]');
+    var last=el.querySelector('[data-g181ctrl], [data-gaf3ctrl], button[onclick*="patGrowStep106"]');
     var host=last&&last.parentNode;
     jar.classList.add('g181-under');
     if(host){
@@ -1567,21 +1367,8 @@ function tidyGrow181(){
       }
     }
   }
-  ensureFloat181();
 }
-function ensureFloat181(){
-  try{
-    if(typeof PAT106!=='object'||PAT106.unit!=='grow')return;
-    var g=PAT106.grow,el=$('patterns');if(!g||!el)return;
-    var cap=6;
-    try{if(typeof IL149==='object'&&IL149&&PAT106.grow.shape){/* cap stays per-shape in v149 */}}catch(e){}
-    var atCap=!!(g._rest||g.msg&&/as far as this seed grows|hasta aquí llega/i.test(g.msg||''));
-    if(!atCap&&(g.depth||0)>=6) atCap=true;
-    if(!atCap)return;
-    if(el.querySelector('[data-gaf3float]'))return;
-    if(typeof extraUI==='function') try{extraUI()}catch(e){}
-  }catch(e){}
-}
+/* polish-v206: ensureFloat181 (the Sky-float button at the cap) removed. */
 
 /* ---- Zoom hunts (C5) + layout + wording + Reset/colors ---- */
 function kidHint181(m,ex){
@@ -2100,19 +1887,9 @@ function wrapGrow181(){
     hook('fixUI',function(prev){return function(){var r=prev.apply(this,arguments);try{tidyGrow181()}catch(e){}return r}});
   }
   if(typeof patGrowStep106==='function'&&!patGrowStep106._v181){
-    hook('patGrowStep106',function(prev){return function(){var r=prev.apply(this,arguments);try{ensureFloat181();tidyGrow181()}catch(e){}return r}});
+    hook('patGrowStep106',function(prev){return function(){var r=prev.apply(this,arguments);try{tidyGrow181()}catch(e){}return r}});
   }
-  if(typeof patGrowKeep106==='function'&&!patGrowKeep106._v181){
-    hook('patGrowKeep106',function(prev){
-      return function(){
-        try{
-          var g=PAT106.grow;if(g) g.msg=t181('Holding this seed on this screen.');
-          var msg=$('patGrowMsg');if(msg) msg.textContent=t181('Holding this seed on this screen.');
-        }catch(e){}
-        /* Do not write the 24-slot gallery. Zoom's Keep path (patExKeep106) stays for the seatbelt redraw test. */
-      };
-    });
-  }
+  /* polish-v206: the patGrowKeep106 hook (Keep was a no-op message on Grow) is gone with the button. */
 }
 function wrapUnits181(){
   if(typeof patSameDraw106==='function'&&!patSameDraw106._v181){
@@ -2135,7 +1912,7 @@ function wrapUnits181(){
         if(u==='sunflower'||u==='look'||(u==='honeycomb'&&root.V181_REMOVE_HONEYCOMB)){
           return prev.call(this,null);
         }
-        if(u==='endless'){ehOpen181();return}
+        if(u==='endless'){return prev.call(this,null)} /* polish-v206: a saved/old Endless Honeycomb unit falls back to the Patterns list */
         if(u==='loom'){loomOpen181();return}
         var r=prev.apply(this,arguments);
         try{
@@ -2169,7 +1946,7 @@ function wrapUnits181(){
           else if(PAT106.unit==='frac') enhanceFrac181();
           else if(PAT106.unit==='sound') enhanceSound181();
           else if(PAT106.unit==='honeycomb') enhanceHex181();
-          else if(PAT106.unit==='endless') ehDraw181();
+          else if(PAT106.unit==='endless'){PAT106.unit=null;tidyPatterns181()} /* polish-v206 */
           else if(PAT106.unit==='loom') loomDraw181();
           else tidyPatterns181();
         }else tidyPatterns181();
@@ -2245,9 +2022,6 @@ root.loomDraw181=loomDraw181;
 root.loomBloomAt181=loomBloomAt181;
 root.loomRingCount181=loomRingCount181;
 root.soundSettleNow181=soundSettleNow181;
-root.ehOpen181=ehOpen181;
-root.ehDraw181=ehDraw181;
-root.EH181=EH181;
 root.enhanceFrac181=enhanceFrac181;
 
 })(typeof window!=='undefined'?window:this);
@@ -2336,8 +2110,7 @@ function cssDeep(){
     '.frac-truth-art{display:block;margin:.4rem auto;max-width:100%;height:auto}'+
     '.frac-sq{display:flex;justify-content:space-around;align-items:flex-start;gap:1rem;flex-wrap:wrap}'+
     '.frac-sq figure{margin:0;text-align:center}'+
-    '.frac-sq figcaption{font-size:.95rem;margin-top:.3rem}'+
-    '.eh181-cellwarn{display:none}';
+    '.frac-sq figcaption{font-size:.95rem;margin-top:.3rem}';
   document.head.appendChild(s);
 }
 
@@ -3018,7 +2791,7 @@ function growStepDeep(prev){
       }
       g.msg=''; g._rest=0;
       if(typeof patGrowDraw106==='function') patGrowDraw106();
-      try{if(typeof ensureFloat181==='function') ensureFloat181(); if(typeof tidyGrow181==='function') tidyGrow181(); growAfterDraw()}catch(e){}
+      try{if(typeof tidyGrow181==='function') tidyGrow181(); growAfterDraw()}catch(e){}
     }
     if(reduced()){ apply(); return; }
     g.q=g.q||[];
@@ -3036,98 +2809,7 @@ function growStepDeep(prev){
   };
 }
 
-/* -------- Endless Honeycomb re-root -------- */
-function ehExp(){
-  var E=root.EH181; if(!E) return 0;
-  return (E.roots||0)*3 + (E.level||0);
-}
-function pow7str(n){
-  /* 7^n as a decimal string, for n up to a few hundred (BigInt). */
-  if(n<=0) return '1';
-  try{return (7n**BigInt(n)).toString()}catch(e){return ''}
-}
-function groupDigits(s){
-  s=String(s);
-  if(esLang() && s.length<=4) return s;
-  return s.replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0');
-}
-function ehCountKindly(n){
-  if(n<=0) return '';
-  if(n===1) return '7';
-  if(n===2) return '7 × 7 = 49';
-  if(n===3) return '7 × 7 × 7 = 343';
-  var facts=[],i;
-  for(i=0;i<n;i++) facts.push('7');
-  if(n>=10) return t('{n} sevens multiplied together.',{n:String(n)});
-  var raw=pow7str(n);
-  if(!raw) return t('{n} sevens multiplied together.',{n:String(n)});
-  return facts.join(' × ')+' = '+groupDigits(raw);
-}
-
-function ehMinCellPx(){
-  try{
-    var E=root.EH181; if(!E) return 0;
-    var level=Math.min(E.level||0,3);
-    var size=typeof ehFitSize==='function'?ehFitSize(level):12;
-    var stage=document.getElementById('eh181stage');
-    var svg=stage&&stage.querySelector('svg');
-    var cssW=svg?svg.getBoundingClientRect().width:360;
-    /* size is in SVG user units (viewBox 400). Cell drawing uses size*0.96. */
-    return (size*0.96)*(cssW/400);
-  }catch(e){return 0}
-}
-
-function ehRewriteMsg(){
-  var E=root.EH181; if(!E) return;
-  var el=document.getElementById('eh181msg'); if(!el) return;
-  var n=ehExp();
-  var filled=(E.filled||[]).filter(Boolean).length;
-  var msg;
-  function ehCore(k){ return String(ehCountKindly(k)||'').replace(/\.+$/,''); }
-  if(E.level===0 && filled===0){
-    msg=(n>0?ehCore(n)+'. ':'')+t('Fill the six around the one.');
-  }else if(E.level===0 && filled===6){
-    msg=t('Seven make one bigger tile.');
-  }else if(n>=1){
-    msg=ehCore(n);
-    if((E.roots||0)>=1) msg+='. '+t('Each tile you see holds everything you built before.');
-    else if(n>=3) msg+='. '+t('Each tile is everything you built.');
-  }
-  if(msg) el.textContent=msg;
-  el.setAttribute('data-eh-exp', String(n));
-  el.setAttribute('data-eh-cell', String(ehMinCellPx().toFixed(2)));
-}
-
-function ehReRootNow(animate){
-  var E=root.EH181; if(!E) return;
-  if((E.level||0)<3) return;
-  E.busy=true;
-  var stage=document.getElementById('eh181stage'), svg=stage&&stage.querySelector('svg');
-  function done(){
-    E.roots=(E.roots||0)+1;
-    E.level=0;
-    E.filled=[0,0,0,0,0,0];
-    E.busy=false;
-    E._pendingRoot=0;
-    E.zooms=(E.zooms||0)+1;
-    try{if(typeof ehChime181==='function') ehChime181(6)}catch(e){softChime(6)}
-    if(typeof ehDraw181==='function') ehDraw181();
-  }
-  if(!animate||reduced()||!svg){ done(); return; }
-  var ang=19.1066, sc=Math.sqrt(7);
-  svg.classList.add('eh181-zoom');
-  svg.style.transform='scale('+sc.toFixed(4)+') rotate('+ang+'deg)';
-  setTimeout(done, 1400);
-}
-
-function ehAfterDraw(){
-  var E=root.EH181; if(!E) return;
-  ehRewriteMsg();
-  if((E.level||0)>=3 && !E.busy && !E._pendingRoot){
-    E._pendingRoot=1;
-    setTimeout(function(){ ehReRootNow(!reduced()); }, reduced()?200:1200);
-  }
-}
+/* polish-v206: Endless Honeycomb re-root code removed. */
 
 /* -------- Deep Mandelbrot -------- */
 var EXD={worker:null,job:0,ready:0,cxQ:null,cyQ:null,spanQ:null,maxSlice:0,glitches:0,wiggles:0,unique:0,maxFrac:1,flat:0,atCap:0,lastPass:0,lastStep:0,iters:0};
@@ -3664,30 +3346,6 @@ function installDeep(){
     };
   });
 
-  hookDeep('ehDraw181', function(prev){
-    return function(){
-      var r=prev.apply(this,arguments);
-      try{ehAfterDraw()}catch(e){}
-      return r;
-    };
-  });
-  hookDeep('ehOpen181', function(prev){
-    return function(){
-      try{ if(root.EH181){ EH181.roots=0; EH181._pendingRoot=0; } }catch(e){}
-      return prev.apply(this,arguments);
-    };
-  });
-  hookDeep('ehFill181', function(prev){
-    return function(idx){
-      var E=root.EH181;
-      if(E && (E.level||0)>=3){
-        /* Should already be re-rooting; ignore stray fills. */
-        return;
-      }
-      return prev.apply(this,arguments);
-    };
-  });
-
   hookDeep('patExCanZoom106', function(prev){
     return function(span){
       var ex=PAT106&&PAT106.ex;
@@ -3824,17 +3482,6 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 else installDeep();
 
 
-function ehGotoExp(n){
-  n=Math.max(0,n|0);
-  var E=root.EH181; if(!E) return 0;
-  E.roots=Math.floor(n/3);
-  E.level=n%3;
-  E.filled=[0,0,0,0,0,0];
-  E.busy=false;
-  E._pendingRoot=0;
-  if(typeof ehDraw181==='function') ehDraw181();
-  return ehExp();
-}
 function mandelSetView(cx,cy,span){
   var F=FBITS, ex=PAT106&&PAT106.ex;
   EXD.cxQ=fpToDec(decToFp(String(cx),F),F,DEC_DIGITS);
@@ -3909,17 +3556,11 @@ root.IL181DEEP={
   version:181,
   sliceMs:SLICE_MS,
   minCell:MIN_PX,
-  ehMinCell:EH_MIN_PX,
   maxSlice:function(){return MAX_SLICE},
   lastLong:function(){return LAST_LONG},
   resetSlices:function(){MAX_SLICE=0;LAST_LONG=0},
   cellPx:cellPx,
   tooFine:tooFine,
-  ehExp:ehExp,
-  ehCountKindly:ehCountKindly,
-  ehMinCellPx:ehMinCellPx,
-  ehReRootNow:function(){ehReRootNow(false)},
-  ehRewriteMsg:ehRewriteMsg,
   fracOpenTruth:fracOpenTruth,
   fracDrawTruth:fracDrawTruth,
   resetMandelHome:function(){resetExQ(PAT106&&PAT106.ex)},
@@ -3937,18 +3578,13 @@ root.IL181DEEP={
   heighwayEdges:heighwayEdges,
   kochAreaRatio:kochAreaRatio,
   applyDeepGo:applyDeepGo,
-  ehGotoExp:ehGotoExp,
   mandelSetView:mandelSetView,
   t:t,
   ES:ES
 };
-root.ehGotoExp181=ehGotoExp;
 root.mandelSetView181=mandelSetView;
 
 root.fracOpenTruth181=fracOpenTruth;
-root.ehReRootNow181=function(){ehReRootNow(false)};
-root.ehExp181=ehExp;
-root.ehCountKindly181=ehCountKindly;
 
 })(typeof window!=='undefined'?window:this);
 /* Lamplight v182 — QA fixes for live v181 (hunt dots, Endless re-root on real taps,
@@ -4047,148 +3683,7 @@ function wrapPutImageData182(){
   proto.putImageData._v182=1;
 }
 
-/* ---- #2: real-tap fill path uses the hooked global draw, so re-root runs ---- */
-function litHexCount182(){
-  var stage=$('eh181stage');
-  var svg=stage&&stage.querySelector('svg');
-  if(!svg) return 0;
-  return svg.querySelectorAll('path.eh181-on').length;
-}
-function patchJarLine182(){
-  var msg=$('eh181msg');
-  if(!msg||typeof EH181!=='object') return;
-  var level=EH181.level||0;
-  var filled=(EH181.filled||[]).filter(Boolean).length;
-  if((EH181.roots||0)>=1 && level===0 && filled===0){
-    var hold=t182('Each tile you see holds everything you built before.');
-    var cur=msg.textContent||'';
-    if(cur && cur.indexOf(hold)<0){
-      var next=cur.replace(/\.+$/,'')+'. '+hold;
-      if(msg.textContent!==next) msg.textContent=next;
-    }
-    return;
-  }
-  if(level<1||level>=3) return;
-  if(filled<1) return;
-  var lit=litHexCount182();
-  var mid=1,i;for(i=0;i<level;i++) mid*=7;
-  if(!lit) lit=mid*(1+filled);
-  var line=t182('The middle tile has {mid}. {lit} are filled on the screen.',{mid:mid,lit:lit});
-  if(msg.textContent!==line) msg.textContent=line;
-}
-function ehFill182(idx){
-  var E=root.EH181;if(!E) return;
-  if(E.busy||E.level>=3||E.filled[idx]) return;
-  E.filled[idx]=1;
-  var draw=root.ehDraw181;
-  if(E.filled.filter(Boolean).length<6){
-    if(typeof draw==='function') draw();
-    patchJarLine182();
-    return;
-  }
-  E.busy=true;
-  if(typeof draw==='function') draw();
-  patchJarLine182();
-  var stage=$('eh181stage'), svg=stage&&stage.querySelector('svg');
-  var ang=19.1066, sc=Math.sqrt(7);
-  function next(){
-    E.level=Math.min(E.level+1,3);
-    E.filled=[0,0,0,0,0,0];
-    E.busy=false;
-    E.zooms=(E.zooms||0)+1;
-    try{if(E.zooms===1&&typeof earn124==='function') earn124('hex')}catch(e){}
-    if(typeof draw==='function') draw();
-    patchJarLine182();
-  }
-  if(!svg){next();return}
-  if(reduced182()){
-    svg.classList.add('eh181-fade');svg.style.opacity='0.2';
-    setTimeout(next,800);
-  }else{
-    svg.classList.add('eh181-zoom');
-    svg.style.transform='scale('+sc.toFixed(4)+') rotate('+ang+'deg)';
-    setTimeout(next,1400);
-  }
-}
-function rebindEndless182(){
-  var el=$('patterns');
-  if(!el||typeof PAT106!=='object'||PAT106.unit!=='endless') return;
-  var tile=el.querySelector('[data-pat="endless"]')||document.querySelector('#patterns [data-pat="endless"]');
-  /* palette / reset: point at the hooked globals */
-  el.querySelectorAll('[data-g181reset="endless"]').forEach(function(rst){
-    rst.onclick=function(){if(!EH181.busy&&typeof root.ehOpen181==='function') root.ehOpen181()};
-  });
-  el.querySelectorAll('[data-g181pal-i]').forEach(function(b){
-    b.onclick=function(){
-      EH181.pal=+b.getAttribute('data-g181pal-i');
-      if(typeof root.ehDraw181==='function') root.ehDraw181();
-      patchJarLine182();
-    };
-  });
-  /* rewrite mid-fill count after deep's jar line (rule 7: count what's drawn) */
-  try{if(root.IL181DEEP&&typeof IL181DEEP.ehRewriteMsg==='function') IL181DEEP.ehRewriteMsg()}catch(e){}
-  patchJarLine182();
-  void tile;
-}
-var _ehCap182=false;
-function onEndlessClick182(ev){
-  var t=ev.target&&ev.target.closest?ev.target.closest('button, [data-pat], [data-g181reset], [data-g181pal-i]'):null;
-  if(!t) return;
-  /* grid tile */
-  if(t.getAttribute&&t.getAttribute('data-pat')==='endless'){
-    ev.preventDefault();ev.stopPropagation();
-    if(ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-    if(typeof root.ehOpen181==='function') root.ehOpen181();
-    setTimeout(rebindEndless182,0);
-    return;
-  }
-  if(typeof PAT106!=='object'||PAT106.unit!=='endless') return;
-  if(t.getAttribute&&t.getAttribute('data-g181reset')==='endless'){
-    if(EH181&&EH181.busy){ev.preventDefault();ev.stopPropagation();if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();return}
-    ev.preventDefault();ev.stopPropagation();
-    if(ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-    if(typeof root.ehOpen181==='function') root.ehOpen181();
-    setTimeout(rebindEndless182,0);
-    return;
-  }
-  var stage=$('eh181stage');
-  if(stage&&stage.contains(t)&&t.tagName==='BUTTON'&&!t.getAttribute('data-g181reset')&&!t.getAttribute('data-g181pal-i')){
-    var btns=Array.prototype.slice.call(stage.querySelectorAll('button'));
-    var idx=btns.indexOf(t);
-    if(idx<0) return;
-    ev.preventDefault();ev.stopPropagation();
-    if(ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-    ehFill182(idx);
-  }
-}
-function watchEndless182(){
-  if(watchEndless182._on) return;
-  watchEndless182._on=1;
-  document.addEventListener('click',onEndlessClick182,true);
-  var ticking=false, lastSig='';
-  var obs=new MutationObserver(function(){
-    if(ticking) return;
-    ticking=true;
-    requestAnimationFrame(function(){
-      ticking=false;
-      if(typeof PAT106!=='object'||PAT106.unit!=='endless') return;
-      try{
-        var E=EH181||{};
-        var sig=[E.level,(E.filled||[]).join(''),E.roots,E.busy,E._pendingRoot,litHexCount182()].join('|');
-        if(sig===lastSig) return;
-        lastSig=sig;
-        rebindEndless182();
-        if((E.level||0)>=3&&!E.busy&&!E._pendingRoot&&!_ehCap182){
-          _ehCap182=true;
-          if(typeof root.ehDraw181==='function') root.ehDraw181();
-        }
-        if((E.level||0)<3) _ehCap182=false;
-      }catch(e){}
-    });
-  });
-  var el=$('patterns')||document.body;
-  if(el) obs.observe(el,{childList:true,subtree:true});
-}
+/* polish-v206: v182 Endless Honeycomb tap/rebind code removed. */
 
 /* ---- #3: Same Shape scale grows down, question stays readable ---- */
 function css182(){
@@ -4202,41 +3697,7 @@ function css182(){
   document.head.appendChild(s);
 }
 
-/* ---- #4: Float to the Sky at the seed cap (don't rely on a missing extraUI global) ---- */
-function atSeedCap182(g){
-  if(!g) return false;
-  if(g._rest) return true;
-  var cap=6;
-  try{if(root.IL154&&typeof IL154.capOf==='function') cap=IL154.capOf(g.shape)}catch(e){}
-  if((g.depth||0)>=cap) return true;
-  if(/as far as this seed grows|hasta aquí llega esta semilla/i.test(g.msg||'')) return true;
-  return false;
-}
-function ensureFloat182(){
-  var el=$('patterns');
-  if(!el||typeof PAT106!=='object'||PAT106.unit!=='grow') return;
-  var g=PAT106.grow;if(!g) return;
-  if(el.querySelector('[data-gaf3float]')) return;
-  if(!atSeedCap182(g)) return;
-  var btn=document.createElement('button');
-  btn.type='button';
-  btn.className='g3btn';
-  btn.setAttribute('data-gaf3float','1');
-  btn.textContent=t182('Float to the Sky');
-  btn.onclick=function(){
-    var gg=PAT106&&PAT106.grow;if(!gg) return;
-    var go=function(){try{if(root.IL154&&typeof IL154.floatSky==='function') IL154.floatSky()}catch(e){}};
-    if(!gg._rest){
-      gg._rest=1;
-      var c=$('patGrowCv');
-      if(root.IL154&&typeof IL154.fadeRest==='function') IL154.fadeRest(c,go);
-      else go();
-    }else go();
-  };
-  var bar=el.querySelector('[data-g181ctrl]')||el.querySelector('[data-gaf3ctrl]')||el.querySelector('.g181-row');
-  if(bar) bar.appendChild(btn);
-  else el.appendChild(btn);
-}
+/* polish-v206: v182 Sky-float button (atSeedCap182, ensureFloat182) removed. */
 
 /* ---- #5: cut Sound Draws tone on Back, hide, pagehide, Soft sounds off ---- */
 function stopSoundTone182(){
@@ -4302,22 +3763,6 @@ function wrapNav182(){
   window.addEventListener('blur',function(){/* do not cut on blur: moving between controls shouldn't kill the tone */});
 }
 
-function wrapGrow182(){
-  hook('patGrowDraw106',function(prev){
-    return function(){
-      var r=prev.apply(this,arguments);
-      try{ensureFloat182()}catch(e){}
-      return r;
-    };
-  });
-  hook('patGrowStep106',function(prev){
-    return function(){
-      var r=prev.apply(this,arguments);
-      try{ensureFloat182()}catch(e){}
-      return r;
-    };
-  });
-}
 function wrapHunt182(){
   hook('patExDraw106',function(prev){
     return function(){
@@ -4339,11 +3784,8 @@ function install(){
   css182();
   wrapPutImageData182();
   wrapHunt182();
-  watchEndless182();
-  wrapGrow182();
   wrapNav182();
   wrapSettle182();
-  try{rebindEndless182()}catch(e){}
 }
 
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',install);
@@ -4352,14 +3794,9 @@ else install();
 root.IL182={
   version:182,
   paintHuntDots:paintHuntDots182,
-  litHexCount:litHexCount182,
-  ehFill:ehFill182,
-  ensureFloat:ensureFloat182,
-  stopSoundTone:stopSoundTone182,
-  patchJarLine:patchJarLine182
+  stopSoundTone:stopSoundTone182
 };
 root.paintHuntDots182=paintHuntDots182;
-root.ehFill182=ehFill182;
 root.stopSoundTone182=stopSoundTone182;
 
 })(typeof window!=='undefined'?window:this);

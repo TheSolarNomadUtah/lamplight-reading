@@ -592,63 +592,11 @@ function soundOn185(){
   return root.LAMP_SFX!==false;
 }
 function ac185(){
-  try{if(typeof ac==='function'){var c=ac();if(c){instrumentCtx185(c);return c}}}catch(e){}
-  try{if(root.AC){if(root.AC.state==='suspended')root.AC.resume();instrumentCtx185(root.AC);return root.AC}}catch(e2){}
+  try{if(typeof ac==='function'){var c=ac();if(c){return c}}}catch(e){}
+  try{if(root.AC){if(root.AC.state==='suspended')root.AC.resume();return root.AC}}catch(e2){}
   return null;
 }
-var ehAllOsc185=[], ehCapture185=false;
-function instrumentCtx185(c){
-  if(!c||c._v185inst) return c;
-  c._v185inst=1;
-  try{
-    var orig=c.createOscillator.bind(c);
-    c.createOscillator=function(){
-      var o=orig();
-      if(ehCapture185) ehAllOsc185.push(o);
-      return o;
-    };
-  }catch(e){}
-  return c;
-}
-function withEhCapture185(fn){
-  ehCapture185=true;
-  try{return fn()}finally{ehCapture185=false}
-}
-function hookAc185(){
-  hook('ac',function(prev){
-    return function(){
-      var c=prev.apply(this,arguments);
-      instrumentCtx185(c);
-      return c;
-    };
-  });
-  try{if(root.AC) instrumentCtx185(root.AC)}catch(e){}
-  try{
-    [root.AudioContext, root.webkitAudioContext].forEach(function(C){
-      if(!C||!C.prototype||C.prototype.createOscillator._v185) return;
-      var prev=C.prototype.createOscillator;
-      C.prototype.createOscillator=function(){
-        var o=prev.apply(this,arguments);
-        if(ehCapture185) ehAllOsc185.push(o);
-        return o;
-      };
-      C.prototype.createOscillator._v185=1;
-    });
-  }catch(e2){}
-  try{
-    var SP=root.AudioScheduledSourceNode&&root.AudioScheduledSourceNode.prototype;
-    if(SP&&SP.start&&!SP.start._v185){
-      var prevS=SP.start;
-      SP.start=function(){
-        if(ehCapture185){
-          try{if(ehAllOsc185.indexOf(this)<0) ehAllOsc185.push(this)}catch(e){}
-        }
-        return prevS.apply(this,arguments);
-      };
-      SP.start._v185=1;
-    }
-  }catch(e3){}
-}
+/* polish-v206: the Endless Honeycomb oscillator capture (instrumentCtx185, hookAc185 and its AudioContext/AudioScheduledSourceNode patches) is removed. */
 
 function css185(){
   if($('il185css')) return;
@@ -812,184 +760,12 @@ function hideHoneyTile185(){
   }catch(e){}
 }
 
-/* ---- 4. Endless Honeycomb growth sound (Web Audio only) ---- */
-var ehNodes185=[];
-function ehChime185(i){
-  if(!soundOn185()) return;
-  var c=ac185(); if(!c) return;
-  try{if(c.state==='suspended') c.resume()}catch(e){}
-  withEhCapture185(function(){
-  var freqs=[261.63,293.66,329.63,392,440,523.25,392];
-  var f=freqs[Math.max(0,Math.min(freqs.length-1,i|0))];
-  var o=c.createOscillator(), g=c.createGain();
-  o.type='sine'; o.frequency.value=f;
-  var vol=(document.body&&document.body.classList.contains('bedtime'))?0.035:0.055;
-  var t=c.currentTime, atk=0.008, dur=0.85;
-  g.gain.setValueAtTime(0,t);
-  g.gain.linearRampToValueAtTime(vol,t+atk);
-  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  o.connect(g); g.connect(c.destination);
-  o.start(t); o.stop(t+dur+0.05);
-  ehNodes185.push({o:o,g:g});
-  o.onended=function(){try{o.disconnect();g.disconnect()}catch(e2){}};
-  });
-}
-function ehSwell185(){
-  if(!soundOn185()) return;
-  var c=ac185(); if(!c) return;
-  try{if(c.state==='suspended') c.resume()}catch(e){}
-  withEhCapture185(function(){
-  var o1=c.createOscillator(), o2=c.createOscillator(), g=c.createGain();
-  o1.type='sine'; o2.type='sine';
-  var t=c.currentTime;
-  o1.frequency.setValueAtTime(196.00,t);
-  o1.frequency.linearRampToValueAtTime(392.00,t+1.35);
-  o2.frequency.setValueAtTime(293.66,t);
-  o2.frequency.linearRampToValueAtTime(392.00,t+1.35);
-  var vol=(document.body&&document.body.classList.contains('bedtime'))?0.025:0.04;
-  g.gain.setValueAtTime(0,t);
-  g.gain.linearRampToValueAtTime(vol,t+0.008);
-  g.gain.linearRampToValueAtTime(vol*0.8,t+1.05);
-  g.gain.linearRampToValueAtTime(0,t+1.45);
-  o1.connect(g); o2.connect(g); g.connect(c.destination);
-  o1.start(t); o2.start(t);
-  o1.stop(t+1.5); o2.stop(t+1.5);
-  ehNodes185.push({o:o1,g:g},{o:o2,g:g});
-  });
-}
-function ehCellsNow185(){
-  var E=root.EH181||{};
-  var level=E.level||0, filled=(E.filled||[]).filter(Boolean).length;
-  var mid=1,i; for(i=0;i<level;i++) mid*=7;
-  return mid*(1+filled);
-}
-function ehToneAttach185(){
-  if(!soundOn185()) return;
-  var HT=root.HoneyTone;
-  if(!HT||typeof HT.attach!=='function') return;
-  withEhCapture185(function(){
-    HT.attach({
-      host:$('eh181stage')||$('patterns'),
-      cells:ehCellsNow185(),
-      isActive:function(){
-        try{return typeof PAT106==='object'&&PAT106.unit==='endless'&&!!$('eh181stage')}catch(e){return false}
-      }
-    });
-  });
-}
-function ehToneSync185(grow){
-  var HT=root.HoneyTone;
-  if(!HT) return;
-  if(typeof HT.isOn==='function'&&!HT.isOn()) ehToneAttach185();
-  withEhCapture185(function(){
-    if(grow&&typeof HT.grow==='function'&&HT.isOn()) HT.grow();
-    else if(typeof HT.setCells==='function'&&HT.isOn()) HT.setCells(ehCellsNow185());
-  });
-}
-function stopEhSound185(reason){
-  try{
-    var c=ac185();
-    var t=c?c.currentTime:0;
-    ehNodes185.forEach(function(n){
-      try{
-        if(n.g&&n.g.gain){
-          n.g.gain.cancelScheduledValues(t);
-          var cur=0;
-          try{cur=n.g.gain.value}catch(e0){}
-          n.g.gain.setValueAtTime(cur,t);
-          n.g.gain.linearRampToValueAtTime(0,t+0.008);
-        }
-        if(n.o) n.o.stop(t+0.05);
-      }catch(e){}
-    });
-    ehAllOsc185.forEach(function(o){
-      try{o.stop(t+0.01)}catch(e1){try{o.stop()}catch(e1b){}}
-    });
-  }catch(e2){}
-  ehNodes185=[];
-  var leftover=ehAllOsc185.slice();
-  ehAllOsc185=[];
-  ehCapture185=false;
-  try{if(root.HoneyTone&&typeof HoneyTone.detach==='function'&&HoneyTone.isOn()) HoneyTone.detach(reason||'left')}catch(e3){}
-  /* HoneyTone.detach schedules stop at t+0.7; force those leftover voices off now. */
-  leftover.forEach(function(o){
-    try{o.stop(t+0.01)}catch(e4){try{o.stop()}catch(e5){}}
-  });
-}
-function patchJar185(){
-  try{if(root.IL182&&typeof IL182.patchJarLine==='function') IL182.patchJarLine()}catch(e){}
-}
-function ehFill185(idx){
-  var E=root.EH181; if(!E) return;
-  if(E.busy||E.level>=3||E.filled[idx]) return;
-  E.filled[idx]=1;
-  var draw=root.ehDraw181;
-  var count=E.filled.filter(Boolean).length;
-  ehCapture185=true;
-  try{
-    ehChime185(count-1);
-    ehToneAttach185();
-    ehToneSync185(false);
-  }finally{ /* keep ehCapture185 true while the unit is open so later grow() voices are tracked */ }
-  if(count<6){
-    if(typeof draw==='function') draw();
-    patchJar185();
-    return;
-  }
-  E.busy=true;
-  if(typeof draw==='function') draw();
-  patchJar185();
-  ehSwell185();
-  var stage=$('eh181stage'), svg=stage&&stage.querySelector('svg');
-  var ang=19.1066, sc=Math.sqrt(7);
-  function next(){
-    E.level=Math.min(E.level+1,3);
-    E.filled=[0,0,0,0,0,0];
-    E.busy=false;
-    E.zooms=(E.zooms||0)+1;
-    try{if(E.zooms===1&&typeof earn124==='function') earn124('hex')}catch(e){}
-    if(typeof draw==='function') draw();
-    patchJar185();
-    ehToneSync185(true);
-  }
-  if(!svg){next();return}
-  if(reduced185()){
-    svg.classList.add('eh181-fade');svg.style.opacity='0.2';
-    setTimeout(next,800);
-  }else{
-    svg.classList.add('eh181-zoom');
-    svg.style.transform='scale('+sc.toFixed(4)+') rotate('+ang+'deg)';
-    setTimeout(next,1400);
-  }
-}
-function onEndlessClick185(ev){
-  if(typeof PAT106!=='object'||PAT106.unit!=='endless') return;
-  var t=ev.target&&ev.target.closest?ev.target.closest('button'):null;
-  if(!t) return;
-  var stage=$('eh181stage');
-  if(stage&&stage.contains(t)&&t.tagName==='BUTTON'&&!t.getAttribute('data-g181reset')&&!t.getAttribute('data-g181pal-i')){
-    var btns=Array.prototype.slice.call(stage.querySelectorAll('button'));
-    var idx=btns.indexOf(t);
-    if(idx<0) return;
-    ev.preventDefault();
-    ev.stopPropagation();
-    if(ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-    ehFill185(idx);
-  }
-}
+/* polish-v206: Endless Honeycomb growth sound (ehChime185, ehSwell185, HoneyTone attach, stopEhSound185, ehFill185, onEndlessClick185) removed. */
 function onLoomReset185(ev){
   var t=ev.target&&ev.target.closest&&ev.target.closest('[data-g181reset="loom"]');
   if(t) loomStopSpin185();
 }
 
-function leavingEndless185(nextId, nextUnit){
-  try{
-    if(typeof PAT106!=='object'||PAT106.unit!=='endless') return false;
-  }catch(e){return false}
-  if(nextId&&nextId!=='patterns') return true;
-  if(nextUnit!==undefined&&nextUnit!=='endless') return true;
-  return false;
-}
 function leavingLoom185(nextId, nextUnit){
   try{
     if(typeof PAT106!=='object'||PAT106.unit!=='loom') return false;
@@ -1004,7 +780,6 @@ function wrapNav185(){
     return function(u){
       var was=null;
       try{was=typeof PAT106==='object'&&PAT106.unit}catch(e){}
-      if(was==='endless'&&u!=='endless'){ try{stopEhSound185('left')}catch(e2){} }
       if(was==='loom'&&u!=='loom'){ try{loomStopSpin185()}catch(e3){} }
       if(u==='loom'){ try{if(root.LOOM181) LOOM181.spinOn=false}catch(e4){} }
       var r=prev.apply(this,arguments);
@@ -1020,7 +795,6 @@ function wrapNav185(){
   hook('showCore10_97',function(prev){
     return function(id){
       try{
-        if(leavingEndless185(id)) stopEhSound185('left');
         if(leavingLoom185(id)) loomStopSpin185();
       }catch(e){}
       var r=prev.apply(this,arguments);
@@ -1034,23 +808,12 @@ function wrapNav185(){
     return function(id){
       var r=prev.apply(this,arguments);
       try{
-        if(id!=='patterns'){ stopEhSound185('left'); loomStopSpin185(); }
+        if(id!=='patterns'){ loomStopSpin185(); }
         else { hideHoneyTile185(); stripHunt185(); }
       }catch(e){}
       return r;
     };
   });
-  hook('lampSfxSet73',function(prev){
-    return function(on){
-      var r=prev.apply(this,arguments);
-      try{if(!on) stopEhSound185('muted')}catch(e){}
-      return r;
-    };
-  });
-  document.addEventListener('visibilitychange',function(){
-    if(document.hidden) stopEhSound185('hidden');
-  });
-  window.addEventListener('pagehide',function(){ stopEhSound185('pagehide'); });
 }
 
 function hookLoomDraw185(){
@@ -1355,20 +1118,15 @@ function patchTraceStrokes185(){
 
 function install(){
   css185();
-  hookAc185();
   hookLoomDraw185();
   wrapPaint185();
   patchTraceStrokes185();
   installFeedback185();
   installHuntGone185();
   wrapNav185();
-  /* Window capture runs before v182's document capture, so the kid path hits ehFill185. */
-  window.addEventListener('click',onEndlessClick185,true);
   window.addEventListener('click',onLoomReset185,true);
   watchDom185();
   try{hideHoneyTile185();stripHunt185()}catch(e){}
-  root.ehFill182=ehFill185;
-  try{if(root.IL182) IL182.ehFill=ehFill185}catch(e2){}
 }
 
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',install);
@@ -1381,10 +1139,6 @@ root.IL185={
   loomStartSpin:loomStartSpin185,
   loomStopSpin:loomStopSpin185,
   loomCircleCount:loomCircleCount185,
-  ehFill:ehFill185,
-  ehChime:ehChime185,
-  ehSwell:ehSwell185,
-  stopEhSound:stopEhSound185,
   stripHunt:stripHunt185,
   setPaintBarHeight:setPaintBarHeight185,
   paintRefit:paintRefit185,
@@ -1395,8 +1149,6 @@ root.IL185={
 };
 root.FEEDBACK_EMAIL185=FEEDBACK_EMAIL185;
 root.setPaintBarHeight185=setPaintBarHeight185;
-root.ehFill185=ehFill185;
-root.stopEhSound185=stopEhSound185;
 root.loomApplyBloom185=loomApplyBloom185;
 
 })(typeof window!=='undefined'?window:this);

@@ -206,7 +206,7 @@ function css(){
   '#patterns.gm-mode-on #patGrowCv, #patterns.gm-mode-on .v198tower, #patterns.gm-mode-on .v198pal,'+
   '#patterns.gm-mode-on [data-gaf3breathe], #patterns.gm-mode-on [data-gaf3hold],'+
   '#patterns.gm-mode-on button[onclick*="patGrowStep106"], #patterns.gm-mode-on button[onclick*="patGrowNew106"],'+
-  '#patterns.gm-mode-on button[onclick*="patGrowKeep106"], #patterns.gm-mode-on button[onclick*="patGrowSet106"],'+
+  '#patterns.gm-mode-on button[onclick*="patGrowSet106"],'+
   '#patterns.gm-mode-on #patGrowMsg, #patterns.gm-mode-on #patGrowHint, #patterns.gm-mode-on .g181-row,'+
   '#patterns.gm-mode-on button[onclick*="patGrowReset"], #patterns.gm-mode-on button[onclick*="patGrowTwist106"],'+ 
   '#patterns.gm-mode-on [data-grow-zoom-hint], #patterns.gm-mode-on .pat-row, #patterns.gm-mode-on .g3row{display:none!important}'+

@@ -3,7 +3,7 @@
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <link rel="icon" href="../favicon.ico">
 <style>
-:root{--bg:#f6f1e7;--card:#fffdf8;--ink:#2f2a24;--soft:#7a6f60;--gold:#c28500;--line:#d8cdb8;--chip:#fffdf8;--nightshade:rgba(18,14,24,.35)}
+:root{--bg:#f6f1e7;--card:#fffdf8;--ink:#2f2a24;--soft:#7a6f60;--gold:#8a5a00;--line:#d8cdb8;--chip:#fffdf8;--nightshade:rgba(18,14,24,.35)}
 html.dark{--bg:#120e18;--card:#1d1726;--ink:#f6ecd8;--soft:#bfb3a0;--gold:#e6b454;--line:#4a3e55;--chip:#2a2233;--nightshade:rgba(18,14,24,.45)}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Georgia,serif}
 main{max-width:760px;margin:auto;padding:16px}
@@ -15,6 +15,7 @@ button,select,input[type=text]{background:var(--chip);border:1px solid var(--lin
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 input[type=range]{width:100%;height:56px;accent-color:var(--gold)}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#home{display:inline-flex;align-items:center;gap:4px}#home .homeart{width:1.35em;height:1.35em;flex-shrink:0}
 #back{color:var(--gold);min-height:56px;min-width:56px;display:inline-flex;align-items:center;text-decoration:none;padding:8px 12px}
 svg{width:100%;height:auto;display:block}
 .sl{cursor:pointer}
@@ -27,7 +28,7 @@ details.tell{margin-top:8px}details.tell>summary{min-height:56px;display:flex;al
 .note{font-size:.95rem;margin:.4em 0}
 </style></head><body><main>
 <div class="top"><a id="back" href="../index.html?from=patterns">← Lamplight</a><h1 id="t_title">Year Wheel</h1>
-<div class="row"><button type="button" id="theme" aria-pressed="false">Light</button><button type="button" id="lang">Español</button></div></div>
+<div class="row"><button type="button" id="home" data-lp206home="1"><svg class="homeart" viewBox="0 0 100 100" width="100" height="100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="47" fill="#fff2d8" stroke="#72583f" stroke-width="2"/><g fill="#c2bdac" stroke="#6b5440" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 46L50 14L88 46M23 40V86H77V40" fill="#d5ac87"/><path d="M42 63H61V86H42Z" fill="#eacb96"/><path d="M28 51H39V62H28Z" fill="#b8d9e8"/></g></svg><span id="home_t">Home</span></button><button type="button" id="theme" aria-pressed="false">Light</button><button type="button" id="lang">Español</button></div></div>
 <p class="soft" id="t_intro">Tap a month on the wheel.</p>
 <section>
 <div class="row"><button type="button" id="hemi"></button><button type="button" id="reset">Today</button></div>
@@ -84,7 +85,7 @@ h2t:"Días festivos en países de habla hispana",hols2:[["Día de los Reyes Mago
 math:y=>`<p>Un año tiene <b>12 meses</b> y <b>365 días</b>. Son unas <b>52 semanas</b>, porque 52 × 7 = 364, más 1 día extra.</p><p>La Tierra tarda unos <b>365¼ días</b> en dar la vuelta al Sol. Cuatro cuartos hacen un día entero, así que cada 4 años agregamos el <b>29 de febrero</b>: un <b>año bisiesto</b> de 366 días. (Los años que terminan en 00 no lo tienen, salvo si se dividen entre 400, como el 2000).</p><p>${y} ${leap(y)?"es":"no es"} bisiesto. El próximo año bisiesto es ${nextLeap(y)}.</p>`,
 today:"¡Es hoy!",days:n=>`${n==1?"Falta":"Faltan"} ${n} día${n==1?"":"s"} (unas ${(n/7).toFixed(1)} semanas)`,ago:n=>`Fue hace ${n} día${n==1?"":"s"}.`,del:"quitar"}};
 const X={en:{
-  back:"← Patterns Everywhere",
+  back:"← Patterns Everywhere",home:"Home",
   themeLight:"Light",themeDark:"Dark",
   hemiN:"Northern half of Earth",hemiS:"Southern half of Earth",
   slices:"Bigger slices are longer months. January starts at the top.",
@@ -95,7 +96,7 @@ const X={en:{
   southNote:"On the southern half, seasons are the other way around: June is winter and December is summer.",
   until:"How many days until…"
 },es:{
-  back:"← Patrones en todas partes",
+  back:"← Patrones en todas partes",home:"Inicio",
   themeLight:"Claro",themeDark:"Oscuro",
   hemiN:"Hemisferio norte",hemiS:"Hemisferio sur",
   slices:"Las rebanadas más grandes son los meses más largos. Enero empieza arriba.",
@@ -249,6 +250,7 @@ $("hadd").onclick=()=>{
   const own=JSON.parse(localStorage.yw_own||"[]");own.push({n,d});localStorage.yw_own=JSON.stringify(own);$("hn").value="";hols();
 };
 $("day").oninput=orbit;
+$("home").onclick=()=>{location.href="../index.html"+(lang==="es"?"?lang=es":"")};
 $("lang").onclick=()=>{lang=lang=="en"?"es":"en";localStorage.yw_lang=lang;all()};
 $("theme").onclick=themeToggle;
 $("hemi").onclick=()=>{hemi=hemi==="N"?"S":"N";localStorage.yw_hemi=hemi;all()};
@@ -283,6 +285,7 @@ function all(){
   $("theme").textContent=dark?TX("themeDark"):TX("themeLight");
   $("theme").setAttribute("aria-pressed",dark?"true":"false");
   $("back").textContent=TX("back");
+  $("home_t").textContent=TX("home");$("home").setAttribute("aria-label",TX("home"));
   $("back").setAttribute("href","../index.html?from=patterns"+(lang==="es"?"&lang=es":""));
   fillMonths($("hm"));fillMonths($("um"));
   const now=new Date();

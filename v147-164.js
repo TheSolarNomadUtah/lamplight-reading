@@ -2246,13 +2246,7 @@ function maybeRest(){
 function skyKey(){return 'lamp_gaf3sky@'+pid()}
 function skyLoad(){try{var r=rG(skyKey());return r?JSON.parse(r):{rings:[]}}catch(ex){return {rings:[]}}}
 function skySave(d){rS(skyKey(),JSON.stringify({rings:(d.rings||[]).slice(-6)}))}
-function floatSky(){
-  var g=grow(),data=skyLoad(),pts=starPts();
-  data.rings.push({shape:g.shape||'tree',dots:pts,when:(typeof lampDay74==='function'?lampDay74():'')});
-  skySave(data);
-  g.msg=t("It's in the Sky.");
-  if(typeof patGrowDraw106==='function')patGrowDraw106();
-}
+/* polish-v206: floatSky() and the Sky-float button removed (Ignacio 12 Dec 9:46 PM). Rings already floated stay in lamp_gaf3sky@ and still show on Home via paintSky/skyLoad. */
 function paintSky(host){
   var data=skyLoad(),rings=data.rings||[],wrap,sky,i,j,pts,btn,x,y;
   if(!rings.length||!host)return;
@@ -2348,9 +2342,6 @@ function extraUI(){
     html+='<button type="button" class="g3btn" data-gaf3mod="1">'+e(t('Mod {n}',{n:String(g.angle===5?5:g.angle===3?3:2)}))+'</button>';
   }
   if(!rd())html+='<button type="button" class="g3btn" data-gaf3breathe="1" aria-pressed="'+(g._br?'true':'false')+'">'+e(g._br?t('Pause'):t('Breathe'))+'</button>';
-  if(g._rest||(g.depth||0)>=capOf(g.shape)){
-    html+='<button type="button" class="g3btn" data-gaf3float="1">'+e(t('Float to the Sky'))+'</button>';
-  }
   row.innerHTML=html;
   var b=row.querySelector('[data-gaf3season]');
   if(b)b.onclick=function(){g.season=((g.season||0)+1)%4;if(typeof patGrowDraw106==='function')patGrowDraw106()};
@@ -2366,8 +2357,6 @@ function extraUI(){
     b.onpointerdown=function(){if(g._br)HOLD=1};
     ['pointerup','pointerleave','pointercancel'].forEach(function(n){b.addEventListener(n,function(){if(g._br)HOLD=0})});
   }
-  b=row.querySelector('[data-gaf3float]');
-  if(b)b.onclick=function(){if(!g._rest){g._rest=1;var c=document.getElementById('patGrowCv');fadeRest(c,floatSky)}else floatSky()};
 
   if((g.depth||0)>=capOf(g.shape)&&!g._rest&&!(g.msg&&/as far as this seed grows/i.test(g.msg))&&!g.msg)g.msg=t('It found its rest.');
   /* jar */
@@ -2427,7 +2416,7 @@ function install(){
   hook('afterShow95',function(prev){return function(id){var r=prev.apply(this,arguments);try{if(id==='patterns')extraUI();if(id==='today'||id==='home'||id==='look'){var h=document.querySelector('.today64')||document.getElementById('today')||document.getElementById(id);if(h)paintSky(h)}}catch(ex){}return r}});
 }
 
-root.IL154={version:154,shapes:function(){return shapes().slice()},copies:copies,capOf:capOf,gasket:gasket,starPts:starPts,install:install,floatSky:floatSky,skyLoad:skyLoad,FRI:FRI,SHR:SHR,sing:sing,ink:ink,startBreath:startBreath,stopBreath:stopBreath,fadeRest:fadeRest,sunN:sunN,fibArms:fibArms};
+root.IL154={version:154,shapes:function(){return shapes().slice()},copies:copies,capOf:capOf,gasket:gasket,starPts:starPts,install:install,skyLoad:skyLoad,FRI:FRI,SHR:SHR,sing:sing,ink:ink,startBreath:startBreath,stopBreath:stopBreath,fadeRest:fadeRest,sunN:sunN,fibArms:fibArms};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);
 else install();
 })(typeof window!=='undefined'?window:this);
@@ -3116,19 +3105,6 @@ function scheduleLooks(root){
   if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:800});
   else setTimeout(run,0);
 }
-function wrapFloat(){
-  if(typeof IL154!=='object'||typeof IL154.floatSky!=='function'||IL154.floatSky._v157)return;
-  var prev=IL154.floatSky;
-  function next(){
-    var g=grow();
-    if(g)g._rest=1;
-    var r=prev.apply(this,arguments);
-    keepSky(g);
-    return r;
-  }
-  next._v157=1;next._base=prev._base||prev;
-  IL154.floatSky=next;
-}
 function hookLooks(){
   if(typeof friendPickerAttach101==='function'&&!friendPickerAttach101._v157){
     var prev=friendPickerAttach101;
@@ -3151,7 +3127,6 @@ function install(){
   if(install._on)return;install._on=1;
   if(typeof IL155==='object')IL155.jarSVG=jarSVG;
   wrapParse();
-  wrapFloat();
   protectSky();
   hook('patGrowDraw106',function(prev){return function(){var r=prev.apply(this,arguments);try{fixJar()}catch(ex){}return r}});
   hook('afterShow95',function(prev){return function(id){var r=prev.apply(this,arguments);try{if(id==='patterns')fixJar()}catch(ex){}return r}});

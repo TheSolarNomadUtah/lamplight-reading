@@ -161,7 +161,7 @@ Leo stepped back. The edge of his big shape was bumpy, not straight. It was not 
 Leo grinned. "Then I will draw one big outline, and pretend every one of them is inside."`,
  hook:'Seven groups of seven.',
  takeaway:'Groups of groups grow fast: 7, then 7 × 7 = 49, then 7 × 7 × 7 = 343.',
- coach:['Use hexagon graph paper or the Endless Honeycomb in the app.','Count one flower (7), then count the flowers (7), and multiply.','Notice with your child: the bumpy shape is not a hexagon, but copies of it still fit together.'],
+ coach:['Use hexagon graph paper.','Count one flower (7), then count the flowers (7), and multiply.','Notice with your child: the bumpy shape is not a hexagon, but copies of it still fit together.'],
  talk:['Why was the edge bumpy?','How could you count 49 tiles without counting one by one?'],
  words:['hexagon','carefully','flowers','bumpy','copies','outline'],
  q:[['How many tiles are in one flower?',['seven','six','forty-nine'],0],['What is seven times seven?',['forty-nine','fourteen','seventy'],0]]},

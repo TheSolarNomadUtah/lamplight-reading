@@ -273,7 +273,6 @@ function patGrowDraw106(){
    <button type="button" class="p" onclick="patGrowStep106()">${patT('Grow')}</button>
    <button type="button" onclick="patGrowTwist106(-4)">${patT('Bendier')}</button>
    <button type="button" onclick="patGrowTwist106(4)">${patT('Straighter')}</button>
-   <button type="button" onclick="patGrowKeep106()">${patT('Keep')}</button>
   </div>
   <p class="soft" id="patGrowMsg">${g.msg?patEsc(g.msg):''}</p>
   <div id="patNature106"></div>
@@ -345,14 +344,7 @@ function patGrowTwist106(d){
  else g.angle=Math.max(8,Math.min(70,g.angle+d));
  patGrowDraw106();
 }
-function patGrowKeep106(){
- const g=PAT106.grow;
- if(!g.depth){g.msg=patT('Grow it a little first, then you can keep it.');patGrowDraw106();return}
- const r=patGalKeep(patGrowRecipe106(),patT({tree:'Tree',sunflower:'Sunflower',triangle:'Triangle',dragon:'Dragon'}[g.shape]||'A pattern'));
- if(!r.ok&&r.full){g.msg=patT('The gallery is full. Hold one picture to let it go, then you can keep this one.');patGrowDraw106();return}
- g.msg=r.grew?patT('Kept. The one who is with you grew a little.'):patT('Kept on this device.');
- patGrowDraw106();
-}
+/* polish-v206: patGrowKeep106 (the Grow Keep button) removed at Ignacio's request, 12 Dec 9:49 PM. Saved gallery data (lamp_fractals106@) is not touched; patGalKeep/patGalLoad stay for Zoom and the gallery store. */
 function patNatureCard106(){
  const host=$('patNature106');if(!host||host.dataset.on)return;
  host.dataset.on='1';

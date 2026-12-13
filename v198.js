@@ -513,7 +513,7 @@ function tower(){
   var el=document.getElementById('patterns'),g=G();if(!el||!g||!inGrow())return;
   var host=el.querySelector('[data-v198tower]');
   if(!host){host=document.createElement('section');host.className='v198tower';host.setAttribute('data-v198tower','1');host.setAttribute('aria-label',t('How many?'));
-    var anchor=el.querySelector('[data-v198float]')||el.querySelector('[data-g181ctrl]')||el.querySelector('button[onclick*="patGrowKeep106"]');
+    var anchor=el.querySelector('[data-g181ctrl]')||el.querySelector('button[onclick*="patGrowStep106"]');
     var a2=anchor&&(anchor.closest('.g181-row,.pat-row')||anchor);
     if(a2&&a2.parentNode)a2.parentNode.insertBefore(host,a2.nextSibling);else el.appendChild(host)}
   var s=sh(g),d=Math.max(0,g.depth|0),lv=levelCounts(g),add=MODE[s]==='add',max=1,i,total=0;
@@ -560,14 +560,7 @@ function msgs(){
   var end=atEnd(g)&&d>0&&!g._rest&&!/in the Sky|en el Cielo/.test(base);
   var txt=g._rest?t('It found its rest.'):(end?(base?base+' ':'')+cap:base);
   if(m.textContent!==txt)m.textContent=txt;
-  var fl=el.querySelector('[data-v198float]');
-  var wantF=(end||g._rest)&&!/in the Sky|en el Cielo/.test(String(g.msg||''));
-  if(wantF&&!fl){
-    fl=document.createElement('button');fl.type='button';fl.className='g3btn';fl.setAttribute('data-v198float','1');fl.textContent=t('Float to the Sky');
-    fl.onclick=function(){try{if(root.IL154&&typeof IL154.floatSky==='function')IL154.floatSky()}catch(e){}};
-    var row=el.querySelector('[data-g181ctrl]')||el.querySelector('button[onclick*="patGrowKeep106"]');
-    if(row&&row.parentNode){if(row.matches&&row.matches('[data-g181ctrl]'))row.appendChild(fl);else row.parentNode.insertBefore(fl,row.nextSibling)}else el.appendChild(fl);
-  }else if(!wantF&&fl)fl.parentNode.removeChild(fl);
+  /* polish-v206: the Sky-float button is gone; nothing is added at the end of a grow */
   var br=el.querySelector('[data-gaf3breathe]');
   if(br&&!br._v198){br._v198=1;
     br.onclick=function(){if(ST.breathT){breathStop();}else breathStart();msgs()};
@@ -579,7 +572,7 @@ function msgs(){
 function breathStop(){if(ST.breathT){clearTimeout(ST.breathT);ST.breathT=0}ST.hold=0;var g=G();if(g)g._br=0}
 function breathStart(){
   var g=G();if(!g||reduced())return;breathStop();g._rest=0;
-  /* at the end Breathe just stops: the finished fractal stays, and Float to the Sky shows (never a fade) */
+  /* at the end Breathe just stops: the finished fractal stays (never a fade) */
   if(atEnd(g)){g._br=0;msgs();return}
   g._br=1;
   function tick(){
@@ -647,7 +640,7 @@ function hideOld(el){
   el.querySelectorAll('.pat-row,.g3row').forEach(function(r){
     if(r.querySelector('button[onclick*="patGrowSet106(\'shape\'"],button[onclick*="patGrowSet106(\'pal\'"]'))r.classList.add('v198hide');
   });
-  el.querySelectorAll('[data-gaf3friends],[data-gaf3more],[data-gaf3jar],[data-gaf3float]').forEach(function(n){n.classList.add('v198hide')});
+  el.querySelectorAll('[data-gaf3friends],[data-gaf3more],[data-gaf3jar]').forEach(function(n){n.classList.add('v198hide')});
   var pal=el.querySelector('[data-g181pal]'),cv=document.getElementById('patGrowCv');
   if(pal&&cv){var row=el.querySelector('.v198pal');if(!row){row=document.createElement('div');row.className='v198pal';row.setAttribute('role','group');row.setAttribute('aria-label',t('Colors'))}
     if(pal.parentNode!==row)row.appendChild(pal);if(row.nextElementSibling!==cv)cv.parentNode.insertBefore(row,cv)}
@@ -875,7 +868,7 @@ function install(){
     var q=0;el._v198obs=new MutationObserver(function(){
       if(q)return;q=1;requestAnimationFrame(function(){q=0;
         if(!inGrow()){/* LESSON 30: no Grow chrome of ours on any other screen */
-          el.querySelectorAll('[data-v198tower],[data-v198seeds],.v198pal,#v198lit,[data-v198float]').forEach(function(n){if(n.parentNode)n.parentNode.removeChild(n)});breathStop();return}
+          el.querySelectorAll('[data-v198tower],[data-v198seeds],.v198pal,#v198lit').forEach(function(n){if(n.parentNode)n.parentNode.removeChild(n)});breathStop();return}
         var cv=document.getElementById('patGrowCv');
         if(cv&&!cv._v198own){rerender()}
         tidy();try{el._v198obs.takeRecords()}catch(e){}
