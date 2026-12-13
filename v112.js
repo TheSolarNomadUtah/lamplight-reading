@@ -482,6 +482,8 @@ function skyDraw112(){
 }
 
 function skyTurtleMark112(x,y,ink){
+ // turtle-v7.js (Art Director v7 side turtle) supplies the mark when loaded; null falls through to the original below
+ if(typeof window.skyTurtleMarkV7==='function'){const v7=window.skyTurtleMarkV7(x,y,ink);if(v7)return v7}
  // tiny original turtle, quiet on the rim
  return `<g class="skyTurtle112" transform="translate(${(x-8).toFixed(1)} ${(y-7).toFixed(1)})" aria-hidden="true">
   <ellipse cx="8" cy="8" rx="6.2" ry="4.6" fill="#7d9574" stroke="#72583f" stroke-width=".8"/>
