@@ -82,7 +82,7 @@ async function dynScan(p,tag,oldSigs){ /* any old-only art signature in the rend
    const files=o&&o.files?(Array.isArray(o.files)?o.files.map(x=>x.u||x.url||x.path||x.name||x[0]||JSON.stringify(x)):Object.keys(o.files)):[];
    rec(files.some(x=>/turtle-v7b-v210\.js/.test(String(x))),f+' lists turtle-v7b-v210.js')}
   /* AD files vs shipped art: the embedded art is the handoff art, byte for byte */
-  const js=fs.readFileSync(TREE+'/turtle-v7b-v210.js','utf8');
+  let js='';try{js=fs.readFileSync(TREE+'/turtle-v7b-v210.js','utf8')}catch(e){}
   const emb=x=>js.indexOf(JSON.stringify(x).slice(1,-1))>=0;
   rec(emb(REF.tuck),'embedded tuck art = turtle-tuck.svg');rec(emb(REF.swim),'embedded swim art = turtle-swim.svg');rec(emb(REF.lookup),'embedded lookup art = turtle-lookup.svg');
   rec(emb(REF.hillInner),'embedded hill inner = hillTurtle-inner recipe');rec(emb(REF.scInner),'embedded sound-card inner = SCART101 recipe');
