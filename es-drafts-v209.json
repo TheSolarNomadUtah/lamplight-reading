@@ -1,0 +1,23 @@
+{
+  "_status": "DRAFT for v209 (Draw a song), waiting for the Spanish reviewer. Spanish is frozen, so NONE of this is in lang/es.json. Until approved, these strings show in English on the Spanish page, except existing Spanish keys already in lang/es.json.",
+  "_where": "draw-song-v209.js (Music Box tile and the Draw a song screen).",
+  "_already_in_es_json": [
+    "Music Box",
+    "Play again",
+    "Stop"
+  ],
+  "strings": {
+    "Draw a song": "Dibuja una canción",
+    "Trace a line and hear it sing.": "Traza una línea y escúchala cantar.",
+    "Trace a loop or a path. Higher lines sing higher notes, and a longer line makes a longer song.": "Traza un círculo o un camino. Las líneas más altas cantan notas más agudas, y una línea más larga hace una canción más larga.",
+    "Drawing area. Trace a loop or a path with your finger or mouse.": "Área de dibujo. Traza un círculo o un camino con el dedo o el ratón.",
+    "Trace a loop or a path with your finger.": "Traza un círculo o un camino con el dedo.",
+    "That line was a little short. Try a longer one.": "Esa línea fue un poco corta. Prueba con una más larga.",
+    "Listen to your song.": "Escucha tu canción.",
+    "Your song is ready.": "Tu canción está lista.",
+    "Sounds are off, so the beads glow quietly.": "Los sonidos están apagados, así que las cuentas brillan en silencio.",
+    "Draw again": "Dibujar otra vez",
+    "Try a loop": "Probar un círculo",
+    "Your song plays with the Music Box bells and stays on this device.": "Tu canción suena con las campanas de la Caja de música y se queda en este dispositivo."
+  }
+}
