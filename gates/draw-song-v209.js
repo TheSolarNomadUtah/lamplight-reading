@@ -287,8 +287,9 @@ async function single(b){
  let diff='';try{diff=cp.execSync('git diff --name-only '+BASESHA+' -- audio lang',{cwd:TREE}).toString().trim()}catch(e){diff='ERR '+e.message}
  check(diff==='','no audio/ or lang/ file changed since '+BASESHA+' (no voice or recording touched)',diff);
  const sw=fs.readFileSync(path.join(TREE,'sw.js'),'utf8'),idx=fs.readFileSync(path.join(TREE,'index.html'),'utf8');
- check(/const C='lamplight-v204r31'/.test(sw),'sw cache is lamplight-v204r31 (above live r28)');
+ check(/const C='lamplight-v204r34'/.test(sw),'sw cache is lamplight-v204r34 (rebased on live 411b4b5 r30)');
  check(/'draw-song-v209\.js'/.test(sw),'sw precaches draw-song-v209.js');
+ check(/'sound-ear-v208\.js'/.test(sw)&&idx.indexOf('sound-ear-v208.js')>0,'sw precaches sound-ear-v208.js and index.html loads it (the ear survived the rebase)');
  check((idx.match(/draw-song-v209\.js/g)||[]).length===1&&idx.indexOf('draw-song-v209.js')>idx.indexOf('endless.js'),'index.html loads draw-song-v209.js once, after endless.js');
  const off=JSON.parse(fs.readFileSync(path.join(TREE,'offline.json'),'utf8'));
  check(off.files.some(f=>f[0]==='draw-song-v209.js')&&off.bytes<20971520,'offline.json lists the file and stays under 20,971,520 B',{bytes:off.bytes});
