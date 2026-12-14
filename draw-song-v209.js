@@ -148,7 +148,11 @@ function css(){
     '.lp209 canvas:focus-visible{outline:3px solid #E6B454;outline-offset:-3px}'+
     '.lp209 .lp209-status{min-height:1.5em;margin:6px 2px}'+
     '.lp209 .lp209-row button{min-height:56px;min-width:56px;padding:10px 20px;font-size:1.05em}'+
-    '.lp209 .lp209-row button[hidden]{display:none}';
+    '.lp209 .lp209-row button[hidden]{display:none}'+
+    /* _lpDrawSongFab209: keep every Draw a song control clear of the floating Home button (#fhome, v20: inset-inline-start 10px, 44px wide, so it ends at 54px).
+       QA on 0724357: at 320/360 #fhome covered the left ~11px of Stop and Try a loop. The card starts 20px in, so 46px inline-start padding
+       puts the content at 66px or more (controls were at 43px). Home stays visible and tappable. */
+    '#lp209ds.lp209{padding-inline-start:46px}';
   document.head.appendChild(s);
 }
 function colors(){
