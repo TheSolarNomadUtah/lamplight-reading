@@ -1,0 +1,134 @@
+/* gates/phns-steer-v211.js : behaviour gate for the Dec 15 6:02 PM additions + QA low items (LB-61 rebase on privacy r40).
+   usage: PSTEER_BASE=http://127.0.0.1:9871 node gates/phns-steer-v211.js
+   env: PSTEER_BASE (local server only), PSTEER_MIN (minimum checks, default 60), PSTEER_OUT (json results)
+   Fails when fewer checks than PSTEER_MIN ran. Must FAIL on base 44bce85 (r40) and on 2f76988.
+   1 fold: Planet stories + sea-turtle fact behind one button below Sky Tonight, closed by default, >=44 px, keyboard Enter/Space, tap opens/closes.
+   2 Planet Order: opened 20 times, tray never already in order; solve path completes.
+   3 320 px: star buttons >= 44 px.
+   4 320 px: floating Home never overlaps the Pattern Hunt cards or the fact card. */
+const {chromium}=require('playwright-core');const fs=require('fs');
+const BASE=process.env.PSTEER_BASE||'http://127.0.0.1:9871';
+const MIN=+(process.env.PSTEER_MIN||60);
+const OUT=process.env.PSTEER_OUT||'';
+let pass=0,fail=0;const results=[];
+function check(name,ok,info){if(ok)pass++;else fail++;results.push({name,ok:!!ok,info:info===undefined?'':info});console.log((ok?'PASS ':'FAIL ')+name+(info===undefined?'':' '+JSON.stringify(info).slice(0,300)))}
+const IDS=['mercury','venus','earth','mars','jupiter','saturn','uranus','neptune'];
+
+async function open(b,W,look,lang){
+ const ctx=await b.newContext({viewport:{width:W,height:W<700?844:900},serviceWorkers:'block',hasTouch:W<700,isMobile:W<700});
+ await ctx.route(u=>{try{const x=new URL(u);return x.protocol.startsWith('http')&&x.hostname!=='127.0.0.1'&&x.hostname!=='localhost'}catch(e){return false}},r=>r.abort());
+ await ctx.addInitScript("try{localStorage.setItem('o191','1');localStorage.setItem('lamp_tour148','1');localStorage.setItem('lamp_whatsnew101','1');localStorage.setItem('lamp_lang_device','"+lang+"');localStorage.setItem('lamp_lang','"+lang+"');localStorage.setItem('lamp_look',JSON.stringify({theme:'"+look+"'}))}catch(e){}");
+ const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(String(e)));
+ await p.goto(BASE+'/index.html');await p.waitForFunction(()=>typeof show==='function'&&typeof patOpen106==='function',{timeout:30000});await p.waitForTimeout(1800);
+ return {ctx,p,errs};
+}
+const tray=p=>p.evaluate(()=>[...document.querySelectorAll('#lookup [data-lu-token]')].map(e=>e.getAttribute('data-lu-token')));
+const sorted=a=>a.length===8&&a.every((x,i)=>x===IDS[i]);
+
+async function foldAndOrder(b,W,look,lang){
+ const tag=W+' '+look+' '+lang+': ';
+ const {ctx,p,errs}=await open(b,W,look,lang);
+ try{
+  await p.evaluate(()=>show('lookup'));await p.waitForTimeout(1500);
+  /* fold */
+  const f0=await p.evaluate(()=>{const b=document.querySelector('#lookup [data-ns211-morebtn]');const st=document.querySelector('#lookup [data-lustories101]');const tu=document.querySelector('#lookup [data-luturtle105]');
+   const vis=e=>!!e&&e.getBoundingClientRect().height>2&&getComputedStyle(e).visibility!=='hidden';
+   const skyNav=document.querySelector('#lookup [data-skynav112]');
+   const r=b&&b.getBoundingClientRect();
+   return {btn:!!b,tag:b&&b.tagName,h:r?r.height:0,w:r?r.width:0,exp:b&&b.getAttribute('aria-expanded'),controls:b&&b.getAttribute('aria-controls'),stories:vis(st),turtle:vis(tu),
+    belowSky:!!(b&&skyNav&&b.getBoundingClientRect().top>=skyNav.getBoundingClientRect().bottom-1),text:b?b.innerText.trim():'',name:(b&&(b.getAttribute('aria-label')||b.innerText.trim()))||''}});
+  check(tag+'fold button exists below Sky Tonight',f0.btn&&f0.tag==='BUTTON'&&f0.belowSky,f0);
+  check(tag+'fold button is at least 44 px tall and has a name',f0.h>=44&&f0.name.length>2,f0);
+  check(tag+'fold is closed by default (aria-expanded false, stories and turtle hidden)',f0.exp==='false'&&!f0.stories&&!f0.turtle,f0);
+  check(tag+'fold button controls its panel',!!f0.controls&&await p.evaluate(id=>!!document.getElementById(id),f0.controls||'none'),f0.controls);
+  if(f0.btn){
+   await p.locator('[data-ns211-morebtn]').focus();await p.keyboard.press('Enter');await p.waitForTimeout(400);
+   const f1=await p.evaluate(()=>{const b=document.querySelector('#lookup [data-ns211-morebtn]');const st=document.querySelector('#lookup [data-lustories101]');const tu=document.querySelector('#lookup [data-luturtle105] svg');
+    return {exp:b&&b.getAttribute('aria-expanded'),stories:!!st&&st.getBoundingClientRect().height>10,turtle:!!tu&&tu.getBoundingClientRect().width>10,focus:document.activeElement===b}});
+   check(tag+'keyboard Enter opens the fold: stories and turtle fact visible',f1.exp==='true'&&f1.stories&&f1.turtle,f1);
+   await p.keyboard.press('Space');await p.waitForTimeout(400);
+   const f2=await p.evaluate(()=>{const b=document.querySelector('#lookup [data-ns211-morebtn]');const st=document.querySelector('#lookup [data-lustories101]');return {exp:b&&b.getAttribute('aria-expanded'),stories:!!st&&st.getBoundingClientRect().height>2}});
+   check(tag+'keyboard Space closes the fold again',f2.exp==='false'&&!f2.stories,f2);
+   await p.locator('[data-ns211-morebtn]').click();await p.waitForTimeout(400);
+   check(tag+'tap opens the fold',await p.evaluate(()=>{const b=document.querySelector('#lookup [data-ns211-morebtn]');const st=document.querySelector('#lookup [data-lustories101]');return !!b&&b.getAttribute('aria-expanded')==='true'&&!!st&&st.getBoundingClientRect().height>10}));
+   await p.locator('[data-ns211-morebtn]').click();await p.waitForTimeout(400);
+   check(tag+'tap closes the fold',await p.evaluate(()=>{const b=document.querySelector('#lookup [data-ns211-morebtn]');const st=document.querySelector('#lookup [data-lustories101]');return !!b&&b.getAttribute('aria-expanded')==='false'&&!(st&&st.getBoundingClientRect().height>2)}));
+  } else { for(let i=0;i<4;i++)check(tag+'fold interaction '+(i+1)+' (no button)',false); }
+  /* Planet order: 20 opens */
+  let presolved=0,bad=0,seen={};const orders=[];
+  for(let n=0;n<20;n++){
+   if(n>0){ if(await p.locator('[data-ns211-back]').count()){await p.locator('[data-ns211-back]').first().click();await p.waitForTimeout(600);} }
+   if(!(await p.locator('[data-ns211-order]').count())){bad++;break}
+   await p.locator('[data-ns211-order]').click();await p.waitForTimeout(700);
+   const t=await tray(p);orders.push(t.join(','));seen[t.join(',')]=1;
+   if(t.length!==8)bad++; else if(sorted(t))presolved++;
+  }
+  check(tag+'Planet order opened 20 times with 8 planets each time',bad===0&&orders.length===20,{bad,opens:orders.length});
+  check(tag+'Planet order tray is never already in order (20 opens)',presolved===0&&orders.length===20,{presolved});
+  check(tag+'Planet order shuffles differently across opens (at least 5 distinct orders)',Object.keys(seen).length>=5,Object.keys(seen).length);
+  /* tray stays shuffled after a placement (re-render must not sort it) */
+  const before=await tray(p);
+  await p.evaluate(async()=>{const tk=document.querySelector('[data-lu-token="mercury"]');tk.click();await new Promise(r=>setTimeout(r,300));document.querySelector('[data-lu-slot="0"]').click();await new Promise(r=>setTimeout(r,500))});
+  const after=await tray(p);
+  check(tag+'placing a planet keeps the shuffled order of the rest',after.length===7&&after.join(',')===before.filter(x=>x!=='mercury').join(','),{before,after});
+  /* solve path: fresh open, place all 8 correctly */
+  await p.locator('[data-ns211-back]').first().click();await p.waitForTimeout(600);
+  await p.locator('[data-ns211-order]').click();await p.waitForTimeout(700);
+  let placedN=0;
+  for(let i=0;i<8;i++){
+   const ok=await p.evaluate(async(a)=>{const tk=document.querySelector('[data-lu-token="'+a.id+'"]');if(!tk)return false;tk.click();await new Promise(r=>setTimeout(r,250));const s=document.querySelector('[data-lu-slot="'+a.i+'"]');if(!s)return false;s.click();await new Promise(r=>setTimeout(r,450));const s2=document.querySelector('[data-lu-slot="'+a.i+'"]');return !!s2&&s2.classList.contains('filled')},
+    {id:IDS[i],i});
+   if(ok)placedN++;
+  }
+  const left=await tray(p);
+  check(tag+'solve path still completes: all 8 planets placed in order',placedN===8&&left.length===0,{placedN,left:left.length});
+  check(tag+'solved Planet order shows its finished state',await p.evaluate(()=>document.querySelectorAll('#lookup [data-lu-slot].filled').length===8));
+ }catch(e){check(tag+'ran without exception',false,String(e).slice(0,200))}
+ check(tag+'0 page errors',errs.length===0,errs.slice(0,3));
+ await ctx.close();
+}
+
+async function small(b){
+ const tag='320 warm en: ';
+ const {ctx,p,errs}=await open(b,320,'warm','en');
+ try{
+  await p.evaluate(()=>show('lookup'));await p.waitForTimeout(1500);
+  const sw=await p.evaluate(()=>{const s=[...document.querySelectorAll('[data-ns211-star]')].map(e=>e.getBoundingClientRect());return {n:s.length,minW:Math.min(...s.map(r=>r.width)),minH:Math.min(...s.map(r=>r.height)),off:s.some(r=>r.left<0||r.right>innerWidth)}});
+  check(tag+'all 44 star buttons are at least 44 px wide and tall',sw.n===44&&sw.minW>=44&&sw.minH>=44,sw);
+  check(tag+'no star button is off screen',sw.n===44&&!sw.off,sw);
+  await p.evaluate(()=>show('patterns'));await p.waitForTimeout(600);await p.evaluate(()=>patOpen106('same'));await p.waitForTimeout(800);
+  const ids=await p.evaluate(()=>[...document.querySelectorAll('[data-ph211-id]')].map(c=>c.getAttribute('data-ph211-id')));
+  for(const id of ids){ if(await p.locator('[data-ph211-fact]').count())break; await p.locator('[data-ph211-id="'+id+'"]').click();await p.waitForTimeout(250); }
+  check(tag+'fact card is showing',await p.locator('[data-ph211-fact]').count()>0);
+  let steps=0,overlaps=[],homeSeen=false;
+  const H=await p.evaluate(()=>document.documentElement.scrollHeight);
+  for(let y=0;y<=H;y+=60){
+   await p.evaluate(y=>scrollTo(0,y),y);await p.waitForTimeout(120);steps++;
+   const r=await p.evaluate(()=>{const f=document.getElementById('fhome');if(!f)return {home:false};const cs=getComputedStyle(f);const fr=f.getBoundingClientRect();
+    if(cs.display==='none'||cs.visibility==='hidden'||fr.width<2||+cs.opacity===0)return {home:false};
+    const els=[...document.querySelectorAll('#patterns .ph211-card, #patterns .ph211-fact')];const hit=[];
+    els.forEach(e=>{const r=e.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;if(fr.left<r.right&&fr.right>r.left&&fr.top<r.bottom&&fr.bottom>r.top)hit.push(e.getAttribute('data-ph211-id')||'fact')});
+    return {home:true,hit,fr:[fr.left,fr.right]}});
+   if(r.home){homeSeen=true;if(r.hit.length)overlaps.push({y,hit:r.hit})}
+  }
+  check(tag+'floating Home was visible during the scroll',homeSeen);
+  check(tag+'floating Home never overlaps a Pattern Hunt card or the fact card ('+steps+' scroll steps)',homeSeen&&overlaps.length===0,overlaps.slice(0,4));
+  const geo=await p.evaluate(()=>{const c=[...document.querySelectorAll('#patterns .ph211-card')].map(e=>e.getBoundingClientRect());return {left:Math.min(...c.map(r=>r.left)),pic:Math.min(...[...document.querySelectorAll('#patterns .ph211-card > svg')].map(e=>e.getBoundingClientRect().width)),scrollW:document.documentElement.scrollWidth}});
+  check(tag+'left column of Pattern Hunt starts at or after 56 px',geo.left>=56,geo);
+  check(tag+'Pattern Hunt pictures stay at least 96 px wide',geo.pic>=96,geo);
+  check(tag+'no sideways overflow',geo.scrollW<=320,geo);
+ }catch(e){check(tag+'ran without exception',false,String(e).slice(0,200))}
+ check(tag+'0 page errors',errs.length===0,errs.slice(0,3));
+ await ctx.close();
+}
+
+(async()=>{
+ const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
+ for(const c of [[390,'warm','en'],[390,'dark','en'],[1280,'warm','en'],[320,'warm','en']])await foldAndOrder(b,c[0],c[1],c[2]);
+ await small(b);
+ await b.close();
+ const below=pass+fail<MIN;
+ if(OUT)fs.writeFileSync(OUT,JSON.stringify({pass,fail,total:pass+fail,min:MIN,results},null,1));
+ console.log('PSTEER '+(fail===0&&!below?'PASS':'FAIL')+' '+pass+'/'+(pass+fail)+' (min '+MIN+')'+(below?' BELOW MINIMUM':'')+' fails='+fail+' '+BASE);
+ process.exit(fail===0&&!below?0:1);
+})().catch(e=>{console.error('PSTEER ERROR',e);process.exit(1)});

@@ -1,7 +1,34 @@
 {
-  "_status": "DRAFT for v211 (privacy note), waiting for the Spanish reviewer. Spanish is frozen, so NONE of this is in lang/es.json. Until approved, this string shows in English on the Spanish page.",
-  "_where": "privacy-note-v211.js (Grown-ups, the line right after the Tell us card).",
+  "_status": "DRAFT for v211 (privacy note r40 + Pattern Hunt / Look Up night sky r41), waiting for the Spanish reviewer. Spanish is frozen, so NONE of this is in lang/es.json. Until approved, these new strings show in English on the Spanish page. Family names, facts, credits and the ties-together lines reuse existing Spanish already in the app.",
+  "_where": "privacy-note-v211.js (Grown-ups, the line right after the Tell us card).; pattern-hunt-v211.js (Patterns tile and the Pattern Hunt board); night-sky-v211.js (Look Up night-sky page).",
+  "_already_in_es_json": [
+    "Star friends",
+    "Back",
+    "Play again",
+    "Look Up",
+    "Patterns Everywhere",
+    "Planet stories",
+    "This fact follows {src}."
+  ],
   "strings": {
-    "Nothing about your child is collected or sent anywhere.": "No se recopila ni se envía nada sobre su hijo o hija a ningún lugar."
+    "Nothing about your child is collected or sent anywhere.": "No se recopila ni se envía nada sobre su hijo o hija a ningún lugar.",
+    "Pattern Hunt": "Búsqueda de patrones",
+    "Find the pictures that share a pattern.": "Encuentra las imágenes que comparten un patrón.",
+    "Branches": "Ramificaciones",
+    "Mirror pairs": "Pares en espejo",
+    "Tap every picture that has this pattern.": "Toca cada imagen que tenga este patrón.",
+    "Pattern {n} of {m}": "Patrón {n} de {m}",
+    "Found {n} of {m}.": "Encontraste {n} de {m}.",
+    "Look again. That one has a different pattern.": "Mira otra vez. Esa tiene otro patrón.",
+    "You found them all.": "¡Las encontraste todas!",
+    "You found every pattern.": "¡Encontraste todos los patrones!",
+    "Next pattern": "Siguiente patrón",
+    "Tap a star friend in the night sky.": "Toca un amigo de las estrellas en el cielo nocturno.",
+    "Top: near the North Star": "Arriba: cerca de la Estrella Polar",
+    "Middle: across the sky": "En medio: por todo el cielo",
+    "Bottom: far south": "Abajo: muy al sur",
+    "Planet order": "Orden de los planetas",
+    "More to read": "Más para leer",
+    "Planet stories and a fact": "Cuentos de planetas y un dato"
   }
 }

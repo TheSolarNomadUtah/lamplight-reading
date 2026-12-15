@@ -23,7 +23,7 @@ async function openSpot(p,id,lang){
   await p.evaluate(i=>{i==='toy-sunflower'?IL124.sunOpen():IL124.hexOpen()},id);await p.waitForTimeout(600);await p.evaluate(()=>{Math.random=window.__r})}
  else if(id==='toy-yours'){await p.evaluate(()=>{show('adults');window.__r=Math.random;Math.random=()=>0.01});await p.waitForTimeout(400);
   await p.evaluate(()=>{IL125.open()});await p.waitForTimeout(600);await p.evaluate(()=>{Math.random=window.__r})}
- else if(id==='lookup-tile'){await p.evaluate(()=>show('lookup'));await p.waitForTimeout(900)}
+ else if(id==='lookup-tile'){await p.evaluate(()=>show('lookup'));await p.waitForTimeout(900);await p.evaluate(()=>{const b=document.querySelector('[data-ns211-morebtn]');if(b&&b.getAttribute('aria-expanded')!=='true')b.click()});await p.waitForTimeout(400)} /* LB-61: Look Up folds the sea-turtle fact behind the Planet stories and a fact button (Ignacio, Dec 15); open it before checking the turtle */
  else if(id==='lookup-story'){await p.evaluate(()=>{show('lookup');luStoryOpen101('seaturtle')});await p.waitForTimeout(900)}
  else if(id==='hill'){await p.evaluate(l=>{show('solo');soloStart(l==='es'?'d105_es_1_01':'d105_en_1_01')},lang||'en');await p.waitForTimeout(1200)}
  else if(id==='soundcard'){await p.evaluate(()=>show('soundcards'));await p.waitForTimeout(900)}
