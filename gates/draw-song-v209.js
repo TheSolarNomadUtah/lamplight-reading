@@ -287,7 +287,7 @@ async function single(b){
  let diff='';try{diff=cp.execSync('git diff --name-only '+BASESHA+' -- audio lang',{cwd:TREE}).toString().trim()}catch(e){diff='ERR '+e.message}
  check(diff==='','no audio/ or lang/ file changed since '+BASESHA+' (no voice or recording touched)',diff);
  const sw=fs.readFileSync(path.join(TREE,'sw.js'),'utf8'),idx=fs.readFileSync(path.join(TREE,'index.html'),'utf8');
- check(/const C='lamplight-v204r37'/.test(sw),'sw cache is lamplight-v204r37 (rebased on live cf3d0f6 r36)');
+ check(/const C='lamplight-v204r39'/.test(sw),'sw cache is lamplight-v204r39 (Year Wheel rebased on live cdc272a r37)');
  check(/'draw-song-v209\.js'/.test(sw),'sw precaches draw-song-v209.js');
  check(/'sound-ear-v208\.js'/.test(sw)&&idx.indexOf('sound-ear-v208.js')>0,'sw precaches sound-ear-v208.js and index.html loads it (the ear survived the rebase)');
  check(/'turtle-v7b-v210\.js'/.test(sw)&&idx.indexOf('turtle-v7b-v210.js')>0,'sw precaches turtle-v7b-v210.js and index.html loads it (the turtles survived the rebase)');
