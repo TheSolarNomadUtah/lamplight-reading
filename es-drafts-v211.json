@@ -1,0 +1,7 @@
+{
+  "_status": "DRAFT for v211 (privacy note), waiting for the Spanish reviewer. Spanish is frozen, so NONE of this is in lang/es.json. Until approved, this string shows in English on the Spanish page.",
+  "_where": "privacy-note-v211.js (Grown-ups, the line right after the Tell us card).",
+  "strings": {
+    "Nothing about your child is collected or sent anywhere.": "No se recopila ni se envía nada sobre su hijo o hija a ningún lugar."
+  }
+}

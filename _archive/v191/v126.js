@@ -5,7 +5,7 @@
 (function(){
 'use strict';
 
-const ADDR126='scout.nomad+seedfeedback@mail.grokbot.com';
+const ADDR126='Lamplightlearn@protonmail.com';
 const Q126=[
  'What did your kid love?',
  'What did they leave for later?',
