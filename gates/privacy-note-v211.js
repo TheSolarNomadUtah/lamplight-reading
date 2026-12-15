@@ -42,7 +42,7 @@ if(fs.existsSync(nf)){const s=fs.readFileSync(nf,'utf8');
 }else{ok(false,'A privacy-note-v211.js exists');ok(false,'A unique wrap marks present')}
 const dr=path.join(TREE,'es-drafts-v211.json');let dj=null;try{dj=JSON.parse(fs.readFileSync(dr,'utf8'))}catch(e){}
 ok(dj&&dj.strings&&typeof dj.strings[TEXT]==='string'&&dj.strings[TEXT].length>0,'A es-drafts-v211.json has the ES draft');
-try{const base=cp.execSync('git -C '+JSON.stringify(TREE)+' show 77d75f9:lang/es.json',{maxBuffer:1e8}).toString();ok(base===fs.readFileSync(path.join(TREE,'lang/es.json'),'utf8'),'A lang/es.json unchanged from 77d75f9 (Spanish frozen)')}catch(e){ok(false,'A lang/es.json unchanged from 77d75f9 (Spanish frozen)','git: '+e.message.slice(0,80))}
+try{const base=cp.execSync('git -C '+JSON.stringify(process.env.PN_REPO||'/workspace/reading-app')+' show 77d75f9:lang/es.json',{maxBuffer:1e8}).toString();ok(base===fs.readFileSync(path.join(TREE,'lang/es.json'),'utf8'),'A lang/es.json unchanged from 77d75f9 (Spanish frozen)')}catch(e){ok(false,'A lang/es.json unchanged from 77d75f9 (Spanish frozen)','git: '+e.message.slice(0,80))}
 
 // B. browser
 const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
