@@ -71,6 +71,8 @@ function css(){
  '#lookup .ns211-morebtn[aria-expanded=\"true\"] .ns211-caret{transform:rotate(180deg)}',
  '#lookup .ns211-morepanel{margin-top:10px;text-align:center}',
  '#lookup .ns211-morepanel[hidden]{display:none}',
+ '@media (max-width:359px){#lookup .ns211-morebtn{margin-left:28px}}', /* 320 px: the fold button (starts at 47 px) moves right of the floating Home (ends at 54 px) */
+ '@media (max-width:699px){#lookup .ns211-morepanel{padding-left:56px}}', /* keep the open fold clear of the floating Home button (ends at 54 px): cards start at 62 px or more; buttons inside stay wide */
  '#lookup .ns211-more>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;font-weight:700;color:#f6efe0}',
  '#lookup .ns211-orderbar{display:flex;justify-content:flex-start;margin:0 0 8px}',
  '#lookup .ns211-orderbar button{min-height:44px}'

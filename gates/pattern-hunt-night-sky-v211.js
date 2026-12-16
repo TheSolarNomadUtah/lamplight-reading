@@ -230,7 +230,7 @@ async function sky(b,combo){
  const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const c of COMBOS){await hunt(b,c);await sky(b,c)}
  /* cache name */
- try{const sw=await (await fetch(BASE+'/sw.js')).text();const m=/const C='([^']+)'/.exec(sw);check('sw cache is lamplight-v204r41',!!m&&m[1]==='lamplight-v204r41',m&&m[1]);
+ try{const sw=await (await fetch(BASE+'/sw.js')).text();const m=/const C='([^']+)'/.exec(sw);check('sw cache is lamplight-v204r42',!!m&&m[1]==='lamplight-v204r42',m&&m[1]);
   check('sw precaches pattern-hunt-v211.js and night-sky-v211.js',/'pattern-hunt-v211\.js'/.test(sw)&&/'night-sky-v211\.js'/.test(sw));
   for(const f of ['offline.json','offline-opus.json']){const d=await (await fetch(BASE+'/'+f)).json();const names=d.files.map(x=>x[0]);check(f+' lists both new files and stays under 20,971,520 B',names.includes('pattern-hunt-v211.js')&&names.includes('night-sky-v211.js')&&d.bytes<20971520,{bytes:d.bytes})}
  }catch(e){check('cache/offline checks ran',false,String(e))}

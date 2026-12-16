@@ -8,7 +8,7 @@
    4 320 px: floating Home never overlaps the Pattern Hunt cards or the fact card. */
 const {chromium}=require('playwright-core');const fs=require('fs');
 const BASE=process.env.PSTEER_BASE||'http://127.0.0.1:9871';
-const MIN=+(process.env.PSTEER_MIN||60);
+const MIN=+(process.env.PSTEER_MIN||90);
 const OUT=process.env.PSTEER_OUT||'';
 let pass=0,fail=0;const results=[];
 function check(name,ok,info){if(ok)pass++;else fail++;results.push({name,ok:!!ok,info:info===undefined?'':info});console.log((ok?'PASS ':'FAIL ')+name+(info===undefined?'':' '+JSON.stringify(info).slice(0,300)))}
@@ -122,10 +122,55 @@ async function small(b){
  await ctx.close();
 }
 
+
+async function foldHome(b,W,look,lang){
+ const tag=W+' '+look+' '+lang+' fold/Home: ';
+ const {ctx,p,errs}=await open(b,W,look,lang);
+ try{
+  await p.evaluate(()=>show('lookup'));await p.waitForTimeout(1500);
+  const has=await p.locator('[data-ns211-morebtn]').count();
+  if(!has){check(tag+'fold button exists',false);await ctx.close();return}
+  await p.locator('[data-ns211-morebtn]').click();await p.waitForTimeout(500);
+  check(tag+'fold is open',await p.evaluate(()=>{const b=document.querySelector('[data-ns211-morebtn]');return !!b&&b.getAttribute('aria-expanded')==='true'}));
+  /* scroll so the floating Home sits over the top of the Planet stories card */
+  await p.evaluate(()=>{const c=document.querySelector('[data-lustories101]');const y=c.getBoundingClientRect().top+scrollY;const f=document.getElementById('fhome');const fh=f?f.getBoundingClientRect().height:44;scrollTo(0,Math.max(0,y-(innerHeight-fh-10)+16))});
+  await p.waitForTimeout(700);
+  const geo=await p.evaluate(()=>{
+   const f=document.getElementById('fhome');const fr=f.getBoundingClientRect();const cs=getComputedStyle(f);
+   const panel=document.querySelector('[data-ns211-morepanel]');
+   const cards=[...panel.querySelectorAll('[data-lustories101],[data-luturtle105]')].map(e=>{const r=e.getBoundingClientRect();return {cls:e.hasAttribute('data-lustories101')?'stories':'turtle',left:r.left,right:r.right}});
+   const taps=[...panel.querySelectorAll('button,a,[onclick],[role=button],summary,input,select')].concat([...document.querySelectorAll('#lookup [data-ns211-morebtn]')]).filter(e=>{const r=e.getBoundingClientRect();return r.width>1&&r.height>1});
+   const inter=(r)=>fr.left<r.right&&fr.right>r.left&&fr.top<r.bottom&&fr.bottom>r.top;
+   const tapHits=taps.filter(e=>inter(e.getBoundingClientRect())).length;
+   const small=taps.filter(e=>{const r=e.getBoundingClientRect();return r.width<44||r.height<44}).length;
+   const c=document.querySelector('[data-lustories101]').getBoundingClientRect();
+   return {homeVisible:cs.display!=='none'&&fr.width>2,home:[fr.left,fr.top,fr.right,fr.bottom],cards,tapCount:taps.length,tapHits,small,corner:[c.left+6,c.top+6],cardTop:c.top,scrollW:document.documentElement.scrollWidth}});
+  check(tag+'Planet stories and turtle cards start at x >= 61',geo.cards.length===2&&geo.cards.every(c=>c.left>=61),geo.cards.map(c=>[c.cls,+c.left.toFixed(1)]));
+  check(tag+'no tappable element in the open fold intersects the floating Home',geo.tapCount>=5&&geo.tapHits===0,{taps:geo.tapCount,hits:geo.tapHits});
+  check(tag+'tappable elements in the open fold stay at least 44 px',geo.tapCount>=5&&geo.small===0,{small:geo.small});
+  check(tag+'no sideways overflow',geo.scrollW<=W,geo.scrollW);
+  /* tap at the top-left corner of the Planet stories card */
+  await p.waitForTimeout(500);
+  const corner=await p.evaluate(()=>{const c=document.querySelector('[data-lustories101]').getBoundingClientRect();const f=document.getElementById('fhome').getBoundingClientRect();
+   /* tap where the floating Home meets the card's top-left corner: inside Home if it overlaps the corner, else just inside the corner */
+   const x=Math.max(c.left+6,f.left+f.width/2), y=c.top+6; const e=document.elementFromPoint(x,y);
+   return {x,y,cardLeft:c.left,home:[f.left,f.top,f.right,f.bottom],under:e?(e.id||e.className||e.tagName):null}});
+  console.log('corner tap',W,look,lang,JSON.stringify(corner));
+  if(corner.y<0||corner.y>700){ /* keep corner in view */
+  }
+  await p.mouse.click(corner.x,corner.y);await p.waitForTimeout(900);
+  const after=await p.evaluate(()=>{const l=document.getElementById('lookup');return {lookup:!!l&&!l.hidden&&getComputedStyle(l).display!=='none'&&!!l.querySelector('[data-ns211], [data-ns211-sky], [data-ns211-morebtn]'),sky:!!document.querySelector('[data-ns211-morebtn]')}});
+  check(tag+'a tap at the top-left corner of the Planet stories card stays on Look Up',after.lookup,after);
+ }catch(e){check(tag+'ran without exception',false,String(e).slice(0,200))}
+ check(tag+'0 page errors',errs.length===0,errs.slice(0,3));
+ await ctx.close();
+}
+
 (async()=>{
  const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const c of [[390,'warm','en'],[390,'dark','en'],[1280,'warm','en'],[320,'warm','en']])await foldAndOrder(b,c[0],c[1],c[2]);
  await small(b);
+ for(const c of [[320,'warm','en'],[320,'dark','en'],[390,'warm','en'],[390,'dark','es']])await foldHome(b,c[0],c[1],c[2]);
  await b.close();
  const below=pass+fail<MIN;
  if(OUT)fs.writeFileSync(OUT,JSON.stringify({pass,fail,total:pass+fail,min:MIN,results},null,1));
