@@ -5,10 +5,11 @@
    1 fold: Planet stories + sea-turtle fact behind one button below Sky Tonight, closed by default, >=44 px, keyboard Enter/Space, tap opens/closes.
    2 Planet Order: opened 20 times, tray never already in order; solve path completes.
    3 320 px: star buttons >= 44 px.
-   4 320 px: floating Home never overlaps the Pattern Hunt cards or the fact card. */
+   4 320 px: floating Home never overlaps the Pattern Hunt cards or the fact card.
+   5 real touch taps on Planet Order planets at 320/360/390/412 x warm/dark x EN/ES (elementFromPoint + touchscreen.tap, no click()). */
 const {chromium}=require('playwright-core');const fs=require('fs');
 const BASE=process.env.PSTEER_BASE||'http://127.0.0.1:9871';
-const MIN=+(process.env.PSTEER_MIN||90);
+const MIN=+(process.env.PSTEER_MIN||218);
 const OUT=process.env.PSTEER_OUT||'';
 let pass=0,fail=0;const results=[];
 function check(name,ok,info){if(ok)pass++;else fail++;results.push({name,ok:!!ok,info:info===undefined?'':info});console.log((ok?'PASS ':'FAIL ')+name+(info===undefined?'':' '+JSON.stringify(info).slice(0,300)))}
@@ -166,11 +167,67 @@ async function foldHome(b,W,look,lang){
  await ctx.close();
 }
 
+/* 5 (QA a11d4e0 question, Dec 15): real touch taps on Planet Order planet buttons. A decorative ellipse from v101 luStars83
+   (rx 260, drawn outside the order svg box) swallowed taps on the tray at 360/390/412. Uses elementFromPoint at the centre
+   and 4 inset points of every planet button and slot, then solves Planet Order with real touchscreen taps only (never click()). */
+async function touchOrder(b,W,look,lang){
+ const tag=W+' '+look+' '+lang+' touch: ';
+ const H=W===412?915:844;
+ const ctx=await b.newContext({viewport:{width:W,height:H},hasTouch:true,isMobile:true,deviceScaleFactor:2,serviceWorkers:'block'});
+ await ctx.route(u=>{try{const x=new URL(u);return x.protocol.startsWith('http')&&x.hostname!=='127.0.0.1'&&x.hostname!=='localhost'}catch(e){return false}},r=>r.abort());
+ await ctx.addInitScript("try{localStorage.setItem('o191','1');localStorage.setItem('lamp_tour148','1');localStorage.setItem('lamp_whatsnew101','1');localStorage.setItem('lamp_lang_device','"+lang+"');localStorage.setItem('lamp_lang','"+lang+"');localStorage.setItem('lamp_look',JSON.stringify({theme:'"+look+"'}))}catch(e){}");
+ const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(String(e)));
+ const state=()=>p.evaluate(()=>({tray:[...document.querySelectorAll('#lookup [data-lu-token]')].map(e=>e.getAttribute('data-lu-token')),filled:[...document.querySelectorAll('#lookup [data-lu-slot]')].map(x=>x.classList.contains('filled')?1:0),picked:[...document.querySelectorAll('#lookup [data-lu-token][aria-pressed="true"]')].map(x=>x.getAttribute('data-lu-token'))}));
+ const hits=(sel,attr)=>p.evaluate((a)=>{
+  const D=e=>{if(!e)return null;const c=(e.getAttribute&&(e.getAttribute('class')||''))||'';return e.tagName+(typeof c==='string'&&c?'.'+c.trim().split(/\s+/).join('.'):'')};
+  const out=[];
+  for(const b of document.querySelectorAll(a.sel)){const r=b.getBoundingClientRect();const ix=r.width*0.2,iy=r.height*0.2;
+   const pts={c:[r.left+r.width/2,r.top+r.height/2],tl:[r.left+ix,r.top+iy],tr:[r.right-ix,r.top+iy],bl:[r.left+ix,r.bottom-iy],br:[r.right-ix,r.bottom-iy]};
+   const bad=[];for(const k in pts){const e=document.elementFromPoint(pts[k][0],pts[k][1]);if(!(e&&(e===b||b.contains(e))))bad.push(k+'='+D(e))}
+   if(bad.length)out.push(b.getAttribute(a.attr)+':'+bad.join(','))}
+  return {n:document.querySelectorAll(a.sel).length,bad:out}},{sel,attr});
+ const tapEl=async sel=>{const l=p.locator(sel).first();await l.scrollIntoViewIfNeeded();await p.waitForTimeout(250);const q=await l.boundingBox();if(!q)return false;await p.touchscreen.tap(q.x+q.width/2,q.y+q.height/2);await p.waitForTimeout(500);return true};
+ try{
+  await p.goto(BASE+'/index.html');await p.waitForFunction(()=>typeof show==='function',{timeout:30000});await p.waitForTimeout(1800);
+  await p.evaluate(()=>show('lookup'));await p.waitForTimeout(1500);
+  check(tag+'touch is available (ontouchstart / maxTouchPoints)',await p.evaluate(()=>('ontouchstart' in window)||navigator.maxTouchPoints>0));
+  await tapEl('[data-ns211-order]');await p.waitForTimeout(600);
+  const st0=await state();
+  check(tag+'Planet order opened by a real touch tap with 8 planets in the tray',st0.tray.length===8&&(await p.evaluate(()=>{const l=document.getElementById('lookup');return !!l&&l.getAttribute('data-ns211-mode')==='order'})),st0);
+  await p.evaluate(()=>{const t=document.querySelector('#lookup [data-lu-token]');t&&t.scrollIntoView({block:'center'})});await p.waitForTimeout(300);
+  const th=await hits('#lookup [data-lu-token]','data-lu-token');
+  check(tag+'elementFromPoint at the centre and 4 inset points of every planet button is that button',th.n===8&&th.bad.length===0,th);
+  const sh=await hits('#lookup [data-lu-slot]','data-lu-slot');
+  check(tag+'elementFromPoint at the centre and 4 inset points of every path slot is that slot',sh.n===8&&sh.bad.length===0,sh);
+  const steps=[];let allUp=true,slotTaps=0;
+  for(let k=0;k<8;k++){
+   const s0=await state();const idx=s0.filled.indexOf(0);if(idx<0)break;const want=IDS[idx];
+   if(!(await p.locator('#lookup [data-lu-token="'+want+'"]').count())){allUp=false;steps.push(want+':missing');break}
+   const n0=s0.filled.filter(Boolean).length;
+   await tapEl('#lookup [data-lu-token="'+want+'"]');
+   let s1=await state();
+   if(!s1.filled[idx]&&s1.picked.indexOf(want)>=0){await tapEl('#lookup [data-lu-slot="'+idx+'"]');slotTaps++;s1=await state()}
+   const n1=s1.filled.filter(Boolean).length;
+   steps.push(want+':'+n0+'->'+n1);
+   if(!(n1>n0&&s1.filled[idx])){allUp=false;break}
+  }
+  check(tag+'each real touch tap on the next planet raises the placed count',allUp&&steps.length>0,steps);
+  const end=await state();
+  check(tag+'real touch taps place all 8 planets and empty the tray (slot taps used: '+slotTaps+')',end.filled.length===8&&end.filled.every(Boolean)&&end.tray.length===0,{filled:end.filled,tray:end.tray.length,steps});
+  const fin=await p.evaluate(()=>{const t=document.getElementById('lookup').innerText;const f=[...document.querySelectorAll('#lookup [data-lu-slot].filled')].map(x=>x.innerText.trim().toLowerCase());return {n:f.length,f,notice:/noticed|notas|notaste/i.test(t)}});
+  check(tag+'order check works: 8 filled slots and the finished state shows',fin.n===8&&end.filled.every(Boolean)&&fin.notice,fin);
+ }catch(e){check(tag+'ran without exception',false,String(e).slice(0,200))}
+ check(tag+'0 page errors',errs.length===0,errs.slice(0,3));
+ await ctx.close();
+}
+
 (async()=>{
  const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
+({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const c of [[390,'warm','en'],[390,'dark','en'],[1280,'warm','en'],[320,'warm','en']])await foldAndOrder(b,c[0],c[1],c[2]);
  await small(b);
  for(const c of [[320,'warm','en'],[320,'dark','en'],[390,'warm','en'],[390,'dark','es']])await foldHome(b,c[0],c[1],c[2]);
+ for(const W of [320,360,390,412])for(const look of ['warm','dark'])for(const lang of ['en','es'])await touchOrder(b,W,look,lang);
  await b.close();
  const below=pass+fail<MIN;
  if(OUT)fs.writeFileSync(OUT,JSON.stringify({pass,fail,total:pass+fail,min:MIN,results},null,1));

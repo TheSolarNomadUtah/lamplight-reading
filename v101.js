@@ -726,7 +726,7 @@ function luStoryNav101(){
  luStars83=function(n,seed,dim){
   let h=prev.apply(this,arguments);
   const reduce=typeof luReduce83==='function'&&luReduce83();
-  h+=`<ellipse cx="200" cy="90" rx="260" ry="36" transform="rotate(-18 200 90)" fill="#c9b8e8" opacity="${reduce?.08:.14}" stroke="none"/>`;
+  h+=`<ellipse cx="200" cy="90" rx="260" ry="36" transform="rotate(-18 200 90)" fill="#c9b8e8" opacity="${reduce?.08:.14}" stroke="none" pointer-events="none"/>`;
   return h;
  };
 }}
