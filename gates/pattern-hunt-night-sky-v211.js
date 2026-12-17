@@ -171,7 +171,7 @@ async function sky(b,combo){
     bg,umiTop:(()=>{const u=boxes.find(b=>b.id==='umi'),c=boxes.find(b=>b.id==='cha');return u&&c?u.y<c.y:false})(),
     overflow:document.documentElement.scrollWidth>window.innerWidth+1,height:document.documentElement.scrollHeight}});
   check(tag+'Look Up opens on the night sky',st.sky);
-  check(tag+'all 44 Star friends are on the sky, each with its star figure',st.n===44&&st.arts===44,{n:st.n,arts:st.arts});
+  check(tag+'all 41 Star friends are on the sky, each with its star figure (star cleanup r44: 3 two-star friends removed)',st.n===41&&st.arts===41,{n:st.n,arts:st.arts});
   check(tag+'each star friend has a name for screen readers',st.friendly>=30,st.friendly);
   check(tag+'star figures are at least 40 px and never overlap',st.minW>=40&&st.overlap===0,{minW:+st.minW.toFixed(1),overlap:st.overlap,minD:+st.minD.toFixed(1)});
   check(tag+'every star friend sits inside the sky',st.inside);
@@ -230,7 +230,7 @@ async function sky(b,combo){
  const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const c of COMBOS){await hunt(b,c);await sky(b,c)}
  /* cache name */
- try{const sw=await (await fetch(BASE+'/sw.js')).text();const m=/const C='([^']+)'/.exec(sw);check('sw cache is lamplight-v204r43',!!m&&m[1]==='lamplight-v204r43',m&&m[1]);
+ try{const sw=await (await fetch(BASE+'/sw.js')).text();const m=/const C='([^']+)'/.exec(sw);check('sw cache is lamplight-v204r44',!!m&&m[1]==='lamplight-v204r44',m&&m[1]);
   check('sw precaches pattern-hunt-v211.js and night-sky-v211.js',/'pattern-hunt-v211\.js'/.test(sw)&&/'night-sky-v211\.js'/.test(sw));
   for(const f of ['offline.json','offline-opus.json']){const d=await (await fetch(BASE+'/'+f)).json();const names=d.files.map(x=>x[0]);check(f+' lists both new files and stays under 20,971,520 B',names.includes('pattern-hunt-v211.js')&&names.includes('night-sky-v211.js')&&d.bytes<20971520,{bytes:d.bytes})}
  }catch(e){check('cache/offline checks ran',false,String(e))}

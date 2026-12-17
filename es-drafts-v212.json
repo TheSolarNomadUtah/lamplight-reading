@@ -1,0 +1,9 @@
+{
+ "batch": "star-cleanup-v212",
+ "note": "Spanish is frozen. These drafts are not shown in the app; the Grown-ups star credits show English on Spanish pages until Spanish is unfrozen and Ignacio approves.",
+ "drafts": {
+  "Star friends and Sky Tonight": "Amigos de las estrellas y El cielo esta noche",
+  "Star places and brightness come from a small copy of the HYG Star Database (v4.4, Astronomy Nexus), used under CC BY-SA 4.0.": "Los lugares y el brillo de las estrellas salen de una copia pequeña de la base HYG (v4.4, Astronomy Nexus), usada bajo CC BY-SA 4.0.",
+  "Positions are for the year 2000. The stick-figure lines follow the Stellarium modern star pictures. Fact sources include Professor Pi’s Sky Tonight table. The app does not go online to fetch stars.": "Las posiciones son del año 2000. Las líneas de las figuras siguen los dibujos modernos de Stellarium. Las fuentes de los datos incluyen la tabla El cielo esta noche de la profesora Pi. La app no sale a buscar estrellas en internet."
+ }
+}
