@@ -95,8 +95,8 @@ async function small(b){
  try{
   await p.evaluate(()=>show('lookup'));await p.waitForTimeout(1500);
   const sw=await p.evaluate(()=>{const s=[...document.querySelectorAll('[data-ns211-star]')].map(e=>e.getBoundingClientRect());return {n:s.length,minW:Math.min(...s.map(r=>r.width)),minH:Math.min(...s.map(r=>r.height)),off:s.some(r=>r.left<0||r.right>innerWidth)}});
-  check(tag+'all 41 star buttons are at least 44 px wide and tall',sw.n===41&&sw.minW>=44&&sw.minH>=44,sw);
-  check(tag+'no star button is off screen',sw.n===41&&!sw.off,sw);
+  check(tag+'all 40 star buttons are at least 44 px wide and tall',sw.n===40&&sw.minW>=44&&sw.minH>=44,sw);
+  check(tag+'no star button is off screen',sw.n===40&&!sw.off,sw);
   await p.evaluate(()=>show('patterns'));await p.waitForTimeout(600);await p.evaluate(()=>patOpen106('same'));await p.waitForTimeout(800);
   const ids=await p.evaluate(()=>[...document.querySelectorAll('[data-ph211-id]')].map(c=>c.getAttribute('data-ph211-id')));
   for(const id of ids){ if(await p.locator('[data-ph211-fact]').count())break; await p.locator('[data-ph211-id="'+id+'"]').click();await p.waitForTimeout(250); }

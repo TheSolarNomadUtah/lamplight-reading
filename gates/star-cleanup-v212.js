@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-/* gates/star-cleanup-v212.js : star cleanup r44 gate.
+/* gates/star-cleanup-v212.js : star cleanup r46 gate (Owl removed too).
    Ignacio, Dec 16 2026: remove the HYG credit block from every star friend page; accuracy; remove 2-star friends;
    Tonight's animals chips unreadable in dark; the sea-turtle story's star friend list.
    usage: SC212_BASE=http://127.0.0.1:8812 node gates/star-cleanup-v212.js
-   env (unique names): SC212_BASE (local server only), SC212_MIN (minimum checks, default 140; full run is 148), SC212_OUT (json results dir)
+   env (unique names): SC212_BASE (local server only), SC212_MIN (minimum checks, default 140; full run is 152 (r46 adds the Owl checks)), SC212_OUT (json results dir)
    Fails when fewer checks than SC212_MIN ran. Must FAIL on base 58f52d0 (r43).
    1 credit block absent on every kept star friend page (EN + ES), Cache County visibility lines kept.
    2 credits block exists once on Grown-ups, in the Seed card, with HYG v4.4, Astronomy Nexus, CC BY-SA 4.0 + license URL,
@@ -26,8 +26,9 @@ const SAMPLE='/workspace/audit-v187/c9-sample.py';
 fs.mkdirSync(OUT,{recursive:true});
 let pass=0,fail=0;const results=[];
 function check(name,ok,info){if(ok)pass++;else fail++;results.push({name,ok:!!ok,info:info===undefined?'':info});console.log((ok?'PASS ':'FAIL ')+name+(info===undefined?'':' '+JSON.stringify(info).slice(0,300)))}
-const REMOVED=['cmi','cvn','vul'];
-const REMOVED_NAMES=/Canis Minor|Canes Venatici|Vulpecula|Can Menor|Perros de caza|Zorrita/;
+const REMOVED=['cmi','cvn','vul','noc'];
+const REMOVED_NAMES=/Canis Minor|Canes Venatici|Vulpecula|Can Menor|Perros de caza|Zorrita|Noctua|Owl|búho/;
+const OWLRE=/Noctua|\bOwl\b|búho/i;
 
 async function open(b,W,look,lang,extra){
  const ctx=await b.newContext({viewport:{width:W,height:W<700?844:900},serviceWorkers:'block'});
@@ -139,6 +140,12 @@ async function content(b){
    check(tag+'credits name HYG v4.4 by Astronomy Nexus, CC BY-SA 4.0 with the license URL',/HYG Star Database \(v4\.4, Astronomy Nexus\)/.test(t)&&/CC BY-SA 4\.0/.test(t)&&(cr.href==='https://creativecommons.org/licenses/by-sa/4.0/'||/creativecommons\.org\/licenses\/by-sa\/4\.0/.test(t)),{href:cr.href});
    check(tag+'credits keep year 2000, Stellarium modern lines, Professor Pi Sky Tonight table, no online fetching',/(year 2000|año 2000)/.test(t)&&/Stellarium/.test(t)&&/(Professor Pi|profesora Pi)/.test(t)&&/(does not go online|no sale a buscar)/.test(t),t);
    check(tag+"Seed card 'Read the licenses' link still LICENSE-CONTENT.txt",cr.lic==='LICENSE-CONTENT.txt',cr.lic);
+   const owl=await p.evaluate(()=>{const c=document.querySelector('#adults [data-seed145]');
+    return {seed:c?c.innerText:'',credits:(document.querySelector('#adults [data-starcredits212]')||{innerText:''}).innerText}});
+   await p.evaluate(()=>{show('lookup')});await p.waitForTimeout(1200);
+   const night=await p.evaluate(()=>({ids:[...document.querySelectorAll('#lookup [data-ns211-star]')].map(e=>e.getAttribute('data-ns211-star')),txt:document.getElementById('lookup').innerText+' '+[...document.querySelectorAll('#lookup [aria-label]')].map(e=>e.getAttribute('aria-label')).join(' ')}));
+   check(tag+'Owl (Noctua) is not mentioned on the Seed card, the star credits or the Look Up night sky',owl.seed.length>20&&!OWLRE.test(owl.seed)&&!OWLRE.test(owl.credits)&&!OWLRE.test(night.txt),{seedOwl:OWLRE.test(owl.seed),nightOwl:OWLRE.test(night.txt)});
+   check(tag+'40 star friends remain on the night sky',night.ids.length===40,night.ids.length);
    const lr=await p.request.get(BASE+'/LICENSE-CONTENT.txt');
    check(tag+'LICENSE-CONTENT.txt loads (no 404) and credits HYG',lr.status()===200&&/HYG/.test(await lr.text()),lr.status());
    check(tag+'no 404s, page errors or outside requests',bad.length===0&&outside.length===0,{bad,outside});
@@ -199,7 +206,7 @@ async function reloadSave(b){
  try{await content(b)}catch(e){check('content crashed',false,String(e))}
  try{await looks(b)}catch(e){check('looks crashed',false,String(e))}
  try{await reloadSave(b)}catch(e){check('reload crashed',false,String(e))}
- try{const sw=await (await fetch(BASE+'/sw.js')).text();const m=/const C='([^']+)'/.exec(sw);check("sw cache is lamplight-v204r44 and precaches star-cleanup-v212.js",!!m&&m[1]==='lamplight-v204r44'&&/star-cleanup-v212\.js/.test(sw),m&&m[1])}catch(e){check('sw check',false,String(e))}
+ try{const sw=await (await fetch(BASE+'/sw.js')).text();const m=/const C='([^']+)'/.exec(sw);check("sw cache is lamplight-v204r46 and precaches star-cleanup-v212.js",!!m&&m[1]==='lamplight-v204r46'&&(function(){const i=sw.indexOf('const F=[');const j=sw.indexOf('];',i);return i>=0&&sw.slice(i,j).indexOf("'star-cleanup-v212.js'")>=0})(),m&&m[1])}catch(e){check('sw check',false,String(e))}
  await b.close();
  const total=pass+fail;
  fs.writeFileSync(path.join(OUT,'results-'+(process.env.SC212_TAG||'run')+'.json'),JSON.stringify({pass,fail,total,results},null,1));

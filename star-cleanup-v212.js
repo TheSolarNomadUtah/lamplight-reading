@@ -11,7 +11,7 @@
    ES5. No fetch added, no storage, no voices. Spanish frozen: Spanish credits text is drafted in es-drafts-v212.json only. */
 (function(root){
 'use strict';
-var REMOVED={'cmi':1,'cvn':1,'vul':1};
+var REMOVED={'cmi':1,'cvn':1,'vul':1,'noc':1};
 var CREDIT_EN='Star places and brightness come from a small copy of the HYG Star Database (v4.4, Astronomy Nexus), used under CC BY-SA 4.0.';
 var CREDIT_URL='https://creativecommons.org/licenses/by-sa/4.0/';
 var CREDIT_EN2='Positions are for the year 2000. The stick-figure lines follow the Stellarium modern star pictures. Fact sources include Professor Pi\u2019s Sky Tonight table. The app does not go online to fetch stars.';
