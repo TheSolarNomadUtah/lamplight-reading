@@ -206,7 +206,7 @@ async function reloadSave(b){
  try{await content(b)}catch(e){check('content crashed',false,String(e))}
  try{await looks(b)}catch(e){check('looks crashed',false,String(e))}
  try{await reloadSave(b)}catch(e){check('reload crashed',false,String(e))}
- try{const sw=await (await fetch(BASE+'/sw.js')).text();const m=/const C='([^']+)'/.exec(sw);check("sw cache is lamplight-v204r46 and precaches star-cleanup-v212.js",!!m&&m[1]==='lamplight-v204r46'&&(function(){const i=sw.indexOf('const F=[');const j=sw.indexOf('];',i);return i>=0&&sw.slice(i,j).indexOf("'star-cleanup-v212.js'")>=0})(),m&&m[1])}catch(e){check('sw check',false,String(e))}
+ try{const sw=await (await fetch(BASE+'/sw.js')).text();const m=/const C='([^']+)'/.exec(sw);check("sw cache is lamplight-v204r49 and precaches star-cleanup-v212.js",!!m&&m[1]==='lamplight-v204r49'&&(function(){const i=sw.indexOf('const F=[');const j=sw.indexOf('];',i);return i>=0&&sw.slice(i,j).indexOf("'star-cleanup-v212.js'")>=0})(),m&&m[1])}catch(e){check('sw check',false,String(e))}
  await b.close();
  const total=pass+fail;
  fs.writeFileSync(path.join(OUT,'results-'+(process.env.SC212_TAG||'run')+'.json'),JSON.stringify({pass,fail,total,results},null,1));
