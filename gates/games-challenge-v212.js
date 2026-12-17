@@ -68,7 +68,7 @@ async function playRound(p,k){const before=await snap(p);let acted=true;
 (async()=>{
 // ---------- A files ----------
 const sw=fs.readFileSync(path.join(TREE,'sw.js'),'utf8');
-ok(/const C='lamplight-v204r49'/.test(sw),'A sw cache is lamplight-v204r49',(sw.match(/const C='[^']+'/)||[])[0]);
+ok(/const C='lamplight-v204r50'/.test(sw),'A sw cache is lamplight-v204r50',(sw.match(/const C='[^']+'/)||[])[0]);
 ok(/'games-challenge-v212\.js'/.test(sw),'A sw precaches games-challenge-v212.js');
 const idx=fs.readFileSync(path.join(TREE,'index.html'),'utf8');
 ok(/<script src="games-challenge-v212\.js"><\/script>/.test(idx),'A index.html loads games-challenge-v212.js');

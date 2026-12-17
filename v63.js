@@ -48,8 +48,35 @@ function l63Undo(){const s=L63.s;if(s&&s.k==='order'&&!s.won&&!s.done){s.chosen.
 function l63Check(){const s=L63.s;if(!s||s.k!=='order'||s.won||s.done||s.pid!==curPid()||s.chosen.length!==s.steps.length)return;if(s.chosen.every((x,i)=>x===s.steps[i]))l63Win();else{s.errors++;s.msg=gT('Not quite. Take another look and try again.')}l63Render()}
 function l63Next(){const s=L63.s;if(!s||!s.won||s.done)return;s.round++;l63Round();l63Render()}
 function l63Back(){L63.s=null;GM.v=null;gStop();RENDER.games()}
+// v213 Odd One Out (LB-70 foot swap), ported from Art Director's test copy: size match each tile picture down uniformly around the plate centre so its larger side matches the final 70% foot (44.2 units);
+// locked outline: every outline keeps the foot's on-screen weight (brown, width 5 in the 300-unit art = 1.4 plate units); drawings whose own outline is 2.5 plate units are brought down to 1.4. Face strokes scale with the face.
+// ES5 rewrite that walks the SVG string instead of DOMParser/XMLSerializer, so every other byte of the shared lampArt63 markup stays as it is. Used only by the Odd One Out tiles. Mark _lpOOO213.
+var OOO_SIZE63={cat:0.592,boat:0.49,sun:0.644,leaf:0.616,apple:0.744,moon:0.702,book:0.698,fish:0.765,flower:0.536,piano:0.564,duck:0.703,cup:0.667,pup:0.571,owl:0.592,pear:0.702,bread:0.752,door:0.702,hand:0.759,ear:0.718,cloud:0.648,rain:0.619,bed:0.702,lamp:0.658,cow:0.547,sheep:0.478,bee:0.592,tree:0.53,cactus:0.565,drum:0.604,guitar:0.615,whale:0.519,star:0.656,pencil:0.575,palette:0.542,paper:0.557};
+var OOO_LOCK63={boat:1,drum:1,guitar:1,leaf:1,pencil:1,piano:1,palette:1,paper:1,flower:1,tree:1,sheep:1,pup:1,cactus:1,whale:1,cow:1,cat:1,owl:1,bee:1};
+var OOO_CACHE63={};
+function oddArt63(k){var s=OOO_SIZE63[k],svg=lampArt63(k);if(!s)return svg;if(OOO_CACHE63[k])return OOO_CACHE63[k];
+ var gi=svg.indexOf('<g class="art-ink63">');if(gi<0)return svg;
+ var inArt=svg.indexOf('<g transform="translate(8 8) scale(.28)">',gi)>=0,nest=svg.indexOf('<svg ',gi),unit=1,wm,vm,nt;
+ if(inArt)unit=0.28;else if(nest>=0){nt=svg.slice(nest,svg.indexOf('>',nest));wm=/\swidth="([^"]*)"/.exec(nt);vm=/viewBox="([^"]*)"/.exec(nt);if(wm&&vm)unit=parseFloat(wm[1])/parseFloat(vm[1].split(/[ ,]+/)[2])}
+ var lock=!!OOO_LOCK63[k],stack=[],out='',re=/<(\/?)([A-Za-z][\w:-]*)([^>]*?)(\/?)>/g,last=0,m,i,face,inInk,isInk,self,attrs,inkDepth=-1,depth=0;
+ var isFace=function(a){return /(^|\s)data-face63(=|\s|$)/.test(a)};
+ while((m=re.exec(svg))){out+=svg.slice(last,m.index);last=re.lastIndex;
+  if(m[1]==='/'){depth--;
+   if(inkDepth>=0&&depth===inkDepth){out+='</g>';inkDepth=-1}
+   stack.pop();out+=m[0];continue}
+  self=m[4]==='/';attrs=m[3];face=isFace(attrs);inInk=false;
+  for(i=0;i<stack.length;i++){if(stack[i].ink)inInk=true;if(stack[i].face)face=true}
+  isInk=m[2]==='g'&&attrs.indexOf('class="art-ink63"')>=0;
+  if(m.index>=gi&&inInk&&!face){attrs=attrs.replace(/stroke-width="([^"]*)"/,function(_,v){var w=Number(v);if(lock){var plate=w*unit;if(plate>=1.75&&plate<=2.7)w=1.4/unit}return 'stroke-width="'+(+(w/s).toFixed(3))+'"'})}
+  out+='<'+m[2]+attrs+m[4]+'>';
+  if(isInk&&!self){out+='<g transform="translate(50 50) scale('+s+') translate(-50 -50)">';inkDepth=depth}
+  if(!self){stack.push({ink:isInk||inInk,face:face});depth++}
+ }
+ out+=svg.slice(last);
+ OOO_CACHE63[k]=out;return out}
+oddArt63._lpOOO213=1;
 function l63Render(){if(!CONTENT.includes(LANG)){L63.s=null;GM.v=null;return RENDER.games()}const s=L63.s;if(!s||s.k!==GM.v||s.pid!==curPid())return l63Start(GM.v,1);const k=s.k,title=k==='odd'?'Odd One Out':'Story Order',st=gStars(),locked=s.won||s.done;let body;
- if(k==='odd')body=`<h3>${gT(s.group)}</h3><div class="l63choices kline">${s.options.map((x,i)=>`<button data-l63-pick="${i}" class="${s.bad===i?'l61retry':''}" onclick="l63Pick(${i})" ${locked?'disabled':''}>${lampArt63(x)}<span>${gT(artLabel63(x))}</span></button>`).join('')}</div>`;
+ if(k==='odd')body=`<h3>${gT(s.group)}</h3><div class="l63choices kline">${s.options.map((x,i)=>`<button data-l63-pick="${i}" class="${s.bad===i?'l61retry':''}" onclick="l63Pick(${i})" ${locked?'disabled':''}>${oddArt63(x)}<span>${gT(artLabel63(x))}</span></button>`).join('')}</div>`;
  else{const cap=L63.captions[LANG];body=`<p>${gT('Tap the pictures to put the story in order. Use Undo to change your mind.')}</p><div class="l63tray kline" aria-label="${gT('Your story')}">${s.chosen.length?s.chosen.map((x,i)=>`<div><b>${gNum(i+1)}</b>${scene63(x)}<small>${esc(cap[x])}</small></div>`).join(''):gT('Your story goes here.')}</div><div class="l63choices steps kline">${s.pool.map((x,i)=>`<button data-l63-pick="${i}" onclick="l63Pick(${i})" ${locked||s.chosen.includes(x)?'disabled':''}>${scene63(x)}<span>${esc(cap[x])}</span></button>`).join('')}</div><p><button data-l63-undo onclick="l63Undo()" ${locked||!s.chosen.length?'disabled':''}>${gT('Undo picture')}</button> <button class="p" data-l63-check onclick="l63Check()" ${locked||s.chosen.length!==s.steps.length?'disabled':''}>${gT('Check story')}</button></p>`}
  $('games').innerHTML=gCard(`${lampArt63(k==='odd'?'search':'book')} ${gT(title)}`,`<div class="l61game l63game"><div class="l61levels">${[1,2,3].map(n=>`<button data-l63-level="${n}" class="${n===s.lv?'p':''}" aria-pressed="${n===s.lv}" onclick="l63Start('${k}',${n})">${gT('Level {n}',{n:gNum(n)})}<br>${l61Stars(st[k+'_'+n]||0)}</button>`).join('')}</div><p class="soft">${gT('Round {a} of {b}',{a:gNum(s.round+1),b:gNum(k==='odd'?6:3)})}</p>${body}<p role="status" aria-live="polite" id="l63feedback">${esc(s.msg)}</p>${s.done?`<p>${l61Stars(s.rating)}</p><button class="p" data-l63-replay onclick="l63Start('${k}',${s.lv})">${gT('Play again')}</button>${s.lv<3?` <button class="p" data-l63-next-level onclick="l63Start('${k}',${s.lv+1})">${gT('Next level')}</button>`:''}`:s.won?`<button class="p" data-l63-next onclick="l63Next()">${gT('Next')}</button>`:''}<p><button data-l63-back onclick="l63Back()">${gT('Back to Games')}</button></p></div>`);$('games').firstElementChild.classList.add('l61card','l63card');artRefresh63($('games'))
 }
