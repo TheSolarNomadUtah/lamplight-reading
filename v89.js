@@ -294,13 +294,16 @@ function lampFxAttachLook89(){
 }
 
 function songsTileArt89(){
- return `<svg class="songs88-hubart" viewBox="0 0 72 72" width="48" height="48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round">
+ return `<svg class="songs88-hubart" viewBox="0 0 72 72" width="43.8" height="43.8" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round">
+  <circle class="art-plate63 songs-plate-test" cx="36" cy="36" r="34" fill="#fff2d8" stroke="#72583f" stroke-width="1.41"/>
+  <g class="songs-icon-fit" transform="translate(36 36) scale(0.86) translate(-36 -36)">
   <path d="M30 14c-12 3-20 16-17 28c3 13 16 21 29 18c-11 7-26-1-29-17c-3-15 8-28 17-29z"/>
   <path d="M42 46V24h9"/>
   <ellipse cx="42" cy="46" rx="5.2" ry="3.6" transform="rotate(-22 42 46)" fill="currentColor" stroke="none"/>
   <path d="M58 42V20h9"/>
   <ellipse cx="58" cy="42" rx="5.2" ry="3.6" transform="rotate(-22 58 42)" fill="currentColor" stroke="none"/>
   <path d="M51 24h16"/>
+  </g>
  </svg>`;
 }
 function songsTileFix89(root){
@@ -539,7 +542,8 @@ html[data-look-theme="dark"] .today64>.lamp76-hero figcaption{text-shadow:0 0 8p
   .fx89-preview{width:58px;height:58px}
 }
 [data-songs88]{display:flex!important}
-[data-songs88] .songs88-hubart{width:48px;height:48px;display:block;margin:0 0 2px;color:var(--ink)}
+[data-songs88] .songs88-hubart{width:43.8px;height:43.8px;display:block;margin:0 0 2px;color:var(--ink)}
+[data-songs88] .songs88-hubart{color:#2f2a24}
 #adults .lunacredit89,#about .lunacredit89{display:block!important;color:var(--ink);font-size:1rem;line-height:1.45}
 #adults .singcredit,#about .singcredit{display:none!important}
 @media(prefers-reduced-motion:reduce){
