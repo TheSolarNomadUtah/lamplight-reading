@@ -8,7 +8,9 @@
 // gold highlight stays. Look Up "Hear it" is hidden: speak() has no clip for
 // those sentences and no device-voice fallback.
 (function(){
- const ST={amber:1,coral:1,teal:2,lilac:3,moss:4,starfire:5};
+ // glow-teal r58 (TEST COPY, NOT FOR SHIP): Ignacio approved 3 glows open at Stage 1 (Council chat t387u, 2026-12-18 7:31 PM MT).
+ // Hearth Amber, Ember Coral and Copper Teal open from stage 1; Lilac 3, Moss 4, Starfire 5 stay as before; stage 6 gathers the ring.
+ const ST={amber:1,coral:1,teal:1,lilac:3,moss:4,starfire:5};
  FLAME81.forEach(f=>{if(ST[f.id])f.stage=ST[f.id]});
 })();
 function lampFlameOpen94(max){return FLAME81.filter(f=>f.stage<=max)}

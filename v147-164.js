@@ -3909,7 +3909,9 @@ function isDragonEgg163(kind,stage){
 }
 function applyAccentSVG163(kind,html,stage){
   if(!html||isDragonEgg163(kind,stage))return html;
-  const hex=accentHex163(kind);
+  /* glow-teal r58 (TEST COPY, NOT FOR SHIP): Ignacio approved removing "A small color" (Art Director chat t429u, 2026-12-18 7:47 PM MT).
+     The saved lamp_accent163 choice is left in storage untouched, but no longer drawn, so every friend falls back to its own default glow. */
+  const hex=null;
   /* Strip a previous overlay so redraws stay a single accent. */
   html=String(html).replace(/<g class="il-accent163"[^>]*>[\s\S]*?<\/g>/g,'');
   if(!hex)return html;
@@ -3938,6 +3940,9 @@ function hookArt163(){
 }
 function attachAccent163(){
   hookArt163();
+  /* glow-teal r58: the "A small color" card is removed from Look & feel; drop it if an older render left one. */
+  document.querySelectorAll('[data-accent163-card]').forEach(function(c){c.remove()});
+  return;
   const root=typeof $==='function'?$('look'):document.getElementById('look');
   if(!root)return;
   let card=root.querySelector('[data-accent163-card]');
