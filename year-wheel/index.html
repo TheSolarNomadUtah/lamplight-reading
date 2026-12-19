@@ -168,6 +168,14 @@ function wheel(){
 function doy(d){return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,0))/864e5)}
 const YD=leap(Y)?366:365,DO=(m,d)=>doy(new Date(Y,m,d)),EQ=[DO(2,20),DO(5,21),DO(8,22),DO(11,21)];
 function seasonOf(d){const s=d<EQ[0]?0:d<EQ[1]?1:d<EQ[2]?2:d<EQ[3]?3:0;return seasonFlip(s)}
+function ywSideLabel(t,str){
+  let a,b;const m=str.match(/^(.*?) (solstice|solsticio)$/i);
+  if(lang!=="es"&&m){a=m[1];b=m[2];} else {const w=str.split(" ");a=w[0];b=w.slice(1).join(" ");}
+  if(!b){t.textContent=str;return;}
+  const x=t.getAttribute("x"),y=+t.getAttribute("y");
+  const t1=el("tspan",{x:x,y:y},t);t1.textContent=a;
+  const t2=el("tspan",{x:x,y:y+11},t);t2.textContent=b;
+}
 function orbit(){
   const s=$("orbit"),d=+$("day").value;s.innerHTML="";const RX=140,RY=80;
   el("ellipse",{cx:0,cy:0,rx:RX,ry:RY,fill:"none",stroke:"#8a7a68","stroke-dasharray":"4 5"},s);
@@ -178,8 +186,14 @@ function orbit(){
     const a=ang(dd),x=RX*Math.cos(a),y=RY*Math.sin(a);
     el("circle",{cx:x,cy:y,r:3,fill:"#8a7a68"},s);
     const off=22,lx=x+(x>=0?10:-10),ly=y+(y>=0?off:-14);
+    if(Math.abs(x)>100){ /* NF: side (solstice) labels in two lines below the orbit ends, fully on screen at 390 */
+      const sx=x>0?145:-145;
+      const t=el("text",{x:sx,y:88,"text-anchor":"middle","font-size":10,fill:"currentColor"},s);
+      ywSideLabel(t,labels[i]);
+    } else {
     const t=el("text",{x:lx,y:ly,"text-anchor":x>=0?"start":"end","font-size":10,fill:"currentColor"},s);
     t.textContent=labels[i];
+    }
   });
   const a=ang(d),ex=RX*Math.cos(a),ey=RY*Math.sin(a),tl=23.4*Math.PI/180;
   el("circle",{cx:ex,cy:ey,r:12,fill:"#7aa7d8"},s);

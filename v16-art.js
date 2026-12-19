@@ -67,7 +67,7 @@ const AVATARS={fox:{n:'Fox',c:'#f0883e',e:'cat',belly:'#fff4e6',snout:1,ex:'wink
  whale:{n:'Whale',c:'#6aa9ff',belly:'#dcecff',ex:'calm',a:'star'},robot:{n:'Robot',c:'#b8c6d9',shape:'square',e:'antenna',ex:'wow',ink:'#1d2a4a'},ghost:{n:'Friendly ghost',c:'#ffffff',shape:'ghost',ex:'silly',d:'#d6d6e6'},
  alien:{n:'Alien',c:'#a5f08a',e:'antenna',x2:'#ff6fa0',ex:'wow',a:'glasses'},mush:{n:'Mushroom',c:'#ff6b5b',shape:'cap',ex:'joy'},cactus:{n:'Cactus',c:'#5fbf7a',shape:'drop',ex:'calm',a:'flower'},
  sun:{n:'Sunny',c:'#ffc23a',x:'mane',x2:'#ffdf6a',ex:'joy',a:'glasses'},cloud:{n:'Cloud',c:'#f2f6ff',shape:'ghost',ex:'sleepy'},bee:{n:'Bee',c:'#ffd23f',e:'antenna',x:'stripes',d:'#3a2a2a',ex:'happy',x2:'#3a2a2a'},
- lady:{n:'Ladybug',c:'#ff4d4d',e:'antenna',x2:'#333',ex:'love',a:'bow'},sloth:{n:'Sloth',c:'#c9a884',x:'mask',belly:'#f3e2c8',ex:'sleepy'},hedge:{n:'Hedgehog',c:'#e7c9a3',x:'spikes',d:'#8a5d3b',snout:1,ex:'happy'},
+ lady:{n:'Ladybug',c:'#ff4d4d',e:'antenna',x2:'#333',ex:'happy',a:'bow'},sloth:{n:'Sloth',c:'#c9a884',x:'mask',belly:'#f3e2c8',ex:'sleepy'},hedge:{n:'Hedgehog',c:'#e7c9a3',x:'spikes',d:'#8a5d3b',snout:1,ex:'happy'},
  ele:{n:'Elephant',c:'#a9b4c9',e:'big',ex:'joy',a:'hat'},axo:{n:'Axolotl',c:'#ffc2d6',x:'gills',ex:'joy'},dj:{n:'DJ cat',c:'#6e5ba8',e:'cat',belly:'#e6dcff',ex:'wink',a:'phones'}};
 const AV_LEGACY={'🦊':'fox','🐻':'bear','🐰':'bunny','🐢':'turtle','🦉':'owl','🐱':'cat','🐶':'pup','🦄':'unicorn','🐸':'frog','🚀':'astro','🌟':'star','🌙':'moon'};
 function avHTML(id,size){const a=AVATARS[id]||AVATARS.fox;return `<span class="av" data-av="${id}" title="${a.n}">${ART.creature(a,size)}<span hidden>svg:${id}</span></span>`}

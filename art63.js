@@ -7,7 +7,7 @@
  const outline=(markup,width)=>{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.innerHTML=markup;svg.querySelectorAll('path,circle,ellipse,rect,polygon,line,polyline').forEach(el=>{if(el.closest('[data-face63]')||Number(el.getAttribute('opacity')||1)<.5)return;el.setAttribute('stroke','#72583f');el.setAttribute('stroke-width',Math.max(width,Number(el.getAttribute('stroke-width')||0)))});return svg.innerHTML};
  for(const [k,fn] of Object.entries(ART.obj))ART.obj[k]=function(f){let art=fn(f);if(k==='milk')art=art.replace(/<text[^>]*>MILK<\/text>/,'<path d="M150 150Q125 177 150 187Q175 177 150 150Z" fill="#fffaf0"/>');return outline(art,5)};
  const creature=ART.creature;ART.creature=function(){let svg=creature.apply(this,arguments);const open=svg.match(/^<svg[^>]*>/)[0];return open+'<circle cx="50" cy="50" r="49" fill="#fff2d8" stroke="#72583f" stroke-width="1.5"/>'+outline(svg.slice(open.length,-6),1.6)+'</svg>'};
- const card=cardSVG;cardSVG=function(){return card.apply(this,arguments).replace('<g class="artbob">','<g class="artbob"><circle cx="150" cy="150" r="133" fill="#fff2d8" stroke="#72583f" stroke-width="4"/>')}
+ const card=cardSVG;cardSVG=function(){let out=card.apply(this,arguments).replace('<g class="artbob">','<g class="artbob"><circle cx="150" cy="150" r="133" fill="#fff2d8" stroke="#72583f" stroke-width="4"/>');const c=arguments[0];if(c&&['cat','owl','bee'].includes(c[1]))out=out.replace('<circle cx="50" cy="50" r="49" fill="#fff2d8" stroke="#72583f" stroke-width="1.5"></circle>','').replace('<circle cx="50" cy="50" r="49" fill="#fff2d8" stroke="#72583f" stroke-width="1.5"/>','');/* NF: word cards already have the shared plate */return out}
 }
 const ART63={cache:{},replaced:0,seen:new Set(),legacy:l61Art};
 const ICON63={};
@@ -26,7 +26,7 @@ function artInner63(k){
  const face=(x=50,y=49,s=1.2,ex='happy')=>ART.face(x,y,s,ex),path=d=>`<path d="${d}"/>`,rect=(x,y,w,h,r=5)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/>`;
  const common={
  cow:()=>ART.creature({c:'#f5ead8',e:'horns',x2:'#dbc29a',ex:'happy',snout:1},100).replace(/^<svg[^>]*>|<\/svg>$/g,''),
- sheep:()=>`<g fill="#fffdf3">${[20,35,50,65,80].map(x=>`<circle cx="${x}" cy="44" r="15"/>`).join('')}<ellipse cx="50" cy="64" rx="33" ry="23"/></g><ellipse cx="50" cy="50" rx="22" ry="23" fill="#c8ac93"/>${face(50,49)}`,
+ sheep:()=>{const wool=`${[20,35,50,65,80].map(x=>`<circle cx="${x}" cy="44" r="15"/>`).join('')}<ellipse cx="50" cy="64" rx="33" ry="23"/>`;return `<g fill="#fffdf3" stroke-width="4">${wool}</g><g fill="#fffdf3" stroke="none">${wool}</g><ellipse cx="50" cy="50" rx="22" ry="23" fill="#c8ac93"/>${face(50,49)}`},/* NF: wool as one outline */
  snake:()=>'<path d="M24 75Q10 59 31 55T64 40Q83 13 62 16Q40 14 48 37" fill="none" stroke="#6eac7b" stroke-width="15" stroke-linecap="round"/>'+face(60,24,.65),
  snail:()=>'<path d="M15 73H80Q88 48 75 45L72 30M79 47L85 32" fill="none" stroke="#86ad83" stroke-width="10" stroke-linecap="round"/><circle cx="43" cy="54" r="24" fill="#e0ad7c"/><path d="M55 52Q46 33 30 47T45 68Q58 58 44 50" fill="none"/>'+face(79,45,.5),
  mouse:()=>ART.creature({c:'#b5acba',e:'round',belly:'#f3e6e8',snout:1,ex:'happy'},100).replace(/^<svg[^>]*>|<\/svg>$/g,''),
@@ -113,7 +113,7 @@ function artInner63(k){
  if(['rhyme','pattern','opposite','memory'].includes(k))return `<g transform="translate(8 8)">${ART63.legacy(k).replace(/^<svg[^>]*>|<\/svg>$/g,'')}</g>`;
  return artInner63('picture')
 }
-function lampArt63(k){if(!ART63.cache[k])ART63.cache[k]=`<svg class="lamp-art63" data-original-art="${k}" viewBox="0 0 100 100" width="100" height="100" aria-hidden="true" focusable="false"><circle class="art-plate63" cx="50" cy="50" r="47" fill="#fff2d8" stroke="#72583f" stroke-width="2"/><g class="art-ink63">${artInner63(k)}</g></svg>`;return ART63.cache[k]}
+function lampArt63(k){if(!ART63.cache[k]){let inner=artInner63(k);if(['cat','cow','owl','bee'].includes(k))inner=inner.replace(/<circle cx="50" cy="50" r="49" fill="#fff2d8" stroke="#72583f" stroke-width="1.5"\/?>(<\/circle>)?/,'');/* NF: plated pictures, drop the inner creature circle */ART63.cache[k]=`<svg class="lamp-art63" data-original-art="${k}" viewBox="0 0 100 100" width="100" height="100" aria-hidden="true" focusable="false"><circle class="art-plate63" cx="50" cy="50" r="47" fill="#fff2d8" stroke="#72583f" stroke-width="2"/><g class="art-ink63">${inner}</g></svg>`}return ART63.cache[k]}
 // v61 games now share exactly the same art as the rest of Lamplight.
 l61Art=function(k){return lampArt63(k).replace('class="lamp-art63"','class="lamp-art63 l61art"')};
 // Hub tile markup was captured when v61 first loaded; refresh those cached pictures too.
