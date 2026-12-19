@@ -185,7 +185,7 @@ function orbit(){
   [[EQ[0],0],[EQ[1],1],[EQ[2],2],[EQ[3],3]].forEach(([dd,i])=>{
     const a=ang(dd),x=RX*Math.cos(a),y=RY*Math.sin(a);
     el("circle",{cx:x,cy:y,r:3,fill:"#8a7a68"},s);
-    const off=22,lx=x+(x>=0?10:-10),ly=y+(y>=0?off:-14);
+    const off=22,lx=x+(x>=0?10:-10),ly=y+(y>=0?off:-36);
     if(Math.abs(x)>100){ /* NF: side (solstice) labels in two lines below the orbit ends, fully on screen at 390 */
       const sx=x>0?145:-145;
       const t=el("text",{x:sx,y:88,"text-anchor":"middle","font-size":10,fill:"currentColor"},s);
