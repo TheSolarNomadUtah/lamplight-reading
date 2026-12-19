@@ -1,0 +1,18 @@
+{
+ "batch": "measure-clean-v214",
+ "_status": "DRAFT for Measure cleanup (r54), waiting for Spanish review. Spanish is frozen, so NONE of this is in lang/es.json.",
+ "_where": "measure.js (level labels, new Level 4 step 4 row prompt, visible Undo aria-label, and note on How long?).",
+ "_note_how_long": "lang/es.json currently has 'How long?' -> '¿Cuánto tiempo?' (time). For Measure, use '¿Cuánto mide?' when Spanish is unfrozen.",
+ "strings": {
+  "Compare": "Compara",
+  "Order": "Ordena",
+  "Lay": "Coloca",
+  "Count": "Cuenta",
+  "Ruler": "Regla",
+  "Which row is laid right?": "¿Qué fila está bien colocada?",
+  "Take one back": "Quita uno",
+  "How long?": "¿Cuánto mide?",
+  "Put them in a row.": "Ponlos en fila."
+ },
+ "_status_r56": "DRAFT: new Level 3 laying prompt (r56). Not in lang/es.json. Spanish is frozen."
+}
