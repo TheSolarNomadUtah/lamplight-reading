@@ -1,0 +1,67 @@
+/* Night Sky v2.1 (night-sky-v21.css, wired into the app: starDraw111 merge applied, reduce111 guard added): calm motion + real-magnitude starlight (Lamplight test copy, CSS only)
+   Wrapper needed in the figure markup: <g class="ns-fig ns-f1|ns-f2|ns-f3"> around lines, stars, gleams and star-name labels
+   (NOT around the sky background rect, NOT around card text). Motion = transform + opacity only: no blur, no filters, 0 flashes.
+   Stars (<g class="starDot111 ns-a|ns-m|ns-d ns-g1..4|ns-s1..4 [ns-t-gold|cool|amber]">) are sized in markup from q[i][2] (magnitude):
+   anchor < 1.8, mid 1.8 to 3.2, dim > 3.2. Hero gleam: <path class="ns-gleam ns-c1|ns-c2|ns-c3"> inside the star group.
+   v2.1 geometry (markup, not CSS): t = (4.6 - mag) / 6.1 clamped 0..1; core r = 0.9 + 4.6*t^1.25 (unchanged);
+     halo radius = 2.0*r + 5.5*t, halo opacity = 0.13 + 0.24*t (gold radial gradient, stops 1 / .45 / 0 at offsets 0 / .45 / 1);
+     gleam arm L = 5 + 10.5*t (Sirius about 15.4), concave 4-point path, control offset q = 0.1*L + 0.7.
+   Neighbour clearance: if another star sits on a gleam axis, cut that arm to stop 1.2 units before it; drop the gleam if L < 5.
+   Anchors < 1.8, mid 1.8-3.2, dim > 3.2. Tints: amber for orange giants (Antares, Aldebaran), cool white for Sirius/Deneb/Vega types. */
+.starSky111 .ns-t-gold circle:first-child{fill:#fff1cf}
+.starSky111 .ns-t-cool circle:first-child{fill:#e6f0ff}
+.starSky111 .ns-t-amber circle:first-child{fill:#ffe2b0}
+.starSky111 .ns-gleam{transform-box:fill-box;transform-origin:center;opacity:.4}
+@media (prefers-reduced-motion: no-preference){
+ /* float: whisper-quiet, unchanged from v1 */
+ .starSky111 .ns-fig{transform-box:view-box;transform-origin:50% 50%;will-change:transform;animation:nsFloatA 8.3s ease-in-out infinite}
+ .starSky111 .ns-fig.ns-f2{animation-name:nsFloatB;animation-duration:10.7s;animation-delay:-3.9s}
+ .starSky111 .ns-fig.ns-f3{animation-name:nsFloatC;animation-duration:12.7s;animation-delay:-7.1s}
+ .starSky111 .ns-fig.ns-f1{animation-delay:-1.6s}
+ @keyframes nsFloatA{0%,100%{transform:translate3d(0,0,0) rotate(0deg)}
+  25%{transform:translate3d(1.9px,-2.4px,0) rotate(.9deg)}
+  50%{transform:translate3d(2.6px,.8px,0) rotate(-.4deg)}
+  75%{transform:translate3d(-1.2px,2.1px,0) rotate(-1.1deg)}}
+ @keyframes nsFloatB{0%,100%{transform:translate3d(0,0,0) rotate(0deg)}
+  30%{transform:translate3d(-2.5px,-1.4px,0) rotate(-1deg)}
+  60%{transform:translate3d(-.6px,2.6px,0) rotate(.7deg)}
+  80%{transform:translate3d(1.8px,1px,0) rotate(1.1deg)}}
+ @keyframes nsFloatC{0%,100%{transform:translate3d(0,0,0) rotate(0deg)}
+  22%{transform:translate3d(2.2px,1.8px,0) rotate(-.8deg)}
+  55%{transform:translate3d(-2.7px,.4px,0) rotate(.5deg)}
+  78%{transform:translate3d(-.8px,-2.5px,0) rotate(1.2deg)}}
+
+ /* line shimmer: unchanged from v1 (.92 <-> .55 over 10 to 12 s), merged with v111's one-time draw-in (starDraw111) per the merge note.
+    Two animations per line: 1 = starDraw111 9.5s (forwards), 2 = nsLine, which starts after the draw. The markup sets
+    style="animation-delay:Xs,(X+9.5)s" on each line, so the shimmer never overrides the draw-in. */
+ .starSky111 .ns-fig path.starLine111{animation:starDraw111 9.5s ease-out forwards,nsLine 11s ease-in-out infinite;animation-delay:0s,9.5s}
+ .starSky111 .ns-fig path.starLine111:nth-of-type(3n+1){animation-duration:9.5s,10s}
+ .starSky111 .ns-fig path.starLine111:nth-of-type(3n+2){animation-duration:9.5s,12s}
+ .starSky111 .ns-fig path.starLine111:nth-of-type(3n+3){animation-duration:9.5s,11s}
+ @keyframes nsLine{0%,100%{opacity:.92}50%{opacity:.55}}
+
+ /* anchor + mid stars: organic multi-keyframe gleam (long linger, delicate swell), prime-ish 4.7 / 6.1 / 7.9 / 9.7 s */
+ .starSky111 .ns-fig g.ns-a,.starSky111 .ns-fig g.ns-m{animation:nsGleamA 6.1s ease-in-out infinite}
+ .starSky111 .ns-fig g.ns-g1{animation-name:nsGleamA;animation-duration:4.7s;animation-delay:-1.3s}
+ .starSky111 .ns-fig g.ns-g2{animation-name:nsGleamB;animation-duration:6.1s;animation-delay:-3.8s}
+ .starSky111 .ns-fig g.ns-g3{animation-name:nsGleamA;animation-duration:7.9s;animation-delay:-5.2s}
+ .starSky111 .ns-fig g.ns-g4{animation-name:nsGleamB;animation-duration:9.7s;animation-delay:-8.1s}
+ @keyframes nsGleamA{0%,100%{opacity:.9}14%{opacity:1}24%{opacity:.95}42%{opacity:.8}58%{opacity:.85}68%{opacity:.74}84%{opacity:.96}92%{opacity:1}}
+ @keyframes nsGleamB{0%,100%{opacity:.84}18%{opacity:.76}30%{opacity:.8}52%{opacity:.98}64%{opacity:1}78%{opacity:.88}90%{opacity:.78}}
+ /* dim stars: even subtler .78 <-> .96 */
+ .starSky111 .ns-fig g.ns-d{animation:nsDim 5.5s ease-in-out infinite}
+ .starSky111 .ns-fig g.ns-s1{animation-duration:4.3s;animation-delay:-.9s}
+ .starSky111 .ns-fig g.ns-s2{animation-duration:5.3s;animation-delay:-3.1s}
+ .starSky111 .ns-fig g.ns-s3{animation-duration:6.1s;animation-delay:-1.7s}
+ .starSky111 .ns-fig g.ns-s4{animation-duration:6.7s;animation-delay:-4.6s}
+ @keyframes nsDim{0%,100%{opacity:.96}50%{opacity:.78}}
+
+ /* 4-point hero gleam (v2.1, a touch softer): scale .88 <-> 1.12, opacity .22 <-> .52, 5.3 to 7.9 s */
+ .starSky111 .ns-gleam{animation:nsCross 6.7s ease-in-out infinite}
+ .starSky111 .ns-gleam.ns-c1{animation-duration:5.3s;animation-delay:-2.1s}
+ .starSky111 .ns-gleam.ns-c2{animation-duration:6.7s;animation-delay:-4.4s}
+ .starSky111 .ns-gleam.ns-c3{animation-duration:7.9s;animation-delay:-6.3s}
+ @keyframes nsCross{0%,100%{transform:scale(.88);opacity:.22}50%{transform:scale(1.12);opacity:.52}}
+}
+/* App-level "Reduce motion" (starTrace111.reduce111, set from lampReduced73) also stops every Night Sky v2.1 animation, like the OS setting. */
+.starSky111 .reduce111 .ns-fig,.starSky111 .reduce111 .ns-fig *,.starSky111 .starTrace111[data-reduce="1"] .ns-fig,.starSky111 .starTrace111[data-reduce="1"] .ns-fig *{animation:none!important}
