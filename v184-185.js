@@ -60,10 +60,12 @@ function css184(){
     '#session .story .w.is-drop.cur,#solo .story .w.is-drop.cur{background:transparent;box-shadow:none}'+
     '#session .story .w.is-drop.cur::before,#solo .story .w.is-drop.cur::before{content:none!important;display:none!important}'+
     '.lt-hi-plate{position:absolute;background:var(--hi,#c28500);box-shadow:inset 0 0 0 2px var(--ink,#2f2a24);border-radius:10px;pointer-events:none;z-index:0}'+
-    '.lt-drop{float:left;display:block;position:relative;box-sizing:border-box;margin-right:.35em}'+
+    '.lt-drop{display:inline-block;vertical-align:baseline;position:relative;box-sizing:border-box;margin-right:.12em}'+ /*_lpDC215: tile stays the first letter, inline so no line wraps beside it*/
     '.lt-pre{position:absolute;left:0;top:0;line-height:normal;white-space:nowrap;font:inherit;color:inherit;z-index:2}'+
     '.lt-pre::before{content:attr(data-ch)}'+
+    '.lw216h::before{content:\"\\00AD\"}'+ /*_lpDC216b soft hyphen shown only at a line break*/
     '.lt-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}'+
+    '.w.is-drop.lt-one216{margin-right:-6px}.w.is-drop.lt-one216 .lt-drop{margin-right:0}'+ /*_lpDC216: one-letter first word: gap to the next word = a normal word space*/
     'html.lt-noanim .lt .lt-gl,html.lt-noanim .lt .lt-vc,html.lt-noanim .lt .lt-v,'+
     'html.lt-noanim .lt .lt-f,html.lt-noanim .lt .lt-sd,html.lt-noanim .lt .lt-fl{'+
       'animation:none!important;opacity:1;stroke-dashoffset:0;transform:none}'+
@@ -91,7 +93,7 @@ function refreshAllDrops184(){
     var w=p.querySelector('.w.is-drop');
     var box=p.querySelector('.lt-drop');
     if(box&&w&&w.dataset.ch) refreshDrop184(box,w.dataset.ch);
-    if(box) fitLantern184(p);
+    if(box||p) fitLantern184(p); /*_lpDC216b also fit long words when the lantern letter is off*/
     syncHighlight184(p);
   });
 }
@@ -140,8 +142,18 @@ function refreshDrop184(box, ch){
   if(pre) box.insertBefore(pre,box.firstChild);
 }
 
+var DC215_SCALE=0.8; /*_lpDC215 smaller lantern tile: about 95 px instead of about 119 px at the default size*/
+function markOne216(p){ /*_lpDC216 marks a first word that is only the lantern letter (e.g. "s", "A", "I")*/
+  var fw=p&&p.querySelector('.w.is-drop');if(!fw)return false;
+  var vis='',w=document.createTreeWalker(fw,4),n;
+  while((n=w.nextNode())){if(n.parentElement&&n.parentElement.closest&&n.parentElement.closest('.lt-drop,.lt-sr'))continue;vis+=n.data}
+  var one=!vis.replace(/\s+/g,'');
+  if(one) fw.classList.add('lt-one216'); else fw.classList.remove('lt-one216');
+  return one;
+}
 function fitLantern184(p){
-  var box=p&&p.querySelector('.lt-drop');if(!box)return;
+  var box=p&&p.querySelector('.lt-drop');if(!box){try{fitLongWords216(p)}catch(eL0){}return} /*_lpDC216b*/
+  try{markOne216(p)}catch(eM){}
   var cs=getComputedStyle(p),fs=parseFloat(cs.fontSize),lh=parseFloat(cs.lineHeight);
   if(!(lh>0)) lh=fs*1.2;
   var pr=document.createElement('span');pr.style.cssText='display:inline-block;width:0;height:0';
@@ -156,7 +168,7 @@ function fitLantern184(p){
     var m=c.measureText('H');
     if(m.actualBoundingBoxAscent>0) cap=m.actualBoundingBoxAscent*fs/400;
   }catch(e){}
-  var top=b1-cap,h=2*lh+cap,pw=0,pre=box.querySelector('.lt-pre');
+  var top=b1-cap,h=(2*lh+cap)*DC215_SCALE,pw=0,pre=box.querySelector('.lt-pre'); /*_lpDC215*/
   if(pre){
     pre.style.top='0px';
     var q=document.createElement('span');q.style.cssText='display:inline-block;width:0;height:0';
@@ -165,10 +177,129 @@ function fitLantern184(p){
     pre.style.top=(cap-off)+'px';
     pw=pre.getBoundingClientRect().width+fs*.12;
   }
-  box.style.marginTop=top+'px';box.style.height=h+'px';box.style.width=(h+pw)+'px';box.style.paddingLeft=pw+'px';
+  box.style.marginTop='0px';box.style.height=h+'px'; /*_lpDC215 inline: sits on the baseline*/box.style.width=(h+pw)+'px';box.style.paddingLeft=pw+'px';
   var sv=box.querySelector('svg');if(sv){sv.style.width=sv.style.height=h+'px'}
+  try{keepBeside216(p,box,fs,pw)}catch(eK){} /*_lpDC216*/
+  try{fitLongWords216(p)}catch(eL){} /*_lpDC216b*/
 }
 
+/*_lpDC216 large text on a narrow screen: the tile grows with the text, and past a point the rest of the
+  first word ("[S]" + "am") or, for a one-letter first word, the next word ("[S]" + "says") no longer fits
+  beside it and drops under the tile, which splits the word. Then shrink the tile just enough to keep it
+  beside, never below about 2.2x the text size (still clearly bigger than the text). Normal sizes never change.*/
+var DC216_MIN=2.2;
+function textRects216(el){
+  var out=[],w=document.createTreeWalker(el,4),n;
+  while((n=w.nextNode())){
+    var pe=n.parentElement,skip=false;
+    while(pe&&pe!==el.parentNode){if(pe.classList&&(pe.classList.contains('lt-drop')||pe.classList.contains('lt-sr'))){skip=true;break}pe=pe.parentNode}
+    if(skip||!n.data.replace(/\s+/g,'')) continue;
+    var rg=document.createRange();rg.selectNodeContents(n);
+    var rs=rg.getClientRects();
+    for(var i=0;i<rs.length;i++) if(rs[i].width>0.5) out.push(rs[i]);
+  }
+  return out;
+}
+function keepBeside216(p,box,fs,pw){
+  var fw=box.parentNode;
+  if(!fw||!fw.classList||!fw.classList.contains('w')) return;
+  var one=fw.classList.contains('lt-one216');
+  var target=fw;
+  if(one){target=fw.nextElementSibling;while(target&&!(target.classList&&target.classList.contains('w'))) target=target.nextElementSibling}
+  if(!target) return;
+  var svg=box.querySelector('svg');
+  function setH(x){box.style.height=x+'px';box.style.width=(x+pw)+'px';if(svg){svg.style.width=svg.style.height=x+'px'}}
+  function beside(){
+    var rs=textRects216(target);if(!rs.length) return true;
+    var t=box.getBoundingClientRect(),r=rs[0];
+    return r.left>=t.right-1 && r.top<t.bottom-1 && r.bottom>t.top+1;
+  }
+  if(beside()) return;
+  var h=parseFloat(box.style.height),minH=fs*DC216_MIN,guard=0;
+  while(h>minH&&guard<120){guard++;h=Math.max(minH,h-2);setH(h);if(beside()) break}
+}
+
+/*_lpDC216b long words: at large text on a 320 px screen a few long words (e.g. grandmother, bioluminescence)
+  are wider than the story column and push the page sideways (already so on 47623c9).
+  Every word keeps the story's text size. A listed word that does not fit its line gets break points at real
+  syllable boundaries (soft hyphens in empty aria-hidden spans, so a hyphen shows only where the line breaks).
+  The spans hold no text, so textContent (tap-to-hear, screen readers, saved text) is unchanged. Words that fit,
+  and words not on the list, are left whole.*/
+var LW216_HY={ /* key: word letters, lower case. value: syllables */
+  'bioluminescence':'bi-o-lu-mi-nes-cence','grandmother':'grand-moth-er','mountainside':'moun-tain-side',
+  'congressional':'con-gres-sion-al','measurements':'meas-ure-ments','programming':'pro-gram-ming',
+  'thoughtfully':'thought-ful-ly','neighborhood':'neigh-bor-hood',
+  'demonstrations':'dem-on-stra-tions','understanding':'un-der-stand-ing','photographing':'pho-to-graph-ing',
+  'straightforward':'straight-for-ward','woodpecker':'wood-peck-er','disappointed':'dis-ap-point-ed',
+  'complaining':'com-plain-ing','observatory':'ob-ser-va-to-ry','observatories':'ob-ser-va-to-ries',
+  'handwriting':'hand-writ-ing','information':'in-for-ma-tion','bookmobile':'book-mo-bile','mountaintops':'moun-tain-tops',
+  'shimmering':'shim-mer-ing','communities':'com-mu-ni-ties','remembered':'re-mem-bered','standardized':'stan-dard-ized',
+  'accidentally':'ac-ci-den-tal-ly','advertisement':'ad-ver-tise-ment','announcing':'an-nounc-ing','approaching':'ap-proach-ing',
+  'approximate':'ap-prox-i-mate','arrangement':'ar-range-ment','arrangements':'ar-range-ments','assessment':'as-sess-ment',
+  'astronomer':'as-tron-o-mer','astronomers':'as-tron-o-mers','automatically':'au-to-mat-i-cal-ly','background':'back-ground',
+  'comfortable':'com-fort-a-ble','comfortably':'com-fort-a-bly','comparison':'com-par-i-son','condensation':'con-den-sa-tion',
+  'conversation':'con-ver-sa-tion','cottonwood':'cot-ton-wood','demonstrate':'dem-on-strate','disagreement':'dis-a-gree-ment',
+  'discoveries':'dis-cov-er-ies','educational':'ed-u-ca-tion-al','everywhere':'ev-ery-where','experiences':'ex-pe-ri-enc-es',
+  'explanation':'ex-pla-na-tion','extraordinary':'ex-traor-di-nar-y',"farnsworth\u2019s":"farns-worth-\'s",'farnsworth\'s':"farns-worth-\'s",
+  'grandfather':'grand-fa-ther',"grandma\u2019s":"grand-ma-\'s","grandma\'s":"grand-ma-\'s",
+  'improvement':'im-prove-ment','ingredients':'in-gre-di-ents','instructions':'in-struc-tions','investigation':'in-ves-ti-ga-tion',
+  'measurement':'meas-ure-ment','noticeboard':'no-tice-board','observations':'ob-ser-va-tions','permission':'per-mis-sion',
+  'photograph':'pho-to-graph','photographed':'pho-to-graphed','photographs':'pho-to-graphs','practicing':'prac-tic-ing',
+  'preliminary':'pre-lim-i-nar-y','presentation':'pre-sen-ta-tion','replacement':'re-place-ment','scaffolding':'scaf-fold-ing',
+  'temperature':'tem-per-a-ture','thornbury':'thorn-bur-y','timpanogos':'tim-pa-no-gos','understand':'un-der-stand',
+  'unidentified':'un-i-den-ti-fied','wednesday':'wednes-day','wildflowers':'wild-flow-ers'
+};
+function lw216Key(w){
+  var t='',n,k;
+  for(k=0;k<w.childNodes.length;k++){n=w.childNodes[k];if(n.nodeType===3)t+=n.data}
+  return t.replace(/^[^A-Za-zÀ-ɏ]+|[^A-Za-zÀ-ɏ]+$/g,'').toLowerCase();
+}
+function lw216Clear(w){
+  var hs=w.querySelectorAll('.lw216h'),i;
+  for(i=0;i<hs.length;i++) hs[i].parentNode.removeChild(hs[i]);
+  w.normalize();
+  w.removeAttribute('data-lw216');
+}
+function lw216Insert(w,syl){
+  /* walk direct text nodes; syllable cuts are offsets in the joined direct text */
+  var cuts=[],pos=0,i,parts=syl.split('-');
+  for(i=0;i<parts.length-1;i++){pos+=parts[i].length;cuts.push(pos)}
+  var nodes=[],k,off=0;
+  for(k=0;k<w.childNodes.length;k++) if(w.childNodes[k].nodeType===3) nodes.push(w.childNodes[k]);
+  var lead=0;{var t='';for(k=0;k<nodes.length;k++)t+=nodes[k].data;var mm=/^[^A-Za-zÀ-ɏ]+/.exec(t);lead=mm?mm[0].length:0}
+  for(i=cuts.length-1;i>=0;i--){
+    var c=cuts[i]+lead,acc=0;
+    for(k=0;k<nodes.length;k++){
+      var len=nodes[k].data.length;
+      if(c>acc&&c<acc+len){
+        var rest=nodes[k].splitText(c-acc);
+        var h=document.createElement('span');h.className='lw216h';h.setAttribute('aria-hidden','true');
+        w.insertBefore(h,rest);break;
+      }
+      acc+=len;
+    }
+  }
+  w.setAttribute('data-lw216','1');
+}
+function lw216Overflows(w,avail){
+  var r=w.getBoundingClientRect();
+  if(r.width>avail+0.5) return true;
+  /* a word that starts mid-line can wrap whole to the next line; only wider-than-line words overflow */
+  return false;
+}
+function fitLongWords216(p){
+  if(!p)return;
+  var ws=p.querySelectorAll('.w'),i,w;
+  for(i=0;i<ws.length;i++){if(ws[i].getAttribute('data-lw216')) lw216Clear(ws[i])}
+  var pcs=getComputedStyle(p),avail=p.clientWidth-(parseFloat(pcs.paddingLeft)||0)-(parseFloat(pcs.paddingRight)||0);
+  if(!(avail>40))return;
+  for(i=0;i<ws.length;i++){
+    w=ws[i];if(w.classList.contains('is-drop'))continue;
+    if(!lw216Overflows(w,avail))continue;
+    var syl=LW216_HY[lw216Key(w)];
+    if(syl) lw216Insert(w,syl);
+  }
+}
 function syncHighlight184(p){
   if(!p) return null;
   p.querySelectorAll('.lt-hi-plate').forEach(function(el){el.remove()});
@@ -328,7 +459,7 @@ function hookStories184(){
           var box=p.querySelector('.lt-drop');
           var w=p.querySelector('.w.is-drop');
           if(box&&w&&w.dataset.ch) refreshDrop184(box,w.dataset.ch);
-          if(box) fitLantern184(p);
+          if(box||p) fitLantern184(p); /*_lpDC216b also fit long words when the lantern letter is off*/
           syncHighlight184(p);
         });
       }catch(e){}
