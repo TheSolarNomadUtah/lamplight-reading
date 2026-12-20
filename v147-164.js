@@ -732,6 +732,25 @@ function finishTour148(){
   }catch(e){}
   closeTour148();
 }
+/* r88 (Ignacio via QA): on the first-visit picker every starter friend that has not hatched shows its own egg.
+   v199 puts only the active friend (Lamp) in its egg at migration; the others enter their egg when tapped (friendPick101).
+   Display only: nothing is saved here, so saves, migration and the Kids picker stay as they were.
+   A friend counts as still waiting in its egg when it has no legacy199 / hatched199 mark and no growth
+   (same test v199 friendPick101 uses before it starts a friend's egg). */
+function tourEgg148(k,pid){
+  try{
+    if(typeof IL199!=='object'||!IL199||typeof IL199.rec!=='function')return false;
+    var rec=IL199.rec(k,pid)||{};
+    if(rec.legacy199||rec.hatched199)return false;
+    if(rec.inEgg||rec.pendingHatch199)return true;
+    if((Number(rec.moments)||0)>0)return false;
+    if((Number(rec.stage)||1)>1)return false;
+    if((Number(rec.shown)||1)>1)return false;
+    if(rec.pending&&rec.pending.length)return false;
+    if((Number(rec.lastSeen)||0)>0)return false;
+    return true;
+  }catch(e){return false}
+}
 function tourStep148(step){
   css148();
   closeTour148();
@@ -746,6 +765,7 @@ function tourStep148(step){
     body+='<div class="friendPick101" role="list">';
     CORE148.forEach(function(k){
       var art='',nm=k,st=viewStage148(k,pid148());
+      if(st!=='egg'&&tourEgg148(k,pid148()))st='egg';/* r88: a starter friend still waiting in its egg shows its egg here */
       try{
         if(typeof friendKindName101==='function')nm=friendKindName101(k);
         var prev=typeof FRIEND_ART_CTX101!=='undefined'?FRIEND_ART_CTX101:null;
