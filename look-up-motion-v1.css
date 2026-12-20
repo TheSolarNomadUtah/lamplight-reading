@@ -1,0 +1,65 @@
+/* Look Up map v1: real-magnitude starlight + gentle anchored float + softer rings (Lamplight test copy, CSS only)
+   BUILDER NOTES
+   Markup (per star bubble svg inside #lookup .ns211-star, built from q[i][2] magnitude; the 100x100 coin coordinates are unchanged):
+     <rect class="ns-coin" ...>                      the dark coin (existing rect, add the class)
+     <g class="ns-lines ns-l1|ns-l2|ns-l3" style="--nsd:-Ns"> existing path.starLine111 lines go inside
+     <g class="ns-stars"> one <g class="starDot111 ns-a|ns-m|ns-d ns-g1..4|ns-s1..4 [ns-t-gold|cool|amber]" style="--nsd:-Ns">
+         <circle class="ns-halo" fill="url(#nsHalo211)" ...>  (only for brighter stars; drawn first, behind the core)
+         <circle class="ns-core" ...>
+     <circle class="ns-ring" ...>                    the existing ring (r=47), add the class
+   One shared gradient, once, inside svg.ns211-bg:
+     <defs><radialGradient id="nsHalo211"><stop offset="0" stop-color="#e6b454" stop-opacity="1"/><stop offset=".45" stop-color="#e6b454" stop-opacity=".4"/><stop offset="1" stop-color="#e6b454" stop-opacity="0"/></radialGradient></defs>
+   NO 4-point gleams at this size: the little shapes stay crisp.
+   Magnitude scaling for a 100-unit coin (t = (4.6 - mag) / 6.1, clamped 0..1; lower magnitude = brighter):
+     core r = 0.8 + 2.6 * t^1.25          core opacity = 0.6 + 0.4 * t^0.6
+     halo r = 1.8 * core r + 1.2 * t      halo opacity = 0.10 + 0.20 * t      (halo only when t >= 0.3, i.e. mag <= 2.8)
+     CLEARANCE RULE: halo r is capped to (distance to the nearest other star - that star's core r - 0.5), so a halo never reaches
+     a neighbouring star; if that leaves it under 1.2 * core r, the halo is dropped.
+     tiers: ns-a mag < 1.8, ns-m 1.8 to 3.2, ns-d > 3.2.  Tints: orange giants (Antares, Aldebaran...) amber, Sirius/Deneb/Vega types cool white, rest cream-gold / ivory / cool by index.
+   Float: only the bubble's svg moves (+-1.8 px, pure translate, no rotation). The <button> never moves, so the tap target is rock steady.
+   Per-star / per-bubble phase comes from the inline --nsd (a negative delay). Everything is transform + opacity, no filters, nothing faster than 4.3 s.
+   Rings: softer and a little dimmer at rest; they brighten on :hover and :focus-visible (existing 3px focus outline kept). */
+#lookup .ns211-star{box-shadow:0 0 10px rgba(230,180,84,.06)}
+#lookup .ns211-star .ns-coin{fill-opacity:.86}
+#lookup .ns211-star .ns-ring{stroke:#c4a468;stroke-opacity:.5;stroke-width:1.5}
+#lookup .ns211-star:hover .ns-ring,#lookup .ns211-star:focus-visible .ns-ring{stroke-opacity:.95;stroke-width:2}
+#lookup .ns211-star:hover .ns-coin,#lookup .ns211-star:focus-visible .ns-coin{fill-opacity:1}
+#lookup .ns211-star:hover,#lookup .ns211-star:focus-visible{box-shadow:0 0 16px rgba(230,180,84,.22)}
+#lookup .ns211-star .ns-t-gold .ns-core{fill:#fff1cf}
+#lookup .ns211-star .ns-t-cool .ns-core{fill:#e6f0ff}
+#lookup .ns211-star .ns-t-amber .ns-core{fill:#ffe2b0}
+@media (prefers-reduced-motion: no-preference){
+ #lookup .ns211-star,#lookup .ns211-star .ns-ring,#lookup .ns211-star .ns-coin{transition:box-shadow .25s ease,stroke-opacity .25s ease,fill-opacity .25s ease}
+ /* gentle anchored float: +-1.8 px translate, prime-ish 9.3 / 11.3 / 13.7 s, staggered negative delays */
+ #lookup .ns211-sky .ns211-star svg{will-change:transform;animation:nsBobA 9.3s ease-in-out infinite}
+ #lookup .ns211-sky .ns211-star:nth-of-type(3n+2) svg{animation-name:nsBobB;animation-duration:11.3s}
+ #lookup .ns211-sky .ns211-star:nth-of-type(3n+3) svg{animation-name:nsBobC;animation-duration:13.7s}
+ #lookup .ns211-sky .ns211-star:nth-of-type(4n+1) svg{animation-delay:-1.7s}
+ #lookup .ns211-sky .ns211-star:nth-of-type(4n+2) svg{animation-delay:-5.9s}
+ #lookup .ns211-sky .ns211-star:nth-of-type(4n+3) svg{animation-delay:-8.8s}
+ #lookup .ns211-sky .ns211-star:nth-of-type(4n+4) svg{animation-delay:-12.4s}
+ @keyframes nsBobA{0%,100%{transform:translate3d(0,0,0)}25%{transform:translate3d(1.2px,-1.8px,0)}50%{transform:translate3d(1.8px,.5px,0)}75%{transform:translate3d(-.8px,1.6px,0)}}
+ @keyframes nsBobB{0%,100%{transform:translate3d(0,0,0)}30%{transform:translate3d(-1.7px,-1px,0)}60%{transform:translate3d(-.4px,1.8px,0)}80%{transform:translate3d(1.3px,.8px,0)}}
+ @keyframes nsBobC{0%,100%{transform:translate3d(0,0,0)}22%{transform:translate3d(1.6px,1.3px,0)}55%{transform:translate3d(-1.8px,.3px,0)}78%{transform:translate3d(-.6px,-1.7px,0)}}
+ /* constellation lines: faint shimmer, one group per bubble (1 -> .72 -> 1) */
+ #lookup .ns211-star .ns-lines{animation:nsLn 10.3s ease-in-out infinite;animation-delay:var(--nsd,0s)}
+ #lookup .ns211-star .ns-lines.ns-l2{animation-duration:11.7s}
+ #lookup .ns211-star .ns-lines.ns-l3{animation-duration:13.3s}
+ @keyframes nsLn{0%,100%{opacity:1}50%{opacity:.72}}
+ /* brighter stars: organic multi-keyframe gleam at 4.7 / 6.1 / 7.9 / 9.7 s; dim stars breathe .78 <-> .96 */
+ #lookup .ns211-star g.ns-a,#lookup .ns211-star g.ns-m{animation:nsTwA 6.1s ease-in-out infinite;animation-delay:var(--nsd,0s)}
+ #lookup .ns211-star g.ns-g1{animation-name:nsTwA;animation-duration:4.7s}
+ #lookup .ns211-star g.ns-g2{animation-name:nsTwB;animation-duration:6.1s}
+ #lookup .ns211-star g.ns-g3{animation-name:nsTwA;animation-duration:7.9s}
+ #lookup .ns211-star g.ns-g4{animation-name:nsTwB;animation-duration:9.7s}
+ @keyframes nsTwA{0%,100%{opacity:.9}14%{opacity:1}24%{opacity:.95}42%{opacity:.8}58%{opacity:.85}68%{opacity:.74}84%{opacity:.96}92%{opacity:1}}
+ @keyframes nsTwB{0%,100%{opacity:.84}18%{opacity:.76}30%{opacity:.8}52%{opacity:.98}64%{opacity:1}78%{opacity:.88}90%{opacity:.78}}
+ #lookup .ns211-star g.ns-d{animation:nsDim 5.5s ease-in-out infinite;animation-delay:var(--nsd,0s)}
+ #lookup .ns211-star g.ns-s1{animation-duration:4.3s}
+ #lookup .ns211-star g.ns-s2{animation-duration:5.3s}
+ #lookup .ns211-star g.ns-s3{animation-duration:6.1s}
+ #lookup .ns211-star g.ns-s4{animation-duration:6.7s}
+ @keyframes nsDim{0%,100%{opacity:.96}50%{opacity:.78}}
+}
+/* Builder addition (lookup-moon r78): the app's own Reduce motion (set on the sky at render time) stops the float and twinkle like the OS setting does. */
+#lookup .ns211-sky[data-ns211-reduce="1"],#lookup .ns211-sky[data-ns211-reduce="1"] *{animation:none!important}
