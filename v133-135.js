@@ -21,9 +21,23 @@ if(typeof document!=='undefined'&&!document.getElementById('v133css')){
 @media print{
   header,nav,footer,.noprint,#pbar{display:none!important}
   html,body,#printables{background:#fff!important;color:#222!important}
-  #printables{display:block!important;position:static!important}
+  #printables:not(.hidden){display:block!important;position:static!important}
   #printables .print133-sheet{margin:0;background:#fff;border:none;border-radius:0;page-break-after:always;break-after:page;box-shadow:none}
   #printables .print133-sheet:last-child{page-break-after:auto;break-after:auto}
+}
+/* print-fix r66: story print pages (#print: printPage and printSheet) always print dark ink on white paper in every theme. */
+@media print{
+  html,body{background:#fff!important;color:#111!important}
+  #print,#print .ppage,#print .card{background:#fff!important;color:#111!important}
+  #print *:not(svg):not(svg *){color:#111!important;-webkit-text-fill-color:#111!important;text-shadow:none!important}
+  #print .tw{color:transparent!important;-webkit-text-fill-color:transparent!important;-webkit-text-stroke:1px #555!important}
+  #print .tline{border-bottom-color:#555!important}
+  #print .writeLine67{border-bottom-color:#555!important}
+  #print [style*="dashed"]{border-color:#555!important}
+  #print svg:not(.storyPic140 *)[stroke],#print svg:not(.storyPic140 *) [stroke]{stroke:#222!important}
+  /* print-fix r66: the floating Home button (body.v20float #fhome forces display:block) must not print */
+  body #fhome,body.v20float #fhome,body.bedtime #fhome,#fhome{display:none!important;visibility:hidden!important}
+  #offpill,#lightpop{display:none!important}
 }
 `;
  (document.documentElement||document.head).appendChild(s);
