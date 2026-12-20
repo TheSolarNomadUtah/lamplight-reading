@@ -74,7 +74,17 @@ function css(){
     '.mb186-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}'+
     '.mb186-row button{min-height:48px;min-width:48px;padding:8px 16px;border-radius:24px}'+
     '.mb186-credit{margin:8px 0 0;font-size:.95em}'+
-    '.mb186-back{min-height:48px}';
+    '.mb186-back{min-height:48px}'+
+    /* r77 housekeeping print: Music Box prints dark ink on white paper in every theme; the Night-theme picture of the cylinder is flipped to light paper (High contrast already redraws it light when printing). */
+    '@media print{'+
+      'html body #fhome,html body.v20float #fhome,html body.bedtime #fhome,#offpill,#lightpop{display:none!important}'+
+      '#patterns .mb186,#patterns .mb186-song,#patterns .mb186-cvwrap{background:#fff!important;box-shadow:none!important}'+
+      '#patterns .mb186 *:not(svg):not(svg *):not(canvas){color:#111!important;-webkit-text-fill-color:#111!important;text-shadow:none!important;opacity:1!important}'+
+      '#patterns .mb186-song,#patterns .mb186 button{background:#fff!important;border:1.5px solid #555!important;box-shadow:none!important}'+
+      '#patterns .mb186-song{break-inside:avoid;page-break-inside:avoid}'+
+      'body.night #patterns .mb186-cvwrap,html[data-look-theme="dark"] #patterns .mb186-cvwrap,body.bedtime #patterns .mb186-cvwrap{filter:invert(1) hue-rotate(180deg)!important}'+
+      '.mb186-cvwrap canvas{-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
+    '}';
   document.head.appendChild(s);
 }
 

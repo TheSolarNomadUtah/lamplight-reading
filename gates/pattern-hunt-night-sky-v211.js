@@ -3,7 +3,7 @@
    env: PHNS_BASE (local server only), PHNS_MIN (minimum checks, default 150), PHNS_OUT (json results), PHNS_COMBOS (subset)
    Fails when fewer checks than PHNS_MIN ran. Must FAIL on live 77d75f9 (r39).
    Checks what a kid would notice: tile name, hunt board instead of reading pages, no leftover controls, correct/other taps,
-   facts and credits, rounds, the night sky with all 44 Star friends, star page Back, Planet order and its single Back,
+   facts and credits, rounds, the night sky with all 38 Star friends (r77 housekeeping; was 44, then 40), star page Back, Planet order and its single Back,
    Sky Tonight, More to read, no leftovers on other screens, tap sizes, text contrast from rendered pixels, cache r41,
    no outside requests, no page errors. */
 const {chromium}=require('playwright-core');const fs=require('fs');
@@ -168,14 +168,14 @@ async function sky(b,combo){
     order:!!h.querySelector('[data-ns211-order]'),skyNav:!!h.querySelector('[data-skynav112]'),
     more:(()=>{const m=h.querySelector('[data-ns211-more]');const tv=h.querySelector('[data-luturtle105] svg');return m?{stories:!!m.querySelector('[data-lustories101]'),turtle:!!m.querySelector('[data-luturtle105]'),turtleVisible:!!(tv&&tv.getBoundingClientRect().width>10&&tv.getBoundingClientRect().height>10)}:null})(),
     storiesOutside:!!h.querySelector('[data-lustories101]')&&!h.querySelector('[data-ns211-more] [data-lustories101]'),
-    bg,umiTop:(()=>{const u=boxes.find(b=>b.id==='umi'),c=boxes.find(b=>b.id==='cha');return u&&c?u.y<c.y:false})(),
+    bg,umiTop:(()=>{const u=boxes.find(b=>b.id==='umi'),c=boxes.find(b=>b.id==='mus');return u&&c?u.y<c.y:false})(),
     overflow:document.documentElement.scrollWidth>window.innerWidth+1,height:document.documentElement.scrollHeight}});
   check(tag+'Look Up opens on the night sky',st.sky);
-  check(tag+'all 40 Star friends are on the sky, each with its star figure (star cleanup r46: 3 two-star friends and the Owl removed)',st.n===40&&st.arts===40,{n:st.n,arts:st.arts});
+  check(tag+'all 38 Star friends are on the sky, each with its star figure (star cleanup r46 removed 3 two-star friends and the Owl; r69 cut Chamaeleon and Apus)',st.n===38&&st.arts===38,{n:st.n,arts:st.arts});
   check(tag+'each star friend has a name for screen readers',st.friendly>=30,st.friendly);
   check(tag+'star figures are at least 40 px and never overlap',st.minW>=40&&st.overlap===0,{minW:+st.minW.toFixed(1),overlap:st.overlap,minD:+st.minD.toFixed(1)});
   check(tag+'every star friend sits inside the sky',st.inside);
-  check(tag+'north is at the top (Little Bear above Chamaeleon)',st.umiTop);
+  check(tag+'north is at the top (Little Bear above Musca)',st.umiTop);
   check(tag+'lesson steps, I read it, the 44-row list and Planets in this sky are gone',st.lesson===0&&!st.readBtn&&!st.list&&st.srList===0,{lesson:st.lesson,read:st.readBtn,list:st.list,sr:st.srList});
   check(tag+'Planet order button and Sky Tonight card are on the page',st.order&&st.skyNav,{order:st.order,sky:st.skyNav});
   check(tag+'Planet stories and the sea-turtle fact are kept below Sky Tonight behind the fold, closed by default',!!st.more&&st.more.stories&&st.more.turtle&&!st.more.turtleVisible&&!st.storiesOutside,st.more);
@@ -230,7 +230,7 @@ async function sky(b,combo){
  const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const c of COMBOS){await hunt(b,c);await sky(b,c)}
  /* cache name */
- try{const sw=await (await fetch(BASE+'/sw.js')).text();const m=/const C='([^']+)'/.exec(sw);check('sw cache is lamplight-v204r46',!!m&&m[1]==='lamplight-v204r46',m&&m[1]);
+ try{const sw=await (await fetch(BASE+'/sw.js')).text();const m=/const C='([^']+)'/.exec(sw);check('sw cache is a lamplight-v204rNN name',!!m&&/^lamplight-v204r\d+$/.test(m[1]),m&&m[1]);
   check('sw precaches pattern-hunt-v211.js and night-sky-v211.js',/'pattern-hunt-v211\.js'/.test(sw)&&/'night-sky-v211\.js'/.test(sw));
   for(const f of ['offline.json','offline-opus.json']){const d=await (await fetch(BASE+'/'+f)).json();const names=d.files.map(x=>x[0]);check(f+' lists both new files and stays under 20,971,520 B',names.includes('pattern-hunt-v211.js')&&names.includes('night-sky-v211.js')&&d.bytes<20971520,{bytes:d.bytes})}
  }catch(e){check('cache/offline checks ran',false,String(e))}

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* gates/star-cleanup-v212.js : star cleanup r46 gate (Owl removed too).
+/* gates/star-cleanup-v212.js : star cleanup r46 gate (Owl removed too); updated r77 housekeeping: 38 star friends (cha and aps cut in r69), cache name checked by pattern; r84: credits and licenses are read from the Grown-ups 'Credits & licenses' panel (r80 merge).
    Ignacio, Dec 16 2026: remove the HYG credit block from every star friend page; accuracy; remove 2-star friends;
    Tonight's animals chips unreadable in dark; the sea-turtle story's star friend list.
    usage: SC212_BASE=http://127.0.0.1:8812 node gates/star-cleanup-v212.js
@@ -40,6 +40,12 @@ async function open(b,W,look,lang,extra){
  p.on('response',r=>{if(r.status()>=400)bad.push(r.status()+' '+r.url())});
  await p.goto(BASE+'/index.html');await p.waitForFunction(()=>typeof show==='function'&&typeof luStarOpen111==='function',{timeout:30000});await p.waitForTimeout(1800);
  return {ctx,p,bad,outside};
+}
+/* r84: since r80 (Grown-ups / Help merge) the credits and licenses live in the collapsible 'Credits & licenses' panel (#gh217CreditsPanel, button [data-gh217-credits-btn]) on Grown-ups. Open it like a grown-up would, and fail if it does not open. */
+async function openCredits(p){
+ await p.evaluate(()=>{const b=document.querySelector('#adults [data-gh217-credits-btn]');const panel=document.getElementById('gh217CreditsPanel');if(b&&panel&&panel.hidden)b.click()});
+ await p.waitForTimeout(500);
+ return p.evaluate(()=>{const b=document.querySelector('#adults [data-gh217-credits-btn]');const panel=document.getElementById('gh217CreditsPanel');return {btn:!!b,expanded:b?b.getAttribute('aria-expanded'):null,open:!!panel&&!panel.hidden}});
 }
 async function starIds(p){
  await p.evaluate(()=>show('lookup'));await p.waitForTimeout(1500);
@@ -131,21 +137,22 @@ async function content(b){
    check(tag+"no removed friend in Tonight's animals",all.length>=10&&REMOVED.every(r=>all.indexOf(r)<0),all.filter(i=>REMOVED.indexOf(i)>=0));
    /* grown-ups credits */
    await p.evaluate(()=>show('adults'));await p.waitForTimeout(1500);
-   const cr=await p.evaluate(()=>{const c=[...document.querySelectorAll('[data-starcredits212]')];const seed=document.querySelector('#adults [data-seed145]');
-    const lic=seed&&seed.querySelector('a[href*="LICENSE"]');
-    return {n:c.length,inSeed:c.length?seed&&seed.contains(c[0]):false,text:c.length?c[0].innerText:'',href:c.length&&c[0].querySelector('a')?c[0].querySelector('a').getAttribute('href'):'',lic:lic?lic.getAttribute('href'):null,
+   const opened=await openCredits(p);
+   const cr=await p.evaluate(()=>{const c=[...document.querySelectorAll('[data-starcredits212]')];const panel=document.getElementById('gh217CreditsPanel');const seed=document.querySelector('#adults [data-seed145]');
+    const lic=panel&&panel.querySelector('a[href*="LICENSE-CONTENT"]');
+    return {n:c.length,inSeed:c.length?!!(panel&&panel.contains(c[0])&&!(seed&&seed.contains(c[0]))):false,text:c.length?c[0].innerText:'',href:c.length&&c[0].querySelector('a')?c[0].querySelector('a').getAttribute('href'):'',lic:lic?lic.getAttribute('href'):null,
      hygAnywhere:(document.getElementById('adults').innerText.match(/HYG Star Database/g)||[]).length}});
-   check(tag+'Grown-ups has the star credits once, inside the Seed card',cr.n===1&&cr.inSeed&&cr.hygAnywhere===1,cr);
+   check(tag+"Grown-ups has the star credits once, inside the 'Credits & licenses' panel (button opens it, not the Seed card)",opened.btn&&opened.expanded==='true'&&opened.open&&cr.n===1&&cr.inSeed&&cr.hygAnywhere===1,{opened,cr});
    const t=cr.text;
    check(tag+'credits name HYG v4.4 by Astronomy Nexus, CC BY-SA 4.0 with the license URL',/HYG Star Database \(v4\.4, Astronomy Nexus\)/.test(t)&&/CC BY-SA 4\.0/.test(t)&&(cr.href==='https://creativecommons.org/licenses/by-sa/4.0/'||/creativecommons\.org\/licenses\/by-sa\/4\.0/.test(t)),{href:cr.href});
    check(tag+'credits keep year 2000, Stellarium modern lines, Professor Pi Sky Tonight table, no online fetching',/(year 2000|año 2000)/.test(t)&&/Stellarium/.test(t)&&/(Professor Pi|profesora Pi)/.test(t)&&/(does not go online|no sale a buscar)/.test(t),t);
-   check(tag+"Seed card 'Read the licenses' link still LICENSE-CONTENT.txt",cr.lic==='LICENSE-CONTENT.txt',cr.lic);
+   check(tag+"Credits & licenses panel license link still LICENSE-CONTENT.txt",cr.lic==='LICENSE-CONTENT.txt',cr.lic);
    const owl=await p.evaluate(()=>{const c=document.querySelector('#adults [data-seed145]');
     return {seed:c?c.innerText:'',credits:(document.querySelector('#adults [data-starcredits212]')||{innerText:''}).innerText}});
    await p.evaluate(()=>{show('lookup')});await p.waitForTimeout(1200);
    const night=await p.evaluate(()=>({ids:[...document.querySelectorAll('#lookup [data-ns211-star]')].map(e=>e.getAttribute('data-ns211-star')),txt:document.getElementById('lookup').innerText+' '+[...document.querySelectorAll('#lookup [aria-label]')].map(e=>e.getAttribute('aria-label')).join(' ')}));
    check(tag+'Owl (Noctua) is not mentioned on the Seed card, the star credits or the Look Up night sky',owl.seed.length>20&&!OWLRE.test(owl.seed)&&!OWLRE.test(owl.credits)&&!OWLRE.test(night.txt),{seedOwl:OWLRE.test(owl.seed),nightOwl:OWLRE.test(night.txt)});
-   check(tag+'40 star friends remain on the night sky',night.ids.length===40,night.ids.length);
+   check(tag+'38 star friends remain on the night sky (r69 also cut Chamaeleon and Apus)',night.ids.length===38&&night.ids.indexOf('cha')<0&&night.ids.indexOf('aps')<0,night.ids.length);
    const lr=await p.request.get(BASE+'/LICENSE-CONTENT.txt');
    check(tag+'LICENSE-CONTENT.txt loads (no 404) and credits HYG',lr.status()===200&&/HYG/.test(await lr.text()),lr.status());
    check(tag+'no 404s, page errors or outside requests',bad.length===0&&outside.length===0,{bad,outside});
@@ -160,6 +167,7 @@ async function looks(b){
   const {ctx,p}=await open(b,W,look,'en');
   try{
    await p.evaluate(()=>show('adults'));await p.waitForTimeout(1500);
+   await openCredits(p);
    await p.evaluate(()=>{const c=document.querySelector('[data-starcredits212]');if(c)c.scrollIntoView({block:'center'})});await p.waitForTimeout(200);
    const c1=await contrast(p,'#adults [data-starcredits212]',tag+'credits');
    check(tag+'credits block text >= 4.5:1 from pixels',c1.n>=2&&c1.fails.length===0,c1);
@@ -206,7 +214,7 @@ async function reloadSave(b){
  try{await content(b)}catch(e){check('content crashed',false,String(e))}
  try{await looks(b)}catch(e){check('looks crashed',false,String(e))}
  try{await reloadSave(b)}catch(e){check('reload crashed',false,String(e))}
- try{const sw=await (await fetch(BASE+'/sw.js')).text();const m=/const C='([^']+)'/.exec(sw);check("sw cache is lamplight-v204r50 and precaches star-cleanup-v212.js",!!m&&m[1]==='lamplight-v204r50'&&(function(){const i=sw.indexOf('const F=[');const j=sw.indexOf('];',i);return i>=0&&sw.slice(i,j).indexOf("'star-cleanup-v212.js'")>=0})(),m&&m[1])}catch(e){check('sw check',false,String(e))}
+ try{const sw=await (await fetch(BASE+'/sw.js')).text();const m=/const C='([^']+)'/.exec(sw);check("sw cache is a lamplight-v204rNN name and precaches star-cleanup-v212.js",!!m&&/^lamplight-v204r\d+$/.test(m[1])&&(function(){const i=sw.indexOf('const F=[');const j=sw.indexOf('];',i);return i>=0&&sw.slice(i,j).indexOf("'star-cleanup-v212.js'")>=0})(),m&&m[1])} catch(e){check('sw check',false,String(e))}
  await b.close();
  const total=pass+fail;
  fs.writeFileSync(path.join(OUT,'results-'+(process.env.SC212_TAG||'run')+'.json'),JSON.stringify({pass,fail,total,results},null,1));

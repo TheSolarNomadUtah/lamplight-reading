@@ -64,4 +64,13 @@
  @keyframes nsCross{0%,100%{transform:scale(.88);opacity:.22}50%{transform:scale(1.12);opacity:.52}}
 }
 /* App-level "Reduce motion" (starTrace111.reduce111, set from lampReduced73) also stops every Night Sky v2.1 animation, like the OS setting. */
-.starSky111 .reduce111 .ns-fig,.starSky111 .reduce111 .ns-fig *,.starSky111 .starTrace111[data-reduce="1"] .ns-fig,.starSky111 .starTrace111[data-reduce="1"] .ns-fig *{animation:none!important}
+.starSky111 .reduce111 .ns-fig,.starSky111 .reduce111 .ns-fig *,.starSky111 .starTrace111[data-reduce="1"] .ns-fig,.starSky111 .starTrace111[data-reduce="1"] .ns-fig *{animation:none!important}/* r77 housekeeping print: Night Sky prints dark ink on white paper in every theme (browsers drop backgrounds when printing, so the cream-on-navy sky and cream text used to print as blank paper). Star art is drawn light-on-dark, so print flips it to dark-on-white. */
+@media print{
+ html body #fhome,html body.v20float #fhome,html body.bedtime #fhome,#offpill,#lightpop{display:none!important}
+ #lookup,#lookup .ns211,#lookup .ns211-sky,#lookup .card,#lookup .ns211-more{background:#fff!important;color:#111!important;box-shadow:none!important}
+ #lookup .ns211-sky{border:2px solid #555!important;max-width:540px!important;break-inside:avoid;page-break-inside:avoid}
+ #lookup *:not(svg):not(svg *){color:#111!important;-webkit-text-fill-color:#111!important;text-shadow:none!important;background-image:none!important}
+ #lookup button:not(.ns211-star),#lookup .hubtile,#lookup .ns211-morebtn{background:#fff!important;border:1.5px solid #555!important;box-shadow:none!important}
+ #lookup .ns211-sky svg,#lookup svg.starSky111{filter:invert(1) hue-rotate(180deg)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #lookup svg *{animation:none!important}
+}
