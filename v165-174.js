@@ -4171,7 +4171,7 @@ var ART='<svg width="56" height="56" viewBox="-30 -30 60 60" aria-hidden="true">
 function tile(){var g=document.querySelector('#patterns .pat-units');if(!g||g.querySelector('[data-pat="year"]'))return;
  var b=document.createElement('button');b.type='button';b.className='hubtile';b.setAttribute('data-pat','year');
  b.innerHTML=ART+t('Year Wheel')+'<small>'+t('Months, seasons and holidays')+'</small>';
- b.onclick=function(){location.href='year-wheel/'+(lang()==='es'?'?lang=es':'')};
+ b.onclick=function(){try{if(window.ywOpen221&&window.ywOpen221('year-wheel/index.html?from=patterns'+(lang()==='es'?'&lang=es':''),b))return}catch(e){}location.href='year-wheel/'+(lang()==='es'?'?lang=es':'')};
  var m=g.querySelector('[data-pat="moon"]');if(m&&m.nextSibling)g.insertBefore(b,m.nextSibling);else g.appendChild(b)}
 if(typeof renderPatterns106==='function'){var rp=renderPatterns106;renderPatterns106=function(){var r=rp.apply(this,arguments);try{tile()}catch(e){}return r}}
 if(typeof patOpen106==='function'){var po=patOpen106;patOpen106=function(u){var r=po.apply(this,arguments);if(!u)try{tile()}catch(e){}return r}}

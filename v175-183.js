@@ -976,6 +976,9 @@ function tidyPatterns181(){
       if(ev) ev.preventDefault();
       var lang='en';
       try{lang=(typeof curLang==='function'&&curLang())||(typeof LANG==='string'?LANG:'en')}catch(e){}
+      /* r87 (yw-overlay-v221): open the Year Wheel in an overlay on top of the running app so leaving it never reloads index.html; plain navigation if the overlay file is missing */
+      var ywu='year-wheel/index.html?from=patterns'+(lang==='es'?'&lang=es':'');
+      try{if(root.ywOpen221&&root.ywOpen221(ywu,year))return}catch(e){}
       location.assign('year-wheel/?from=patterns'+(lang==='es'?'&lang=es':''));
     };
   }
