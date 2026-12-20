@@ -1,0 +1,7 @@
+{
+  "_status": "DRAFT for v214 (Story library filters r48), waiting for the Spanish reviewer. Spanish is frozen, so NONE of this is in lang/es.json.",
+  "_where": "v10.js renderLib(): the Story library search placeholder.",
+  "_note": "No new Spanish line is needed. The placeholder lost its leading magnifier emoji, which art63.js turned into the word 'Search' and doubled. The new source text 'Search stories (e.g. fox, space, short a)' already has Spanish in lang/es.json ('Buscar cuentos (p. ej., zorro, espacio, a corta)') and Arabic in lang/ar.json.",
+  "_already_in_es_json": ["Search stories (e.g. fox, space, short a)"],
+  "strings": {}
+}

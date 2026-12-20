@@ -26,14 +26,15 @@ const TAGWORDS={animals:/\b(cat|dog|fox|bird|owl|bear|fish|frog|duck|hen|pig|cow
 const sType=s=>/lesson/i.test(s.lvl)||/^Lesson/.test(s.t)?'lesson':'story';
 function sTags(s){if(s._tags)return s._tags;const t=new Set(s.tags||[]);for(const[k,re]of Object.entries(TAGWORDS))if(re.test(s.text+' '+s.t))t.add(k);return s._tags=[...t]}
 const GRADES=[['all','All',0,99],['prek','Pre-K',0,0.25],['k','K',0.25,0.99],['g12','Grades 1–2',1,2.99],['g35','Grades 3–5',3,99]];
-let LF={g:'all',type:'all',tag:'',q:''};
-function renderLib(){const sv=getSolo(),tags=[...new Set(S.flatMap(sTags))].sort(),G=GRADES.find(x=>x[0]===LF.g);
- const list=S.filter(s=>s.g>=G[2]&&s.g<=G[3]&&(LF.type==='all'||sType(s)===LF.type)&&(!LF.tag||sTags(s).includes(LF.tag))&&(!LF.q||(s.t+' '+s.lvl+' '+s.focus+' '+s.text).toLowerCase().includes(LF.q.toLowerCase()))).sort((a,b)=>a.g-b.g);
- $('lib').innerHTML=`<div class="card"><h2>📚 Story library</h2><input id="libq" type="search" placeholder="🔍 Search stories (e.g. fox, space, short a)" value="${esc(LF.q)}" oninput="LF.q=this.value;renderLibList()">
+let LF={g:'all',type:'all',tag:'',q:''}; /* type: kept only so old callers that set it do not fail; ignored since lib-filters r48 */
+/* LB lib-filters r48 (_lpLIB214): About tags come only from stories in the selected Grade; the Type filter is gone and ignored. ES5. */
+function libTags214(G){var seen={},out=[],i,j,ts;for(i=0;i<S.length;i++){if(!(S[i].g>=G[2]&&S[i].g<=G[3]))continue;ts=sTags(S[i]);for(j=0;j<ts.length;j++)if(!Object.prototype.hasOwnProperty.call(seen,ts[j])){seen[ts[j]]=1;out.push(ts[j])}}out.sort();return out}
+function renderLib(){const sv=getSolo(),G=GRADES.find(x=>x[0]===LF.g)||GRADES[0];LF.type='all';const tags=libTags214(G);if(LF.tag&&tags.indexOf(LF.tag)<0)LF.tag='';
+ const list=S.filter(s=>s.g>=G[2]&&s.g<=G[3]&&(!LF.tag||sTags(s).includes(LF.tag))&&(!LF.q||(s.t+' '+s.lvl+' '+s.focus+' '+s.text).toLowerCase().includes(LF.q.toLowerCase()))).sort((a,b)=>a.g-b.g);
+ $('lib').innerHTML=`<div class="card"><h2>📚 Story library</h2><input id="libq" type="search" placeholder="Search stories (e.g. fox, space, short a)" value="${esc(LF.q)}" oninput="LF.q=this.value;renderLibList()">
  <div class="filt"><b>Grade:</b> ${GRADES.map(g=>`<button class="${LF.g===g[0]?'p':''}" onclick="LF.g='${g[0]}';renderLib()">${g[1]}</button>`).join('')}</div>
- <div class="filt"><b>Type:</b> ${[['all','All'],['story','Stories'],['lesson','Lessons']].map(t=>`<button class="${LF.type===t[0]?'p':''}" onclick="LF.type='${t[0]}';renderLib()">${t[1]}</button>`).join('')}</div>
  <div class="filt"><b>About:</b> ${['',...tags].map(t=>`<button class="${LF.tag===t?'p':''}" onclick="LF.tag='${t}';renderLib()">${t||'Anything'}</button>`).join('')}</div></div><div id="liblist"></div>`;renderLibList()}
-function renderLibList(){const sv=getSolo(),G=GRADES.find(x=>x[0]===LF.g);const list=S.filter(s=>s.g>=G[2]&&s.g<=G[3]&&(LF.type==='all'||sType(s)===LF.type)&&(!LF.tag||sTags(s).includes(LF.tag))&&(!LF.q||(s.t+' '+s.lvl+' '+s.focus+' '+s.text).toLowerCase().includes(LF.q.toLowerCase()))).sort((a,b)=>a.g-b.g);
+function renderLibList(){const sv=getSolo(),G=GRADES.find(x=>x[0]===LF.g);const list=S.filter(s=>s.g>=G[2]&&s.g<=G[3]&&(!LF.tag||sTags(s).includes(LF.tag))&&(!LF.q||(s.t+' '+s.lvl+' '+s.focus+' '+s.text).toLowerCase().includes(LF.q.toLowerCase()))).sort((a,b)=>a.g-b.g);
  $('liblist').innerHTML=`<p class="soft">${list.length} of ${S.length}</p><div class="grid">`+list.map(s=>`<div class="card"><div class="soft">${s.lvl}</div><h3>${sType(s)==='lesson'?'🧩 ':''}${s.t} ${sv[s.id]?'⭐'.repeat(sv[s.id].stars):''}</h3><p class="soft">${wc(s)} words · ${sTags(s).slice(0,3).join(', ')}</p><button class="p" onclick="start('${s.id}')">Read together</button> <button onclick="show('solo');soloStart('${s.id}')">⭐ Solo</button> <button onclick="recordFor('${s.id}')">🎙️</button> <button onclick="printPage('${s.id}')">🖨️</button></div>`).join('')+'</div>'+(list.length?'':'<p class="soft">Nothing matches. Try fewer filters.</p>')}
 // ---------- Home hub ----------
 const ZERO='We collect zero data. No accounts, no tracking, no analytics. Everything stays on this device.';

@@ -55,7 +55,12 @@ html.art-ready.lamp-boot181 header,html.art-ready.lamp-boot181 main,html.art-rea
 .hdr-ico181{display:inline-block;width:28px;height:28px;vertical-align:-6px;margin-right:4px}
 header h1 .hdr-ico181{width:36px;height:36px;vertical-align:-8px;margin-right:6px}
 header nav button{min-height:56px;min-width:56px;display:inline-flex;align-items:center;justify-content:center;gap:4px}
-</style></head><body>
+</style><style>/* lib-on-ooo r51 (_lpLIB214ph): the Story library search placeholder is clipped at the right edge on narrow screens; smaller placeholder text there, ellipsis as a fallback. CSS only, no text change. */
+@media (max-width:430px){#libq::placeholder{font-size:14px}}
+@media (max-width:340px){#libq::placeholder{font-size:11px}}
+#libq{text-overflow:ellipsis}
+</style>
+</head><body>
 <div id="lampBoot181" role="status" aria-live="polite"><div class="lamp-skel181" aria-hidden="true"></div><div class="lamp-skel-msg181">Lamplight Learning</div></div>
 <header><h1><span class="hdr-ico181" data-art181="candle" aria-hidden="true"></span> Lamplight Learning <small class="tagline" style="display:block;font-size:.5em;font-weight:normal;opacity:.75">Learn, play, and glow</small></h1><span id="pbar" class="noprint"></span><nav class="noprint"><button type="button" onclick="show('hub')"><span class="hdr-ico181" data-art181="home" aria-hidden="true"></span> Home</button><button type="button" onclick="show('lib')"><span class="hdr-ico181" data-art181="book" aria-hidden="true"></span> Library</button><button type="button" onclick="show('adults')"><span class="hdr-ico181" data-art181="family" aria-hidden="true"></span> Grown-ups</button></nav></header>
 <main>
