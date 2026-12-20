@@ -111,8 +111,8 @@ if(typeof patWindDraw106==='function'){var wd=patWindDraw106;patWindDraw106=func
 
 /* ---- U13 sound cards: intro copy, art, credits ---- */
 var OLD='Tap a picture to hear a sound. The sound is made on this device. Nothing is recorded.';
-var NEW={en:'Tap a picture to hear a sound. Some sounds are made on this device; others are real recordings from nature, with credits. Nothing is recorded from you.',
- es:'Toca una imagen para oír un sonido. Algunos sonidos se hacen en este dispositivo; otros son grabaciones reales de la naturaleza, con créditos. No se graba nada tuyo.'};
+var NEW={en:'Tap a picture to hear a sound. Every sound is a real recording, with credits. Nothing is recorded from you.',
+ es:'Toca una imagen para oír un sonido. Todos los sonidos son grabaciones reales, con créditos. No se graba nada tuyo.'};
 if(typeof gT==='function'&&window.IL_SC13){var g0=gT;gT=function(s,o){if(s===OLD)return es()?NEW.es:NEW.en;return g0.apply(this,arguments)}}
 var INK='#72583f';
 function A(h,f){return typeof ag101==='function'?ag101(h,f):'<g fill="'+(f||'none')+'" stroke="'+INK+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">'+h+'</g>'}
@@ -135,7 +135,7 @@ var ART={
 try{if(typeof SCART101==='object'&&window.IL_SC13)IL_SC13.CARDS.forEach(function(c){if(!SCART101[c.id]&&ART[c.id])SCART101[c.id]=ART[c.id]})}catch(e){}
 function credits(){var el=$$('soundcards');if(!el||!window.IL_SC13||el.querySelector('.sc175-credits'))return;
  var d=document.createElement('details');d.className='card sc175-credits';
- d.innerHTML='<summary>'+E(es()?'Créditos de las grabaciones reales':'Credits for the real recordings')+'</summary><p class="soft">'+E(es()?'Grabaciones de dominio público. Gracias al Servicio de Parques Nacionales de EE. UU. (NPS), al Acoustic Atlas de MSU, a NOAA, a pdsounds.org y a Wikimedia Commons.':'Public-domain recordings. Thank you to the U.S. National Park Service (NPS), the MSU Acoustic Atlas, NOAA, pdsounds.org and Wikimedia Commons.')+'</p>'+IL_SC13.creditsHtml(E);
+ d.innerHTML='<summary>'+E(es()?'Créditos de las grabaciones reales':'Credits for the real recordings')+'</summary><p class="soft">'+E(es()?'Grabaciones de dominio público. Gracias al Servicio de Parques Nacionales de EE. UU. (NPS), al Acoustic Atlas de MSU, a NOAA, a pdsounds.org, a Wikimedia Commons, a BigSoundBank (Joseph SARDIN y colaboradores) y a colaboradores de Freesound.':'Public-domain recordings. Thank you to the U.S. National Park Service (NPS), the MSU Acoustic Atlas, NOAA, pdsounds.org, Wikimedia Commons, BigSoundBank (Joseph SARDIN and contributors) and Freesound contributors.')+'</p>'+IL_SC13.creditsHtml(E);
  el.appendChild(d)}
 if(typeof RENDER==='object'){var rs=RENDER.soundcards;RENDER.soundcards=function(){var r=typeof rs==='function'?rs.apply(this,arguments):undefined;try{credits()}catch(e){}return r}}
 if(typeof renderSoundcards101==='function'){var r1=renderSoundcards101;renderSoundcards101=function(){var r=r1.apply(this,arguments);try{credits()}catch(e){}return r}}

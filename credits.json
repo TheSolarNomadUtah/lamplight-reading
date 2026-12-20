@@ -11,11 +11,11 @@
   ],
   "note": "Every asset path appears once and points at a credit template. Templates are taken only from existing Lamplight credit and license files (LICENSE, LICENSE-CONTENT.txt including the former LICENSES.md map, gallery manifests, soundcards-u13.js CREDITS, and the Credits section of the previous README). If an asset is not named in those sources, source/author/license/url are \"unknown\". Nothing here was guessed. The app's visible credits were not changed. A rule with a prefix applies to every shipped file under that path. Assets listed under \"assets\" are the ones not covered by a prefix rule.",
   "counts": {
-    "assets": 4774,
-    "templates": 57,
+    "assets": 4804,
+    "templates": 72,
     "unknown_or_partial": 1,
     "rules": 12,
-    "listed_paths": 237
+    "listed_paths": 267
   },
   "templates": [
     {
@@ -471,6 +471,126 @@
       "license": "CC0 1.0 Universal (public domain dedication)",
       "url": "https://freesound.org/people/gibarroule/sounds/365133/",
       "notes": "0.22-1.38 s of a 6.4 s file (two consecutive quacks, not stitched), gain +22.9 dB (the source preview is very quiet). Decoded Freesound's public 128 kbps MP3 preview (the original WAV needs a Freesound login, which we did not use); mono; trimmed to the call; 70 Hz high-pass; short fade-in and fade-out; one gain change to -23 LUFS; no denoise, no pitch-shift, no time-stretch; encoded Opus 24 kbps mono 48 kHz and MP3 32 kbps mono 22.05 kHz like audio/sc13."
+    },
+    {
+      "id": "t058",
+      "source": "\"Common Blackbird #2\" by Le tiroir du fond, BigSoundBank (https://bigsoundbank.com/common-blackbird-2-s3475.html), CC0 1.0",
+      "author": "Le tiroir du fond",
+      "license": "CC0 1.0 Universal (BigSoundBank page: \"License CC0 (public domain)\")",
+      "url": "https://bigsoundbank.com/common-blackbird-2-s3475.html",
+      "notes": "Real common blackbird (Turdus merula) song, outdoors (per the page: \"Song of a common blackbird\", UCS Birds/Songbird, \"Realistic\"). 0.15-1.70 s of the source (original BigSoundBank WAV (48 kHz, 24-bit per the page)); mono; 70 Hz high-pass; fade-in 8 ms and fade-out 200 ms; one gain change of -11.3 dB (Opus lands at -23.1 LUFS, true peak -10.4 dBTP); no denoise, no pitch-shift, no time-stretch; encoded Opus 24 kbps mono 48 kHz and MP3 32 kbps mono 22.05 kHz like audio/sc13."
+    },
+    {
+      "id": "t059",
+      "source": "\"Insects - Bee; Honeybee, Buzz, Close Perspective\" by TheKingOfGeeks360, Freesound (https://freesound.org/people/TheKingOfGeeks360/sounds/846433/), CC0 1.0",
+      "author": "TheKingOfGeeks360",
+      "license": "CC0 1.0 Universal",
+      "url": "https://freesound.org/people/TheKingOfGeeks360/sounds/846433/",
+      "notes": "Real western honeybee buzz, close microphone, phone recording (LG Stylus 2022, per the uploader). 0.30-2.15 s of the source (Freesound public 128 kbps MP3 preview (original WAV needs a login; not used)); mono; 70 Hz high-pass; fade-in 60 ms and fade-out 150 ms; one gain change of +3.4 dB (Opus lands at -23.0 LUFS, true peak -11.0 dBTP); no denoise, no pitch-shift, no time-stretch; encoded Opus 24 kbps mono 48 kHz and MP3 32 kbps mono 22.05 kHz like audio/sc13."
+    },
+    {
+      "id": "t060",
+      "source": "\"Frog.ogg\" by egomassive, Freesound (https://freesound.org/people/egomassive/sounds/536759/), CC0 1.0",
+      "author": "egomassive",
+      "license": "CC0 1.0 Universal",
+      "url": "https://freesound.org/people/egomassive/sounds/536759/",
+      "notes": "A single deep ribbit/croak of a real frog. The uploader says it is cut from \"R01-47-Frog Ribbits\" by Craig Smith, cc-0 (I could not verify the original). 0.03-0.57 s of the source (Freesound public 128 kbps MP3 preview (original WAV needs a login; not used)); mono; 70 Hz high-pass; fade-in 8 ms and fade-out 50 ms; one gain change of -4.2 dB (Opus lands at -23.1 LUFS, true peak -12.3 dBTP); no denoise, no pitch-shift, no time-stretch; encoded Opus 24 kbps mono 48 kHz and MP3 32 kbps mono 22.05 kHz like audio/sc13."
+    },
+    {
+      "id": "t061",
+      "source": "\"Tawny Owl #3\" by Le tiroir du fond, BigSoundBank (https://bigsoundbank.com/tawny-owl-3-s3459.html), CC0 1.0",
+      "author": "Le tiroir du fond",
+      "license": "CC0 1.0 Universal (BigSoundBank page: \"License CC0 (public domain)\")",
+      "url": "https://bigsoundbank.com/tawny-owl-3-s3459.html",
+      "notes": "Real tawny owl (Strix aluco) hoot; per the page \"Song of a tawny owl, a nocturnal raptor\". 0.00-1.31 s of the source (original BigSoundBank WAV (48 kHz, 24-bit per the page)); mono; 70 Hz high-pass; fade-in 20 ms and fade-out 120 ms; one gain change of -8.3 dB (Opus lands at -23.0 LUFS, true peak -9.6 dBTP); no denoise, no pitch-shift, no time-stretch; encoded Opus 24 kbps mono 48 kHz and MP3 32 kbps mono 22.05 kHz like audio/sc13."
+    },
+    {
+      "id": "t062",
+      "source": "\"Splash, small #4\" by Joseph SARDIN, BigSoundBank (https://bigsoundbank.com/splash-small-4-s1532.html), CC0 1.0",
+      "author": "Joseph SARDIN",
+      "license": "CC0 1.0 Universal (BigSoundBank page: \"License CC0 (public domain)\")",
+      "url": "https://bigsoundbank.com/splash-small-4-s1532.html",
+      "notes": "NOT a turtle: a real small plop and bubbles of a stone thrown into a pond. Stand-in for \"A turtle swims\" (real turtles are nearly silent). 0.00-1.60 s of the source (original BigSoundBank WAV (48 kHz, 24-bit per the page)); mono; 70 Hz high-pass; fade-in 8 ms and fade-out 350 ms; one gain change of -3.9 dB (Opus lands at -28.8 LUFS, true peak -4.6 dBTP); no denoise, no pitch-shift, no time-stretch; encoded Opus 24 kbps mono 48 kHz and MP3 32 kbps mono 22.05 kHz like audio/sc13."
+    },
+    {
+      "id": "t063",
+      "source": "\"Rain Under an Umbrella\" by Pierre SIBANARCO, BigSoundBank (https://bigsoundbank.com/rain-under-an-umbrella-s2679.html), CC0 1.0",
+      "author": "Pierre SIBANARCO",
+      "license": "CC0 1.0 Universal (BigSoundBank page: \"License CC0 (public domain)\")",
+      "url": "https://bigsoundbank.com/rain-under-an-umbrella-s2679.html",
+      "notes": "Real regular rain on an umbrella in a street (Cauterets, August 2019, per the page). 15.75-18.55 s of the source (original BigSoundBank WAV (48 kHz, 24-bit per the page)); mono; 70 Hz high-pass; fade-in 200 ms and fade-out 400 ms; one gain change of +7.1 dB (Opus lands at -25.7 LUFS, true peak -4.1 dBTP); no denoise, no pitch-shift, no time-stretch; encoded Opus 24 kbps mono 48 kHz and MP3 32 kbps mono 22.05 kHz like audio/sc13."
+    },
+    {
+      "id": "t064",
+      "source": "\"Thunder #7\" by Joseph SARDIN & Axeline T., BigSoundBank (https://bigsoundbank.com/thunder-7-s3180.html), CC0 1.0",
+      "author": "Joseph SARDIN & Axeline T.",
+      "license": "CC0 1.0 Universal (BigSoundBank page: \"License CC0 (public domain)\")",
+      "url": "https://bigsoundbank.com/thunder-7-s3180.html",
+      "notes": "Real thunder, \"a single thunderclap, without rain\"; the shipped window is the deep rolling part (centroid 284 Hz). 4.10-6.60 s of the source (original BigSoundBank WAV (48 kHz, 24-bit per the page)); mono; 70 Hz high-pass; fade-in 250 ms and fade-out 500 ms; one gain change of -0.3 dB (Opus lands at -23.2 LUFS, true peak -3.6 dBTP); no denoise, no pitch-shift, no time-stretch; encoded Opus 24 kbps mono 48 kHz and MP3 32 kbps mono 22.05 kHz like audio/sc13."
+    },
+    {
+      "id": "t065",
+      "source": "\"Wind in a Tree\" by Joseph SARDIN, BigSoundBank (https://bigsoundbank.com/wind-in-a-tree-s0659.html), CC0 1.0",
+      "author": "Joseph SARDIN",
+      "license": "CC0 1.0 Universal (BigSoundBank page: \"License CC0 (public domain)\")",
+      "url": "https://bigsoundbank.com/wind-in-a-tree-s0659.html",
+      "notes": "Real wind in a tree (page also mentions some birdsong; none visible in the shipped window). 63.00-65.90 s of the source (original BigSoundBank WAV (48 kHz, 24-bit per the page)); mono; 70 Hz high-pass; fade-in 350 ms and fade-out 500 ms; one gain change of +7.3 dB (Opus lands at -23.0 LUFS, true peak -8.1 dBTP); no denoise, no pitch-shift, no time-stretch; encoded Opus 24 kbps mono 48 kHz and MP3 32 kbps mono 22.05 kHz like audio/sc13."
+    },
+    {
+      "id": "t066",
+      "source": "\"Small Waves, Froth and Beach\" by Joseph SARDIN, BigSoundBank (https://bigsoundbank.com/small-waves-froth-and-beach-s1447.html), CC0 1.0",
+      "author": "Joseph SARDIN",
+      "license": "CC0 1.0 Universal (BigSoundBank page: \"License CC0 (public domain)\")",
+      "url": "https://bigsoundbank.com/small-waves-froth-and-beach-s1447.html",
+      "notes": "Real small waves arriving on a beach, microphone at 10 cm; one swell. 71.00-74.00 s of the source (original BigSoundBank WAV (48 kHz, 24-bit per the page)); mono; 70 Hz high-pass; fade-in 300 ms and fade-out 500 ms; one gain change of -2.6 dB (Opus lands at -23.0 LUFS, true peak -4.5 dBTP); no denoise, no pitch-shift, no time-stretch; encoded Opus 24 kbps mono 48 kHz and MP3 32 kbps mono 22.05 kHz like audio/sc13."
+    },
+    {
+      "id": "t067",
+      "source": "\"Drops of water #1\" by Joseph SARDIN, BigSoundBank (https://bigsoundbank.com/drops-of-water-1-s1384.html), CC0 1.0",
+      "author": "Joseph SARDIN",
+      "license": "CC0 1.0 Universal (BigSoundBank page: \"License CC0 (public domain)\")",
+      "url": "https://bigsoundbank.com/drops-of-water-1-s1384.html",
+      "notes": "Real single drop of water (extracted from a recording of many drops). 2.90-3.90 s of the source (original BigSoundBank WAV (48 kHz, 24-bit per the page)); mono; 70 Hz high-pass; fade-in 8 ms and fade-out 200 ms; one gain change of -5.4 dB (Opus lands at -23.0 LUFS, true peak -4.7 dBTP); no denoise, no pitch-shift, no time-stretch; encoded Opus 24 kbps mono 48 kHz and MP3 32 kbps mono 22.05 kHz like audio/sc13."
+    },
+    {
+      "id": "t068",
+      "source": "\"Counter Bell #3\" by Joseph SARDIN, BigSoundBank (https://bigsoundbank.com/counter-bell-3-s2531.html), CC0 1.0",
+      "author": "Joseph SARDIN",
+      "license": "CC0 1.0 Universal (BigSoundBank page: \"License CC0 (public domain)\")",
+      "url": "https://bigsoundbank.com/counter-bell-3-s2531.html",
+      "notes": "Real all-metal counter bell, one ding (hotel/bar style). 0.00-2.40 s of the source (original BigSoundBank WAV (48 kHz, 24-bit per the page)); mono; 70 Hz high-pass; fade-in 8 ms and fade-out 300 ms; one gain change of -6.4 dB (Opus lands at -27.8 LUFS, true peak -3.3 dBTP); no denoise, no pitch-shift, no time-stretch; encoded Opus 24 kbps mono 48 kHz and MP3 32 kbps mono 22.05 kHz like audio/sc13."
+    },
+    {
+      "id": "t069",
+      "source": "\"Medium tom, #1\" by Joseph SARDIN, BigSoundBank (https://bigsoundbank.com/medium-tom-1-s2333.html), CC0 1.0",
+      "author": "Joseph SARDIN",
+      "license": "CC0 1.0 Universal (BigSoundBank page: \"License CC0 (public domain)\")",
+      "url": "https://bigsoundbank.com/medium-tom-1-s2333.html",
+      "notes": "Real medium drum tom, one hit. 0.00-1.50 s of the source (original BigSoundBank WAV (48 kHz, 24-bit per the page)); mono; 70 Hz high-pass; fade-in 8 ms and fade-out 250 ms; one gain change of -1.1 dB (Opus lands at -28.1 LUFS, true peak -3.2 dBTP); no denoise, no pitch-shift, no time-stretch; encoded Opus 24 kbps mono 48 kHz and MP3 32 kbps mono 22.05 kHz like audio/sc13."
+    },
+    {
+      "id": "t070",
+      "source": "\"Bell Bike #5\" by Joseph SARDIN, BigSoundBank (https://bigsoundbank.com/bell-bike-5-s1102.html), CC0 1.0",
+      "author": "Joseph SARDIN",
+      "license": "CC0 1.0 Universal (BigSoundBank page: \"License CC0 (public domain)\")",
+      "url": "https://bigsoundbank.com/bell-bike-5-s1102.html",
+      "notes": "Real bicycle bell, a quick ring-ring and decay. 0.00-2.30 s of the source (original BigSoundBank WAV (48 kHz, 24-bit per the page)); mono; 70 Hz high-pass; fade-in 8 ms and fade-out 300 ms; one gain change of -0.9 dB (Opus lands at -23.0 LUFS, true peak -6.9 dBTP); no denoise, no pitch-shift, no time-stretch; encoded Opus 24 kbps mono 48 kHz and MP3 32 kbps mono 22.05 kHz like audio/sc13."
+    },
+    {
+      "id": "t071",
+      "source": "\"Hiss of steam train #3\" by Joseph SARDIN, BigSoundBank (https://bigsoundbank.com/hiss-of-steam-train-3-s3011.html), CC0 1.0",
+      "author": "Joseph SARDIN",
+      "license": "CC0 1.0 Universal (BigSoundBank page: \"License CC0 (public domain)\")",
+      "url": "https://bigsoundbank.com/hiss-of-steam-train-3-s3011.html",
+      "notes": "Real steam locomotive whistle (\"Whistle of a steam train\"), recorded at Martel, France. 0.20-2.35 s of the source (original BigSoundBank WAV (48 kHz, 24-bit per the page)); mono; 70 Hz high-pass; fade-in 20 ms and fade-out 120 ms; one gain change of -9.2 dB (Opus lands at -22.8 LUFS, true peak -13.2 dBTP); no denoise, no pitch-shift, no time-stretch; encoded Opus 24 kbps mono 48 kHz and MP3 32 kbps mono 22.05 kHz like audio/sc13."
+    },
+    {
+      "id": "t072",
+      "source": "\"Recent car horn #5\" by Joseph SARDIN, BigSoundBank (https://bigsoundbank.com/recent-car-horn-5-s0850.html), CC0 1.0",
+      "author": "Joseph SARDIN",
+      "license": "CC0 1.0 Universal (BigSoundBank page: \"License CC0 (public domain)\")",
+      "url": "https://bigsoundbank.com/recent-car-horn-5-s0850.html",
+      "notes": "Real car horn: one short beep from a Peugeot 106 (the recording has 3 horns; the first only is used). 0.05-0.85 s of the source (original BigSoundBank WAV (48 kHz, 24-bit per the page)); mono; 70 Hz high-pass; fade-in 8 ms and fade-out 120 ms; one gain change of -12.2 dB (Opus lands at -23.0 LUFS, true peak -12.4 dBTP); no denoise, no pitch-shift, no time-stretch; encoded Opus 24 kbps mono 48 kHz and MP3 32 kbps mono 22.05 kHz like audio/sc13."
     }
   ],
   "assets": [
@@ -1422,6 +1542,126 @@
     {
       "path": "audio/sc13/duck.opus",
       "use": "t057"
+    },
+    {
+      "path": "audio/sc13/bird.mp3",
+      "use": "t058"
+    },
+    {
+      "path": "audio/sc13/bird.opus",
+      "use": "t058"
+    },
+    {
+      "path": "audio/sc13/bee.mp3",
+      "use": "t059"
+    },
+    {
+      "path": "audio/sc13/bee.opus",
+      "use": "t059"
+    },
+    {
+      "path": "audio/sc13/frog.mp3",
+      "use": "t060"
+    },
+    {
+      "path": "audio/sc13/frog.opus",
+      "use": "t060"
+    },
+    {
+      "path": "audio/sc13/owl.mp3",
+      "use": "t061"
+    },
+    {
+      "path": "audio/sc13/owl.opus",
+      "use": "t061"
+    },
+    {
+      "path": "audio/sc13/turtle.mp3",
+      "use": "t062"
+    },
+    {
+      "path": "audio/sc13/turtle.opus",
+      "use": "t062"
+    },
+    {
+      "path": "audio/sc13/rain.mp3",
+      "use": "t063"
+    },
+    {
+      "path": "audio/sc13/rain.opus",
+      "use": "t063"
+    },
+    {
+      "path": "audio/sc13/thunder.mp3",
+      "use": "t064"
+    },
+    {
+      "path": "audio/sc13/thunder.opus",
+      "use": "t064"
+    },
+    {
+      "path": "audio/sc13/wind.mp3",
+      "use": "t065"
+    },
+    {
+      "path": "audio/sc13/wind.opus",
+      "use": "t065"
+    },
+    {
+      "path": "audio/sc13/waves.mp3",
+      "use": "t066"
+    },
+    {
+      "path": "audio/sc13/waves.opus",
+      "use": "t066"
+    },
+    {
+      "path": "audio/sc13/drip.mp3",
+      "use": "t067"
+    },
+    {
+      "path": "audio/sc13/drip.opus",
+      "use": "t067"
+    },
+    {
+      "path": "audio/sc13/bell.mp3",
+      "use": "t068"
+    },
+    {
+      "path": "audio/sc13/bell.opus",
+      "use": "t068"
+    },
+    {
+      "path": "audio/sc13/drum.mp3",
+      "use": "t069"
+    },
+    {
+      "path": "audio/sc13/drum.opus",
+      "use": "t069"
+    },
+    {
+      "path": "audio/sc13/bike.mp3",
+      "use": "t070"
+    },
+    {
+      "path": "audio/sc13/bike.opus",
+      "use": "t070"
+    },
+    {
+      "path": "audio/sc13/train.mp3",
+      "use": "t071"
+    },
+    {
+      "path": "audio/sc13/train.opus",
+      "use": "t071"
+    },
+    {
+      "path": "audio/sc13/horn.mp3",
+      "use": "t072"
+    },
+    {
+      "path": "audio/sc13/horn.opus",
+      "use": "t072"
     }
   ],
   "rules": [
