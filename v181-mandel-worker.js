@@ -1,6 +1,12 @@
-/* Lamplight v181 Mandelbrot deep-zoom worker. Offline only. No imports. Preview. */
+/* Lamplight v181 Mandelbrot deep-zoom worker, r95 rebuild (lamplight-v204r95). Offline only. No imports.
+   Zhuoran perturbation rebasing (no "unknown" pixels, no retry pass), adaptive BigInt precision, smooth colour,
+   distance-estimate edges. Based on Curator's CC0 prototype (2026-12-20). Message API unchanged:
+   in:  {cmd:'render',id,W,H,iters,step,pass,span,cx,cy,cxQ,cyQ,pal:[6 hex],night} and {cmd:'abort'}
+   out: {cmd:'tile',id,W,H,data,pass,step,...} (the data buffer is transferred).
+   Time-sliced (6 ms) so an abort or a newer render stops the old one at the next slice. Colour: nu = n+1-log2(log2|z|) at |z|>256,
+   t = pingpong(sqrt(nu)*0.09) over the 6-stop palette (static; nothing animates). Edge: thin filaments are drawn as ink (day) or glow (night). */
 'use strict';
-var ABORT=0, FBITS=1024n, SLICE_MS=6;
+var SEQ=0, SLICE_MS=6, BAIL2=65536, DARK=[20,16,28];
 
 function decToFp(s,F){
   s=String(s==null?'0':s).trim().replace(/\s+/g,'');
@@ -8,8 +14,7 @@ function decToFp(s,F){
   if(!s) return 0n;
   var neg=s.charAt(0)==='-';
   if(neg||s.charAt(0)==='+') s=s.slice(1);
-  var e=s.indexOf('e');
-  if(e<0) e=s.indexOf('E');
+  var e=s.indexOf('e'); if(e<0) e=s.indexOf('E');
   var exp=0;
   if(e>=0){ exp=parseInt(s.slice(e+1),10)||0; s=s.slice(0,e); }
   var a=s.split('.'), ip=a[0]||'0', fp=a[1]||'';
@@ -22,241 +27,117 @@ function decToFp(s,F){
     else{ fp=all.slice(loc); ip=all.slice(0,loc); }
   }
   ip=ip.replace(/^0+(?=\d)/,'');
-  var intPart=BigInt(ip||'0')<<F;
-  var frac=0n;
-  if(fp){
-    var den=10n**BigInt(fp.length);
-    frac=(BigInt(fp)<<F)/den;
-  }
-  var v=intPart+frac;
+  var v=BigInt(ip||'0')<<F;
+  if(fp) v+=(BigInt(fp)<<F)/(10n**BigInt(fp.length));
   return neg?-v:v;
 }
+/* fixed point -> Float64 keeping ~60 significant bits (small orbit values keep their precision, big ones cannot overflow) */
 function fpToNum(v,F){
-  var keep=52n;
-  if(typeof F!=='bigint') F=BigInt(F||1024);
-  if(F<=keep) return Number(v)/Math.pow(2,Number(F));
-  var neg=v<0n; if(neg)v=-v;
-  var n=Number(v>>(F-keep))/Math.pow(2,Number(keep));
+  if(v===0n) return 0;
+  var neg=v<0n; if(neg) v=-v;
+  var sh=v.toString(16).length*4-64, n;
+  if(sh>0) n=Number(v>>BigInt(sh))*Math.pow(2,sh-Number(F)); else n=Number(v)*Math.pow(2,-Number(F));
   return neg?-n:n;
 }
 function hexRgb(h){
   h=String(h||'#000').replace('#','');
-  if(h.length===3) h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+  if(h.length===3) h=h.charAt(0)+h.charAt(0)+h.charAt(1)+h.charAt(1)+h.charAt(2)+h.charAt(2);
   return [parseInt(h.slice(0,2),16)||0,parseInt(h.slice(2,4),16)||0,parseInt(h.slice(4,6),16)||0];
 }
-function colorAt(pal,n,inside){
-  if(inside) return [20,16,28];
-  var t=Math.max(0,Math.min(.999,n))*(pal.length-1),i=t|0,f=t-i;
-  var a=pal[i],b=pal[i+1]||pal[i];
-  return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f].map(function(v){return v|0});
-}
+function pingpong(p){ p=p%2; if(p<0) p+=2; return p>1?2-p:p; }
 
-function refOrbit(cr,ci,iters,F){
-  var zr=0n,zi=0n,esc=iters;
-  var Zre=new Float64Array(iters+1),Zim=new Float64Array(iters+1);
-  var lim=(4n<<(2n*F));
-  for(var n=0;n<=iters;n++){
-    Zre[n]=fpToNum(zr,F); Zim[n]=fpToNum(zi,F);
-    if(zr*zr+zi*zi>lim){ esc=n; break; }
-    if(n===iters) break;
-    var nr=((zr*zr-zi*zi)>>F)+cr;
-    var ni=((zr*zi<<1n)>>F)+ci;
-    zr=nr; zi=ni;
+/* reference orbit at the view centre, BigInt fixed point with F fractional bits; stops when |Z|>256 or at iters */
+function orbit(cr,ci,iters,F){
+  var zr=0n, zi=0n, Zr=new Float64Array(iters+1), Zi=new Float64Array(iters+1), n=0, lim=BigInt(BAIL2)<<(2n*F);
+  for(;;n++){
+    Zr[n]=fpToNum(zr,F); Zi[n]=fpToNum(zi,F);
+    if(n===iters||zr*zr+zi*zi>lim) break;
+    var t=((zr*zr-zi*zi)>>F)+cr; zi=((zr*zi<<1n)>>F)+ci; zr=t;
   }
-  return {Zre:Zre,Zim:Zim,esc:esc,cr:cr,ci:ci};
+  return {Zr:Zr,Zi:Zi,len:n};
 }
 
-function pickRef(cx,cy,span,aspect,iters,F){
-  var probes=[[0,0],[0.22,0],[-0.22,0],[0,0.22],[0,-0.22],[0.16,0.16],[-0.16,0.16],[0.16,-0.16],[-0.16,-0.16],[0.35,0],[0,0.35]];
-  var best=null, i, pr, cr, ci, orb;
-  for(i=0;i<probes.length;i++){
-    pr=probes[i];
-    cr=cx+decToFp(String(pr[0]*span),F);
-    ci=cy+decToFp(String(pr[1]*span*aspect),F);
-    orb=refOrbit(cr,ci,iters,F);
-    if(!best || orb.esc>best.esc){ best=orb; }
-    if(best.esc>=iters) break;
-  }
-  return best;
+var _mc=null, _cb=null;
+function later(f){
+  if(typeof MessageChannel==='undefined'){ setTimeout(f,0); return; }
+  if(!_mc){ _mc=new MessageChannel(); _mc.port1.onmessage=function(){ var c=_cb; _cb=null; if(c) c(); }; }
+  _cb=f; _mc.port2.postMessage(0);
 }
-
-function now(){return (typeof performance!=='undefined'&&performance.now)?performance.now():Date.now()}
+function now(){ return (typeof performance!=='undefined'&&performance.now)?performance.now():Date.now(); }
 
 function render(m){
-  var id=m.id|0;
-  if(id===ABORT && m.cmd!=='render') return;
-  var W=m.W|0,H=m.H|0,iters=Math.max(20,Math.min(12000,m.iters|0));
-  var pal=(m.pal||[]).map(hexRgb);
-  if(!pal.length) pal=[[13,15,26],[28,42,58],[58,78,63],[111,154,122],[234,199,125],[255,246,216]];
-  var kind=m.kind||'mandel';
-  var step=Math.max(1,m.step|0);
-  var span=m.span,cx=m.cx,cy=m.cy;
-  var usePert=!!m.usePert && kind==='mandel';
-  var aspect=H/W;
-  var xmin,ymin,dx,dy;
-  var F=FBITS;
-  var Zre,Zim,escAt=iters,refCr,refCi;
-  var cxFp=decToFp(m.cxQ!=null?m.cxQ:cx,F);
-  var cyFp=decToFp(m.cyQ!=null?m.cyQ:cy,F);
-  var refOffR=0, refOffI=0;
-  if(usePert){
-    var orb=pickRef(cxFp,cyFp,span,aspect,iters,F);
-    Zre=orb.Zre; Zim=orb.Zim; escAt=orb.esc; refCr=orb.cr; refCi=orb.ci;
-    refOffR=fpToNum(cxFp-refCr,F);
-    refOffI=fpToNum(cyFp-refCi,F);
-    dx=span/W; dy=(span*aspect)/H;
-  }else{
-    xmin=cx-span/2; ymin=cy-span*aspect/2; dx=span/W; dy=(span*aspect)/H;
-  }
-  var jr=m.jr||0,ji=m.ji||0;
-  var data=new Uint8ClampedArray(W*H*4);
-  var escBuf=new Int16Array(W*H);
-  var glitches=0, y=0, maxSlice=0, tAll=now();
-  var unk=[];
-
-  function paintPix(i,j,c){
-    var jj,ii,p;
-    for(jj=0;jj<step&&j+jj<H;jj++){
-      for(ii=0;ii<step&&i+ii<W;ii++){
-        p=((j+jj)*W+(i+ii))*4;
-        data[p]=c[0];data[p+1]=c[1];data[p+2]=c[2];data[p+3]=255;
-      }
-    }
-  }
-  function storeEsc(i,j,n){
-    var jj,ii;
-    for(jj=0;jj<step&&j+jj<H;jj++){
-      for(ii=0;ii<step&&i+ii<W;ii++){
-        escBuf[(j+jj)*W+(i+ii)]=n;
-      }
-    }
-  }
+  var seq=++SEQ, id=m.id|0;
+  var W=m.W|0, H=m.H|0, iters=Math.max(20,Math.min(12000,m.iters|0)), step=Math.max(1,m.step|0);
+  var P=(m.pal&&m.pal.length>1?m.pal:['#0d0f1a','#1c2a3a','#3a4e3f','#6f9a7a','#eac77d','#fff6d8']).map(hexRgb);
+  var NP=P.length, night=!!m.night;
+  var px=m.span/W;
+  /* adaptive precision: bits to resolve one pixel + margin, capped at the 1024-bit wall */
+  var F=BigInt(Math.min(1024,Math.max(64,Math.ceil(-Math.log2(px))+80)));
+  var R=orbit(decToFp(m.cxQ!=null?m.cxQ:m.cx,F),decToFp(m.cyQ!=null?m.cyQ:m.cy,F),iters,F);
+  var Zr=R.Zr, Zi=R.Zi, len=R.len;
+  var out=new Uint8ClampedArray(W*H*4), y=0, rebases=0, inside=0, total=0, tAll=now(), maxSlice=0;
+  var bucket={}, uniq=0, maxB=0, esc=0;
+  var lnpx=Math.log(px), LN10x150=150*Math.LN10;
+  /* edge tone: ink on paper (day), glow on dark (night) */
+  var EDGE=night?[255,246,216]:[58,42,26], EDGEK=night?0.62:0.7, TMAX=night?0.84:0.8;   /* TMAX: keep the ramp off its harshest end stop (cream glare at night, near-black ink by day) */
 
   function row(j){
-    var i,k,zr,zi,cr,ci,n,c,nz,xr,xi,d0r,d0i,dr,di,Zr,Zi,d2r,d2i,nr,ni,hit,unkPix;
-    var y0=usePert?((j+0.5)-H/2)*dy : (ymin+j*dy);
+    var i,a,b,p,ci=((j+0.5)-H/2)*px;
     for(i=0;i<W;i+=step){
-      if(usePert){
-        d0r=((i+0.5)-W/2)*dx; d0i=y0;
-        /* d0 is relative to the view centre; shift into the picked reference */
-        d0r += refOffR;
-        d0i += refOffI;
-        dr=0; di=0; k=0; hit=false; unkPix=false;
-        while(k<iters){
-          if(k>=escAt){ unkPix=true; break; }
-          Zr=Zre[k]; Zi=Zim[k];
-          xr=Zr+dr; xi=Zi+di;
-          if(xr*xr+xi*xi>4){ hit=true; break; }
-          d2r=dr*dr-di*di; d2i=2*dr*di;
-          nr=2*(Zr*dr-Zi*di)+d2r+d0r;
-          ni=2*(Zr*di+Zi*dr)+d2i+d0i;
-          if(!isFinite(nr)||!isFinite(ni)||Math.abs(nr)>1e300||Math.abs(ni)>1e300){ glitches++; unkPix=true; break; }
-          dr=nr; di=ni; k++;
+      var cr=((i+0.5)-W/2)*px, dr=0, di=0, Dr=0, Di=0, Dsh=0, k=0, n=0, nu=0, de=1, r0=DARK[0], g0=DARK[1], b0=DARK[2];
+      var zr, zi, m2, nr, ni, tr, Zk, Zk1, hit=false;
+      while(n<iters){
+        Zk=Zr[k]; Zk1=Zi[k];
+        zr=Zk+dr; zi=Zk1+di;
+        tr=2*(zr*Dr-zi*Di)+1; Di=2*(zr*Di+zi*Dr); Dr=tr;                 /* D' = 2 z D + 1 */
+        if(Dr>1e150||Dr<-1e150||Di>1e150||Di<-1e150){ Dr*=1e-150; Di*=1e-150; Dsh+=LN10x150; }
+        nr=2*(Zk*dr-Zk1*di)+dr*dr-di*di+cr; ni=2*(Zk*di+Zk1*dr)+2*dr*di+ci;
+        dr=nr; di=ni; k++; n++;
+        zr=Zr[k]+dr; zi=Zi[k]+di; m2=zr*zr+zi*zi;
+        if(m2>BAIL2){
+          nu=n+1-Math.log(Math.log(m2)/2)/Math.LN2; if(!(nu>0)) nu=0; hit=true;
+          /* distance estimate in pixels: 0.5*|z|*ln|z| / |D| / px, kept in logs so deep views cannot overflow */
+          de=Math.exp(Math.log(0.25*Math.sqrt(m2)*Math.log(m2))-0.5*Math.log(Dr*Dr+Di*Di)-Dsh-lnpx);
+          if(!(de>=0)) de=0;
+          break;
         }
-        n=k;
-        if(unkPix){
-          if(unk.length<8000) unk.push(i,j);
-          glitches++;
-          c=[20,16,28];
-          storeEsc(i,j,-1);
-        }else{
-          c=colorAt(pal,n/iters,!hit);
-          storeEsc(i,j, hit?n:iters);
-        }
-        paintPix(i,j,c);
-      }else{
-        var x0=xmin+i*dx;
-        if(kind==='mandel'){zr=0;zi=0;cr=x0;ci=y0}
-        else{zr=x0;zi=y0;cr=jr;ci=ji}
-        k=0;
-        while(k<iters&&zr*zr+zi*zi<=4){
-          nz=zr*zr-zi*zi+cr; zi=2*zr*zi+ci; zr=nz; k++;
-        }
-        c=colorAt(pal,k/iters,kind==='mandel'&&k>=iters);
-        storeEsc(i,j, k>=iters?iters:k);
-        paintPix(i,j,c);
+        if(!(m2>=0)) break;
+        if(m2<dr*dr+di*di||k>=len){ dr=zr; di=zi; k=0; rebases++; }      /* Zhuoran rebase */
       }
-    }
-  }
-
-  function redoUnknowns(){
-    if(!usePert || unk.length<2) return;
-    var i0=unk[0], j0=unk[1];
-    var d0r=((i0+0.5)-W/2)*dx, d0i=((j0+0.5)-H/2)*dy;
-    var cr=refCr+decToFp(String(d0r + refOffR),F);
-    var ci=refCi+decToFp(String(d0i + refOffI),F);
-    var orb2=refOrbit(cr,ci,iters,F);
-    if(orb2.esc<=escAt) return;
-    var Zre2=orb2.Zre, Zim2=orb2.Zim, esc2=orb2.esc;
-    var u,i,j,d0r2,d0i2,dr,di,k,hit,Zr,Zi,xr,xi,d2r,d2i,nr,ni,c,unkPix;
-    for(u=0;u<unk.length;u+=2){
-      i=unk[u]; j=unk[u+1];
-      d0r2=((i+0.5)-W/2)*dx + fpToNum(cxFp-orb2.cr,F);
-      d0i2=((j+0.5)-H/2)*dy + fpToNum(cyFp-orb2.ci,F);
-      dr=0; di=0; k=0; hit=false; unkPix=false;
-      while(k<iters){
-        if(k>=esc2){ unkPix=true; break; }
-        Zr=Zre2[k]; Zi=Zim2[k];
-        xr=Zr+dr; xi=Zi+di;
-        if(xr*xr+xi*xi>4){ hit=true; break; }
-        d2r=dr*dr-di*di; d2i=2*dr*di;
-        nr=2*(Zr*dr-Zi*di)+d2r+d0r2;
-        ni=2*(Zr*di+Zi*dr)+d2i+d0i2;
-        if(!isFinite(nr)||!isFinite(ni)||Math.abs(nr)>1e300||Math.abs(ni)>1e300){ unkPix=true; break; }
-        dr=nr; di=ni; k++;
-      }
-      if(unkPix) continue;
-      c=colorAt(pal,k/iters,!hit);
-      storeEsc(i,j, hit?k:iters);
-      paintPix(i,j,c);
-      glitches=Math.max(0,glitches-1);
-    }
-  }
-
-  function hist(){
-    var seen=Object.create(null), unique=0, maxc=0, total=0, i,v,n;
-    var samples=Math.floor((W*H)/(step*step));
-    for(i=0;i<escBuf.length;i+=Math.max(1,step)){
-      /* count each physical pixel */
-    }
-    for(i=0;i<W*H;i++){
-      v=escBuf[i];
-      n=seen[v]=(seen[v]||0)+1;
-      if(n===1) unique++;
-      if(n>maxc) maxc=n;
+      if(hit){
+        var t=pingpong(Math.sqrt(nu)*0.09)*TMAX*(NP-1), q=t|0; if(q>NP-2) q=NP-2;
+        var f=t-q, A=P[q], B=P[q+1];
+        r0=A[0]+(B[0]-A[0])*f; g0=A[1]+(B[1]-A[1])*f; b0=A[2]+(B[2]-A[2])*f;
+        var e=Math.pow(de>1?1:de,0.35), w=(1-e)*EDGEK;                  /* within a pixel of the set: draw the hair */
+        r0+=(EDGE[0]-r0)*w; g0+=(EDGE[1]-g0)*w; b0+=(EDGE[2]-b0)*w;
+        var key=(nu*0.5)|0, c=bucket[key]=(bucket[key]||0)+1;
+        if(c===1) uniq++;
+        if(c>maxB) maxB=c;
+        esc++;
+      }else inside++;
       total++;
+      for(b=0;b<step&&j+b<H;b++) for(a=0;a<step&&i+a<W;a++){
+        p=((j+b)*W+i+a)*4; out[p]=r0; out[p+1]=g0; out[p+2]=b0; out[p+3]=255;
+      }
     }
-    return {unique:unique, maxFrac:total?maxc/total:1, samples:total};
   }
-
   function slice(){
-    if(id===ABORT){ postMessage({id:id,cmd:'abort'}); return; }
+    if(seq!==SEQ){ postMessage({id:id,cmd:'abort'}); return; }
     var t0=now();
-    while(y<H && (now()-t0)<SLICE_MS){
-      row(y);
-      y+=step;
-    }
-    var dt=now()-t0;
-    if(dt>maxSlice) maxSlice=dt;
-    if(y<H){
-      if(typeof setImmediate==='function') setImmediate(slice);
-      else setTimeout(slice,0);
-    }else{
-      try{ redoUnknowns(); }catch(e){}
-      var h=hist();
-      var wiggles=h.unique>=8 && h.maxFrac<=0.90;
-      postMessage({
-        id:id,cmd:'tile',W:W,H:H,data:data,pass:m.pass||0,step:step,
-        glitches:glitches,maxSlice:maxSlice,ms:now()-tAll,usePert:usePert,
-        unique:h.unique,maxFrac:h.maxFrac,wiggles:wiggles,escAt:escAt,iters:iters
-      },[data.buffer]);
-    }
+    while(y<H&&(now()-t0)<SLICE_MS){ row(y); y+=step; }
+    var dt=now()-t0; if(dt>maxSlice) maxSlice=dt;
+    if(y<H){ later(slice); return; }
+    postMessage({
+      id:id,cmd:'tile',W:W,H:H,data:out,pass:m.pass||0,step:step,glitches:0,rebases:rebases,
+      maxSlice:maxSlice,ms:now()-tAll,usePert:true,unique:uniq,maxFrac:esc?maxB/esc:1,wiggles:uniq>=8,
+      inside:total?inside/total:0,escAt:len,iters:iters,bits:Number(F)
+    },[out.buffer]);
   }
   slice();
 }
 
 onmessage=function(ev){
   var m=ev.data||{};
-  if(m.cmd==='abort'){ ABORT=m.id|0; return; }
-  if(m.cmd==='render'){ ABORT=0; render(m); }
+  if(m.cmd==='abort'){ SEQ++; return; }
+  if(m.cmd==='render') render(m);
 };

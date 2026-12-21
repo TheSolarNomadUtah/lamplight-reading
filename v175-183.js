@@ -2049,6 +2049,14 @@ var ES={
   'You have looked very, very close. The edge still has wiggles. Reset brings you home.':'Has mirado muy, muy de cerca. El borde todavía tiene recovecos. Empezar de nuevo te lleva a casa.',
   'You have looked very, very close. Reset brings you home.':'Has mirado muy, muy de cerca. Empezar de nuevo te lleva a casa.',
   'This is as far as this lamp can see.':'Hasta aquí puede ver esta lámpara.',
+  'That spot is all quiet dark inside. We stepped back one so you can find a glowing edge.':'Ese lugar es pura oscuridad en calma por dentro. Volvimos un paso para que encuentres un borde brillante.',
+  'Take me somewhere':'Llévame a un lugar',
+  'Spiral':'Espiral',
+  'Seahorse Valley':'Valle de los caballitos de mar',
+  'Elephant Valley':'Valle de los elefantes',
+  'Starburst':'Estallido de estrella',
+  'Branching Tree':'Árbol con ramas',
+  'Spiral at i':'Espiral en i',
   'Deeper than one atom compared with the whole Earth.':'Más profundo que un átomo comparado con toda la Tierra.',
   'Halves of halves':'Mitades de mitades',
   'Each new piece is half of what is left. The pieces fill more and more of the pie, but a little sliver is always left.':'Cada pedazo nuevo es la mitad de lo que queda. Los pedazos llenan cada vez más del pastel, pero siempre queda un pedacito.',
@@ -2815,7 +2823,7 @@ function growStepDeep(prev){
 /* polish-v206: Endless Honeycomb re-root code removed. */
 
 /* -------- Deep Mandelbrot -------- */
-var EXD={worker:null,job:0,ready:0,cxQ:null,cyQ:null,spanQ:null,maxSlice:0,glitches:0,wiggles:0,unique:0,maxFrac:1,flat:0,atCap:0,lastPass:0,lastStep:0,iters:0};
+var EXD={worker:null,job:0,ready:0,cxQ:null,cyQ:null,spanQ:null,maxSlice:0,glitches:0,wiggles:0,unique:0,maxFrac:1,flat:0,atCap:0,lastPass:0,lastStep:0,iters:0,inside:0,prev:null,nudgeJob:0,nudged:0,nudgeMsg:''};
 
 function decToFp(s,F){
   s=String(s==null?'0':s).trim().replace(/\s+/g,'');
@@ -2929,6 +2937,17 @@ function ensureMandelWorker(){
   }catch(e){ EXD.worker=null; return null; }
 }
 
+/* r95: stop the deep worker for good (leaving Zoom a Fractal, Home, Back). A new render makes a fresh one. */
+function stopMandelWorker(){
+  EXD.job++; EXD.prev=null; EXD.nudgeJob=0;
+  if(EXD.worker){
+    try{EXD.worker.postMessage({cmd:'abort'})}catch(e){}
+    try{EXD.worker.terminate()}catch(e2){}
+    EXD.worker=null;
+  }
+  return true;
+}
+
 function palList(rec){
   var nightOn=night();
   var pal=nightOn?['#0d0f1a','#1c2a3a','#3a4e3f','#6f9a7a','#eac77d','#fff6d8']:['#fff8ec','#e8c894','#c45a3a','#5b7ea8','#6f9a7a','#3a2a1a'];
@@ -2937,9 +2956,10 @@ function palList(rec){
 
 function onMandelMsg(ev){
   var m=ev.data||{};
-  if(m.id!==EXD.job) return;
   if(m.cmd!=='tile') return;
-  var cv=$('patExCv'); if(!cv) return;
+  var cv=$('patExCv');
+  if(!cv||!cv.isConnected){ stopMandelWorker(); return; }   /* r95: nobody is looking at this canvas; do not keep a worker alive for it */
+  if(m.id!==EXD.job) return;
   if(cv.width!==m.W||cv.height!==m.H) return;
   var t0=performance.now();
   try{
@@ -2955,8 +2975,9 @@ function onMandelMsg(ev){
   EXD.lastStep=m.step||1;
   EXD.unique=m.unique||0;
   EXD.maxFrac=m.maxFrac==null?1:m.maxFrac;
+  EXD.inside=m.inside||0;
   EXD.wiggles=wigglesOk(EXD.unique, EXD.maxFrac)?1:0;
-  EXD.flat=EXD.wiggles?0:1;
+  EXD.flat=0;   /* r95: flatness no longer ends the zoom; only the zoom wall or a missing Worker does (mandelScale) */
   try{
     var rec0=PAT106&&PAT106.ex;
     var sc=$('patExScale');
@@ -2969,7 +2990,45 @@ function onMandelMsg(ev){
   if((m.step||1)>1){
     var rec=PAT106&&PAT106.ex;
     if(rec) mandelKick(cv,rec,m.step>2?2:1, m.pass+1);
+  }else if(EXD.nudgeJob&&EXD.nudgeJob===m.id){
+    EXD.nudgeJob=0;
+    try{mandelMaybeNudge(cv)}catch(e3){}
   }
+}
+
+/* r95 gentle guide: a tap that lands in a frame that is almost all interior dark steps back one zoom step (once) with a calm note. */
+var NUDGE_INSIDE=0.85;
+function mandelSetNote(msg){
+  var rec=PAT106&&PAT106.ex; if(rec) rec.msg=msg;
+  var el=$('patExMsg'); if(el) el.textContent=msg;
+}
+function mandelMaybeNudge(cv){
+  var pv=EXD.prev, rec=PAT106&&PAT106.ex;
+  EXD.prev=null;
+  if(!pv||!rec||!(EXD.inside>=NUDGE_INSIDE)||(pv.inside>=NUDGE_INSIDE)) return false;
+  EXD.cxQ=pv.cxQ; EXD.cyQ=pv.cyQ; EXD.spanQ=pv.spanQ;
+  rec.cx=pv.cx; rec.cy=pv.cy; rec.span=pv.span; rec.limit=false;
+  EXD.nudged++;
+  EXD.nudgeMsg=t('That spot is all quiet dark inside. We stepped back one so you can find a glowing edge.');
+  mandelSetNote(EXD.nudgeMsg);
+  var lim=$('patExLimit'); if(lim) lim.textContent='';
+  mandelRender(cv,rec,{},null);
+  var sc=$('patExScale'); if(sc&&typeof patExScaleLine106==='function') sc.textContent=patExScaleLine106(mandelZoomOf(rec.span, EXD.spanQ));
+  return true;
+}
+
+/* r95 "Take me somewhere": jump to a named place. cx,cy,span are decimal strings (exact), so deep places stay exact. */
+function mandelGoView(cx,cy,span){
+  var rec=PAT106&&PAT106.ex, cv=$('patExCv');
+  if(!rec||!cv) return false;
+  EXD.prev=null; EXD.nudgeJob=0;
+  mandelSetView(cx,cy,span);
+  rec.limit=false; rec.msg=''; rec.found=false; rec.turtle=null;
+  var el=$('patExMsg'); if(el) el.textContent=t('Tap to zoom in slowly. Hold to keep this view. Back out zooms out.');
+  var lim=$('patExLimit'); if(lim) lim.textContent='';
+  mandelRender(cv,rec,{},null);
+  var sc=$('patExScale'); if(sc&&typeof patExScaleLine106==='function') sc.textContent=patExScaleLine106(mandelZoomOf(rec.span, EXD.spanQ));
+  return true;
 }
 
 function mandelKick(cv,rec,step,pass){
@@ -2988,7 +3047,7 @@ function mandelKick(cv,rec,step,pass){
     cmd:'render', id:EXD.job, W:cv.width, H:cv.height, iters:iters, step:step||1, pass:pass||0,
     kind:rec.kind||'mandel', cx:rec.cx, cy:rec.cy, span:rec.span,
     cxQ:EXD.cxQ, cyQ:EXD.cyQ, spanQ:EXD.spanQ,
-    jr:rec.jr||0, ji:rec.ji||0, pal:palList(rec), usePert:usePert
+    jr:rec.jr||0, ji:rec.ji||0, pal:palList(rec), usePert:usePert, night:night()
   };
   if(w){
     try{ w.postMessage({cmd:'abort',id:EXD.job-1}); }catch(e){}
@@ -3007,9 +3066,12 @@ function mandelMainThread(cv,rec,step,iters){
   });
   var aspect=H/W, xmin=cx-span/2, ymin=cy-span*aspect/2, dx=span/W, dy=(span*aspect)/H;
   var img=x.createImageData(W,H), d=img.data, y=0, job=EXD.job, jr=rec.jr||0, ji=rec.ji||0;
-  function color(n,inside){
+  var TMAX=night()?0.84:0.8;
+  function color(nu,inside){
+    /* r95: smooth count nu, pingpong(sqrt(nu)*0.09) over the 6-stop palette (same ramp as the worker; static, no cycling) */
     if(inside) return [20,16,28];
-    var t=Math.max(0,Math.min(.999,n))*(pal.length-1),i=t|0,f=t-i,a=pal[i],b=pal[i+1]||pal[i];
+    var p=Math.sqrt(Math.max(0,nu))*0.09; p=p%2; if(p>1) p=2-p;
+    var t=Math.min(0.999,p*TMAX)*(pal.length-1),i=t|0,f=t-i,a=pal[i],b=pal[i+1]||pal[i];
     return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f].map(function(v){return v|0});
   }
   function slice(){
@@ -3021,8 +3083,8 @@ function mandelMainThread(cv,rec,step,iters){
         var x0=xmin+i*dx;
         if(kind==='mandel'){zr=0;zi=0;cr=x0;ci=y0}else{zr=x0;zi=y0;cr=jr;ci=ji}
         k=0;
-        while(k<iters&&zr*zr+zi*zi<=4){ nz=zr*zr-zi*zi+cr; zi=2*zr*zi+ci; zr=nz; k++; }
-        c=color(k/iters, kind==='mandel'&&k>=iters);
+        while(k<iters&&zr*zr+zi*zi<=65536){ nz=zr*zr-zi*zi+cr; zi=2*zr*zi+ci; zr=nz; k++; }
+        c=color(k>=iters?0:k+1-Math.log(Math.log(zr*zr+zi*zi)/2)/Math.LN2, kind==='mandel'&&k>=iters);
         for(jj=0;jj<step&&y+jj<H;jj++) for(ii=0;ii<step&&i+ii<W;ii++){
           p=((y+jj)*W+(i+ii))*4; d[p]=c[0];d[p+1]=c[1];d[p+2]=c[2];d[p+3]=255;
         }
@@ -3285,9 +3347,8 @@ function mandelCaption(prev){
 function mandelScale(prev){
   return function(zoom){
     var final=EXD.ready && (EXD.lastStep===1 || !EXD.lastStep);
-    /* Only at the arithmetic/no-worker cap, or at zoom ≥ 10^13 when the frame is honestly flat. */
+    /* r95: only the arithmetic wall or a missing Worker ends the zoom (EXD.atCap). A quiet-looking frame is never an ending. */
     if(EXD.atCap) return t('This is as far as this lamp can see.');
-    if(zoom>=1e13 && final && EXD.flat && !EXD.wiggles) return t('This is as far as this lamp can see.');
     if(zoom>=2e17) return t('Deeper than one atom compared with the whole Earth.');
     if(zoom>=1e15){
       if(EXD.wiggles) return t('You have looked very, very close. The edge still has wiggles. Reset brings you home.');
@@ -3398,6 +3459,10 @@ function installDeep(){
           return;
         }
         synchExQ(ex);
+        var wasIn=(ex.span>0&&span<ex.span*0.999);
+        var came=wasIn?{cxQ:EXD.cxQ,cyQ:EXD.cyQ,spanQ:EXD.spanQ,cx:ex.cx,cy:ex.cy,span:ex.span,inside:EXD.inside}:null;
+        EXD.prev=null; EXD.nudgeJob=0;
+        if(ex.msg&&ex.msg===EXD.nudgeMsg){ mandelSetNote(''); var mEl=$('patExMsg'); if(mEl) mEl.textContent=t('Tap to zoom in slowly. Hold to keep this view. Back out zooms out.'); }
         var got=applyDeepGo(nx,ny,span);
         /* Animate at most a cheap preview, then kick a progressive render. */
         var start={cx:ex.cx,cy:ex.cy,span:ex.span};
@@ -3410,7 +3475,7 @@ function installDeep(){
           ex.limit=false;
           if(k>=1){
             ex.cx=end.cx; ex.cy=end.cy; ex.span=end.span;
-            if(cv) mandelRender(cv,ex,{},null);
+            if(cv){ mandelRender(cv,ex,{},null); if(came){ EXD.prev=came; EXD.nudgeJob=EXD.job; } }
           }else if(cv){
             /* very coarse preview during the tween */
             EXD.job++; mandelKick(cv,ex,8,0);
@@ -3494,7 +3559,7 @@ function mandelSetView(cx,cy,span){
     ex.kind='mandel';
     ex.cx=fpToNum(decToFp(EXD.cxQ,F),F);
     ex.cy=fpToNum(decToFp(EXD.cyQ,F),F);
-    ex.span=fpToNum(decToFp(EXD.spanQ,F),F);
+    ex.span=Number(EXD.spanQ)||fpToNum(decToFp(EXD.spanQ,F),F);   /* r95: exact decimal -> double; the 52-bit fixed-point read gave 0 below ~2e-16 so deep views never rendered */
     ex.limit=!deepSpanOk(ex.span);
     try{
       var sc=document.getElementById('patExScale');
@@ -3582,6 +3647,10 @@ root.IL181DEEP={
   kochAreaRatio:kochAreaRatio,
   applyDeepGo:applyDeepGo,
   mandelSetView:mandelSetView,
+  goView:mandelGoView,
+  stopWorker:stopMandelWorker,
+  workerOn:function(){return !!EXD.worker},
+  nudges:function(){return EXD.nudged},
   t:t,
   ES:ES
 };
