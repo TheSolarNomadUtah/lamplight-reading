@@ -8,8 +8,8 @@ const http = require('http');
 const crypto = require('crypto');
 
 const ROOT = process.env.CBN_ROOT || process.cwd();
-const OUT = process.env.CBN_OUT || '/workspace/qa/cbn-r97-previews';
-const MINC = +(process.env.CBN_MIN_CHECKS || 85);
+const OUT = process.env.CBN_OUT || '/workspace/qa/cbn-r97b-previews';
+const MINC = +(process.env.CBN_MIN_CHECKS || 105);
 fs.mkdirSync(OUT, { recursive: true });
 
 let pass = 0, fail = 0;
@@ -91,7 +91,7 @@ function runStaticChecks() {
   const cm = sw.match(/const C='([^']+)'/);
   const fm = sw.match(/const F=\[([^\]]+)\]/);
   const entries = fm ? fm[1].split(',').map(s => s.trim()).filter(Boolean) : [];
-  check('sw.js cache name', cm && cm[1] === 'lamplight-v204r97', cm && cm[1]);
+  check('sw.js cache name', cm && cm[1] === 'lamplight-v204r97b', cm && cm[1]);
   check('sw.js precache count 511', entries.length === 511, entries.length);
   check('sw.js precaches color-by-number-v224.js', entries.some(e => e.includes('color-by-number-v224.js')));
 
@@ -156,6 +156,52 @@ async function checkContrastAndOverflow(page, tag) {
   });
   check(tag + ': no horizontal overflow', !res.overflow);
   check(tag + ': contrast >= 3.8 on all controls', res.low.length === 0, res.low.slice(0, 4));
+}
+
+
+async function checkToolbarLayoutAndTargets(page, tag) {
+  const res = await page.evaluate(() => {
+    const vw = window.innerWidth;
+    const rows = Array.from(document.querySelectorAll('#cbn224 .cbn-row'));
+    const clippedRows = [];
+    for (const r of rows) {
+      if (r.scrollWidth > r.clientWidth + 2) clippedRows.push({ sw: r.scrollWidth, cw: r.clientWidth });
+    }
+    const btns = Array.from(document.querySelectorAll('#cbn224 .cbn-btn'));
+    const clippedBtns = [];
+    const shortBtns = [];
+    for (const b of btns) {
+      const rect = b.getBoundingClientRect();
+      if (rect.width < 1 || rect.height < 1) continue;
+      if (rect.right > vw + 1 || rect.left < -1) clippedBtns.push({ text: (b.textContent || '').trim(), left: Math.round(rect.left), right: Math.round(rect.right), vw });
+      if (rect.height < 43.5) shortBtns.push({ text: (b.textContent || '').trim(), h: Math.round(rect.height) });
+    }
+    return { clippedRows, clippedBtns, shortBtns, totalBtns: btns.length };
+  });
+  check(tag + ': toolbar rows not horizontally clipped', res.clippedRows.length === 0, res.clippedRows);
+  check(tag + ': all toolbar buttons inside viewport', res.clippedBtns.length === 0, res.clippedBtns.slice(0, 4));
+  check(tag + ': all toolbar buttons >= 44px tall', res.shortBtns.length === 0 && res.totalBtns >= 10, res.shortBtns.slice(0, 4));
+}
+
+async function checkNoFhomeOverlap(page, tag) {
+  await page.evaluate(() => window.scrollTo(0, 120));
+  await page.waitForTimeout(250);
+  const res = await page.evaluate(() => {
+    const fh = document.getElementById('fhome');
+    const back = document.querySelector('#cbn224 [data-cbn-act="back"]');
+    if (!back) return { ok: false, reason: 'no back btn' };
+    if (!fh) return { ok: true, hidden: true };
+    const cs = getComputedStyle(fh);
+    const fr = fh.getBoundingClientRect();
+    if (cs.display === 'none' || cs.visibility === 'hidden' || fr.width < 1 || fr.height < 1) {
+      return { ok: true, hidden: true };
+    }
+    const br = back.getBoundingClientRect();
+    const overlap = !(fr.right <= br.left || fr.left >= br.right || fr.bottom <= br.top || fr.top >= br.bottom);
+    return { ok: !overlap, hidden: false, fr: { l: fr.left, t: fr.top, r: fr.right, b: fr.bottom }, br: { l: br.left, t: br.top, r: br.right, b: br.bottom } };
+  });
+  check(tag + ': zero overlap between #fhome and Back button', res.ok, res);
+  await page.evaluate(() => window.scrollTo(0, 0));
 }
 
 async function checkCanvasNonBlank(page, tag) {
@@ -399,6 +445,9 @@ async function checkCanvasNonBlank(page, tag) {
     await p1.waitForTimeout(450);
     await p1.evaluate(() => { if (typeof patOpen106 === 'function') patOpen106('zoom'); });
     await p1.waitForTimeout(800);
+    // Jump to Seahorse Valley bookmark if present
+    await p1.locator('[data-bm223-box] button').first().click().catch(() => {});
+    await p1.waitForTimeout(400);
     const fracBtn = p1.locator('[data-cbn224-fractal="1"]');
     check('Zoom a Fractal shows Color this Fractal button', await fracBtn.isVisible());
     await fracBtn.click();
@@ -406,6 +455,14 @@ async function checkCanvasNonBlank(page, tag) {
     const stCustom = await p1.evaluate(() => LAMP_CBN224.getState());
     check('Color this Fractal opens frac_custom', stCustom.open && stCustom.mode === 'fractal' && stCustom.boardId === 'frac_custom' && !!stCustom.customFractal, stCustom);
     await checkCanvasNonBlank(p1, 'desk-warm-frac_custom');
+    // Regression #1 (1280 EN): Back to Fractal reopens Zoom a Fractal directly!
+    await p1.click('#cbn224 [data-cbn-act="back"]');
+    await p1.waitForTimeout(600);
+    const backZoomEn = await p1.evaluate(() => ({
+      unit: typeof PAT106 === 'object' && PAT106 ? PAT106.unit : null,
+      cvVis: !!(document.getElementById('patExCv') && document.getElementById('patExCv').getBoundingClientRect().width > 50)
+    }));
+    check('desk-warm-en: Back to Fractal reopens Zoom a Fractal visible', backZoomEn.unit === 'zoom' && backZoomEn.cvVis, backZoomEn);
 
     await s1.ctx.close();
 
@@ -435,22 +492,57 @@ async function checkCanvasNonBlank(page, tag) {
     await p2.screenshot({ path: path.join(OUT, '05-desktop-dark-fractal.png') });
     await s2.ctx.close();
 
+    /* 2b. Small Phone 320x568 Warm EN: Stained Glass 1+2 labels + zero clipping + 44px targets */
+    const s320 = await openSession(320, 568, 'warm', 'en', 'phone320-warm-en');
+    const p320 = s320.page;
+    await p320.locator('#hub [data-cbn224="1"]').click();
+    await p320.waitForTimeout(450);
+    await checkContrastAndOverflow(p320, 'phone320-warm-en-glass');
+    await checkToolbarLayoutAndTargets(p320, 'phone320-warm-en');
+    await p320.click('#cbn224 [data-cbn-lm="math"]');
+    await p320.waitForTimeout(350);
+    const stMath320 = await p320.evaluate(() => LAMP_CBN224.getState());
+    check('phone320-warm-en: Stained Glass 1+2 draws math labels at fit zoom', stMath320.drawnLabels >= 40, stMath320.drawnLabels);
+    await p320.screenshot({ path: path.join(OUT, '01-320x568-warm-en-glass-math.png'), fullPage: true });
+    await s320.ctx.close();
+
     /* 3. Phone Warm EN (390x844) + rotation test (390x844 -> 844x390 -> 390x844) */
     const s3 = await openSession(390, 844, 'warm', 'en', 'phone-warm-en');
     const p3 = s3.page;
     await p3.locator('#hub [data-cbn224="1"]').click();
     await p3.waitForTimeout(400);
+    await checkToolbarLayoutAndTargets(p3, 'phone390-warm-en');
+    await p3.click('#cbn224 [data-cbn-lm="math"]');
+    await p3.waitForTimeout(350);
+    const stMath390 = await p3.evaluate(() => LAMP_CBN224.getState());
+    check('phone390-warm-en: Stained Glass 1+2 draws math labels at fit zoom', stMath390.drawnLabels >= 40, stMath390.drawnLabels);
+    await p3.screenshot({ path: path.join(OUT, '02-390x844-warm-en-glass-math.png'), fullPage: true });
+
+    // Regression #5: 48x48 fit-zoom cue visible at fit zoom, hidden after zooming in!
+    await p3.click('#cbn224 [data-cbn-lm="num"]');
+    await p3.click('#cbn224 [data-cbn-mode="art"]');
+    await p3.waitForTimeout(400);
+    const cueAtFit = await p3.locator('#cbn224ZoomCue').isVisible();
+    check('phone390-warm-en: 48x48 fit-zoom cue visible at fit zoom', cueAtFit);
+    await p3.screenshot({ path: path.join(OUT, '03-390x844-warm-en-art-cue.png'), fullPage: true });
+    for (let z = 0; z < 4; z++) { await p3.click('#cbn224 [data-cbn-act="zin"]'); await p3.waitForTimeout(220); }
+    await p3.waitForTimeout(450);
+    const cueAfterZoom = await p3.locator('#cbn224ZoomCue').isVisible();
+    check('phone390-warm-en: 48x48 fit-zoom cue hides after zooming in', !cueAfterZoom);
+
+    await p3.click('#cbn224 [data-cbn-mode="glass"]');
     await p3.click('#cbn224 [data-cbn-board="glass_butterfly"]');
     await p3.waitForTimeout(300);
     await checkContrastAndOverflow(p3, 'phone-warm-en-glass');
     await p3.evaluate(() => { LAMP_CBN224.fillAlmostAll(); });
     await p3.waitForTimeout(300);
     const beforeRot = (await p3.evaluate(() => LAMP_CBN224.getState())).done;
-    await p3.screenshot({ path: path.join(OUT, '06-phone-warm-glass-butterfly.png') });
 
     await p3.setViewportSize({ width: 844, height: 390 });
-    await p3.waitForTimeout(400);
+    await p3.waitForTimeout(450);
     await checkContrastAndOverflow(p3, 'phone-warm-en-landscape');
+    await checkNoFhomeOverlap(p3, 'phone-844x390-landscape');
+    await p3.screenshot({ path: path.join(OUT, '04-844x390-landscape-warm-en.png') });
     const midRot = (await p3.evaluate(() => LAMP_CBN224.getState())).done;
     await p3.setViewportSize({ width: 390, height: 844 });
     await p3.waitForTimeout(400);
@@ -473,6 +565,24 @@ async function checkCanvasNonBlank(page, tag) {
     await p4.evaluate(() => { LAMP_CBN224.fillAlmostAll(); });
     await p4.waitForTimeout(300);
     await p4.screenshot({ path: path.join(OUT, '07-phone-dark-es-glass-lighthouse.png') });
+    // Regression #1 (390 ES): Starburst -> Colorea este fractal -> Volver al fractal reopens Zoom a Fractal!
+    await p4.evaluate(() => { show('patterns'); });
+    await p4.waitForTimeout(450);
+    await p4.evaluate(() => { if (typeof patOpen106 === 'function') patOpen106('zoom'); });
+    await p4.waitForTimeout(700);
+    await p4.locator('[data-bm223-box] button').nth(3).click().catch(() => {});
+    await p4.waitForTimeout(400);
+    await p4.locator('[data-cbn224-fractal="1"]').click();
+    await p4.waitForTimeout(500);
+    const esBackLabel = await p4.locator('#cbn224 [data-cbn-act="back"]').textContent();
+    check('phone-dark-es: Back button says Volver al fractal', /Volver al fractal/i.test(esBackLabel || ''), esBackLabel);
+    await p4.click('#cbn224 [data-cbn-act="back"]');
+    await p4.waitForTimeout(600);
+    const backZoomEs = await p4.evaluate(() => ({
+      unit: typeof PAT106 === 'object' && PAT106 ? PAT106.unit : null,
+      cvVis: !!(document.getElementById('patExCv') && document.getElementById('patExCv').getBoundingClientRect().width > 50)
+    }));
+    check('phone-dark-es: Volver al fractal reopens Zoom a Fractal visible', backZoomEs.unit === 'zoom' && backZoomEs.cvVis, backZoomEs);
     await s4.ctx.close();
 
   } finally {
