@@ -6,7 +6,10 @@
    Installs after v181/v182/v183 have hooked the Sound screen (window load), wrapping patSoundDraw106, patSoundRun106, patSoundTone106,
    patSoundMode106, patOpen106, showCore10_97, afterShow95 and lampSfxSet73 with its own mark (_ss223). The tone stops softly on every leave
    path (Back, Home, other screens, hide, pagehide, Soft sounds off, a Pause tap, a 25 s idle fade) and a watchdog stops it if the canvas is
-   gone. Spanish strings live in this file (lang/es.json is untouched). Idempotent (mark _lpSoundShapes223). */
+   gone. Spanish strings live in this file (lang/es.json is untouched). Idempotent (mark _lpSoundShapes223).
+   r96 (Ignacio t884u, Option A of Curator's up-down dial pack, CC0 up-down-dials-v223.js): a vertical ribbed pitch wheel with up/down steppers sits beside the plate and drives the
+   same slider through its own events (UpDownDials.bindRange), so the tone, snap and Bedtime Glow gain are the r94 code. The slider stays, in step with the wheel. The wheel is
+   destroyed on every leave path. */
 (function(root){
 'use strict';
 var MARK='_lpSoundShapes223';
@@ -19,6 +22,9 @@ for(i=0;i<K;i++)SQ[i]=MODES[i][0]*MODES[i][0]+MODES[i][1]*MODES[i][1];
 for(i=0;i<K;i++)FREQ[i]=F_LO+(F_HI-F_LO)*(SQ[i]-SQ[0])/(SQ[K-1]-SQ[0]);
 var ES={
   'Slide the tone':'Desliza el tono',
+  'Pitch wheel':'Rueda de tono',
+  'Higher':'Más agudo',
+  'Lower':'Más grave',
   'Slide to change the tone and the shape':'Desliza para cambiar el tono y la forma',
   'Play the tone':'Oír el tono',
   'Pause the tone':'Pausar el tono',
@@ -26,7 +32,7 @@ var ES={
   'Soft sounds are off':'Los sonidos suaves están apagados',
   'Cannot hear it? Check that the silent switch is off and the volume is up.':'¿No lo oyes? Revisa que el interruptor de silencio esté apagado y que el volumen esté alto.'
 };
-var Z={mounting:false,cv:null,raf:0,guard:0,frames:0,moveT:0,last:0,u:0,tgt:0,tone:null,idleT:0,idle:false,installed:false};
+var Z={mounting:false,dl:null,cv:null,raf:0,guard:0,frames:0,moveT:0,last:0,u:0,tgt:0,tone:null,idleT:0,idle:false,installed:false};
 var TN={osc:null,gain:null};
 function $(id){return doc.getElementById(id)}
 function esLang(){try{return (typeof LANG==='string'&&LANG==='es')||(typeof curLang==='function'&&curLang()==='es')}catch(e){return false}}
@@ -118,12 +124,18 @@ function idleReset(){
   Z.idleT=setTimeout(function(){Z.idleT=0;toneStop(false);Z.idle=true;refreshBtn()},IDLE_MS);
 }
 
+/* ---- r96 pitch wheel ---- */
+function syncDial(v){var d=Z.dl;if(d&&Math.abs(d.get()-v)>.01)d.set(v,'bind')}
+function dialOff(){var d=Z.dl;Z.dl=null;if(d){try{d.destroy()}catch(e){}}}
+function leave(q){stopAll(q);dialOff()}
+function gone(){var c=$('patChCv');return !(c&&c===Z.cv&&doc.documentElement.contains(c))}
+
 /* ---- loop / guard ---- */
 function alive(){
   var cv=$('patChCv');
   return !!(cv&&cv===Z.cv&&doc.documentElement.contains(cv)&&!doc.hidden&&cv.getClientRects().length>0);
 }
-function ensureGuard(){if(!Z.guard)Z.guard=setInterval(function(){if(!alive())stopAll(true);else if(!Z.raf&&!TN.osc){clearInterval(Z.guard);Z.guard=0}},300)}
+function ensureGuard(){if(!Z.guard)Z.guard=setInterval(function(){if(!alive()){stopAll(true);if(gone())dialOff()}else if(!Z.raf&&!TN.osc){clearInterval(Z.guard);Z.guard=0}},300)}
 function stopLoop(){if(Z.raf){try{root.cancelAnimationFrame(Z.raf)}catch(e){}Z.raf=0}}
 function stopAll(quick){
   stopLoop();
@@ -143,7 +155,7 @@ function poke(){
 }
 function frame(ts){
   Z.raf=0;
-  if(!alive()){stopAll(true);return}
+  if(!alive()){stopAll(true);if(gone())dialOff();return}
   var z=Z,dt=z.last?Math.min(.05,(ts-z.last)/1000):.033;
   if(z.last&&ts-z.last<z.cap-2){Z.raf=root.requestAnimationFrame(frame);return}
   z.last=ts;z.frames++;
@@ -242,12 +254,25 @@ function css(){
    '#patterns .ss223 input.ss223-sl:focus-visible{outline:3px solid var(--hi,#c28500);outline-offset:2px;border-radius:12px}'+
    '#patterns .ss223-tone{display:inline-flex;align-items:center;gap:8px;min-height:48px;min-width:48px;margin:2px 0 4px}'+
    '#patterns .ss223-tone.ss223-off{opacity:.8}'+
-   '#patterns .ss223-hint{margin:2px 0 8px}';
+   '#patterns .ss223-hint{margin:2px 0 8px}'+
+   '#patterns .ss223-row{display:flex;align-items:center;justify-content:center;gap:10px;max-width:520px;margin:12px auto;box-sizing:border-box}'+
+   '#patterns .ss223-pl{flex:1 1 0;min-width:0;max-width:420px}'+
+   '#patterns .ss223-pl canvas.pat-cv{margin:0}'+
+   '#patterns .ss223-side{flex:0 0 auto;--udd-h:132px}'+
+   '#patterns .ss223-side .udd{gap:4px}'+
+   '#patterns .ss223-side .udd-trk{width:52px}'+
+   '#patterns .ss223-side .udd-b{min-width:52px;min-height:48px;touch-action:manipulation}'+
+   '#patterns .ss223-side .udd-trk,#patterns .ss223-side .udd-b{background:var(--card,#fffdf8);border-color:var(--ink,#2f2a24)}'+
+   '#patterns .ss223-side .udd-b{color:var(--ink,#2f2a24)}'+
+   '@media (min-width:600px){#patterns .ss223-side{--udd-h:196px}}';
   doc.head.appendChild(s);
 }
 function mount(){
   var cv=$('patChCv');if(!cv||!cv.parentNode)return;
   css();stopAll(true);
+  dialOff();
+  var pp=cv.parentNode;
+  if(pp.classList&&pp.classList.contains('ss223-pl')){var oldRow=pp.parentNode,gp=oldRow.parentNode;gp.insertBefore(cv,oldRow);gp.removeChild(oldRow)}
   var old=cv.parentNode.querySelector('[data-ss223]');if(old&&old.parentNode)old.parentNode.removeChild(old);
   var W=cv.width||360,N=small()?2500:4000,rd=reducedNow(),j;
   if(rd)N=1500;
@@ -256,7 +281,10 @@ function mount(){
     '<input type="range" class="ss223-sl" data-ss223-sl min="0" max="'+(K-1)+'" step="0.01" value="0" aria-label="'+t('Slide the tone')+'" title="'+t('Slide to change the tone and the shape')+'">'+
     '<button type="button" class="ss223-tone" data-ss223-tone></button>'+
     '<p class="soft ss223-hint">'+t('Cannot hear it? Check that the silent switch is off and the volume is up.')+'</p>';
-  cv.parentNode.insertBefore(box,cv.nextSibling);
+  var row=doc.createElement('div');row.className='ss223-row';row.setAttribute('data-ss223-row','1');
+  var pl=doc.createElement('div');pl.className='ss223-pl';var side=doc.createElement('div');side.className='ss223-side';side.setAttribute('data-ss223-side','1');
+  cv.parentNode.insertBefore(row,cv);pl.appendChild(cv);row.appendChild(pl);row.appendChild(side);
+  row.parentNode.insertBefore(box,row.nextSibling);
   var st0=0;try{var ch=PAT106.ch;if(ch&&ch.n!=null){st0=findStop(ch.n,ch.m);if(st0<0)st0=0}}catch(e){}
   Z.cv=cv;Z.cx=cv.getContext('2d');Z.W=W;Z.N=N;Z.reduced=rd;Z.cap=small()?33:16;
   Z.g=new Float32Array(N*2);for(j=0;j<N*2;j++)Z.g[j]=.02+.96*Math.random();
@@ -283,11 +311,22 @@ function mount(){
     var k=e.key,r=Math.round(Z.tgt),to=null;
     if(k==='ArrowRight'||k==='ArrowUp')to=Math.min(K-1,r+1);
     else if(k==='ArrowLeft'||k==='ArrowDown')to=Math.max(0,r-1);
-    if(to!==null){e.preventDefault();gesture();sl.value=to;setTarget(to);if(Z.reduced)settleNow()}
+    if(to!==null){e.preventDefault();gesture();sl.value=to;setTarget(to);syncDial(to);if(Z.reduced)settleNow()}
     else if(k==='Home'||k==='End'||k==='PageUp'||k==='PageDown')gesture();
   });
   sl.addEventListener('input',function(){setTarget(+sl.value);if(Z.reduced){if(Z.jumped)settleNow();else{paint();info()}}}); /* r94: reduced motion repaints while dragging, one settle per new stop */
   sl.addEventListener('change',function(){var q=Math.round(+sl.value);if(q<0)q=0;if(q>K-1)q=K-1;sl.value=q;setTarget(q);if(Z.reduced)settleNow()}); /* r94: letting go snaps to the nearest stop */
+  /* r96 Option A: the wheel drives the slider above through its own events; its taps count as the gesture that starts the tone */
+  var UD=root.UpDownDials;
+  if(UD&&UD.dial){
+    var dl=UD.dial(side,{kind:'wheel',min:0,max:K-1,stops:K,pull:.18,release:'snap',steppers:true,value:+sl.value||0,label:t('Pitch wheel'),
+      text:function(v){var q=Math.max(0,Math.min(K-1,Math.round(v)));return kid(MODES[q][0],MODES[q][1])+', '+Math.round(FREQ[q])+' Hz'}});
+    UD.bindRange(sl,dl);Z.dl=dl;
+    if(dl.up){dl.up.setAttribute('aria-label',t('Higher'));dl.down.setAttribute('aria-label',t('Lower'));
+      [dl.up,dl.down].forEach(function(bt){bt.addEventListener('pointerdown',gesture);bt.addEventListener('touchstart',gesture,{passive:true});bt.addEventListener('mousedown',gesture);bt.addEventListener('click',gesture)})}
+    dl.el.addEventListener('keydown',gesture);
+    dl.redraw();
+  }
   Z.btn.addEventListener('click',function(){
     if(!sfxOn()){refreshBtn();return}
     if(TN.osc){toneStop(false);Z.idle=false;refreshBtn()}
@@ -310,7 +349,7 @@ function install(tries){
   if(typeof root.patSoundDraw106==='function'&&!root.patSoundDraw106._v181&&tries<30){setTimeout(function(){install(tries+1)},200);return}
   Z.installed=true;
   wrap('patSoundDraw106',function(prev){return function(){
-    stopAll(true);Z.mounting=true;var r;
+    leave(true);Z.mounting=true;var r;
     try{r=prev.apply(this,arguments)}finally{Z.mounting=false}
     try{mount()}catch(e){}
     return r;
@@ -320,21 +359,22 @@ function install(tries){
   wrap('patSoundMode106',function(prev){return function(n,m){
     var ix=findStop(n,m);
     if(ix<0||!onScreen()||!Z.sl)return prev.apply(this,arguments);
-    gesture();Z.sl.value=ix;setTarget(ix);if(Z.reduced)settleNow();
+    gesture();Z.sl.value=ix;setTarget(ix);syncDial(ix);if(Z.reduced)settleNow();
   }});
-  wrap('patOpen106',function(prev){return function(u){if(u!=='sound')stopAll(true);return prev.apply(this,arguments)}});
-  wrap('showCore10_97',function(prev){return function(id){if(id!=='patterns')stopAll(true);return prev.apply(this,arguments)}});
-  wrap('afterShow95',function(prev){return function(id){if(id!=='patterns')stopAll(true);return prev.apply(this,arguments)}});
+  wrap('patOpen106',function(prev){return function(u){if(u!=='sound')leave(true);return prev.apply(this,arguments)}});
+  wrap('showCore10_97',function(prev){return function(id){if(id!=='patterns')leave(true);return prev.apply(this,arguments)}});
+  wrap('afterShow95',function(prev){return function(id){if(id!=='patterns')leave(true);return prev.apply(this,arguments)}});
   wrap('lampSfxSet73',function(prev){return function(on){var r=prev.apply(this,arguments);if(!on)stopAll(true);Z.idle=false;refreshBtn();return r}});
   doc.addEventListener('visibilitychange',function(){if(doc.hidden)stopAll(true);else if(onScreen())poke()});
   root.addEventListener('pagehide',function(){stopAll(true)});
+  root.addEventListener('resize',function(){if(Z.dl)Z.dl.redraw()});
   root.soundLive223Stop=function(q){stopAll(q!==false)};
 }
 function simFrames(sec,fps){ /* test hook: the frame() maths without painting, for the diagonal pile-up gate */
   var n=Math.round(sec*fps),dt=Math.min(.05,1/fps),k;
   for(k=0;k<n;k++){Z.u+=(Z.tgt-Z.u)*Math.min(1,dt*10);if(Math.abs(Z.tgt-Z.u)<.0005)Z.u=Z.tgt;drive(Z.u,Z.dr);step(Z.g,Z.dr.w,Z.dr.A,dt)}
 }
-root.SS223={state:Z,sim:simFrames,tone:TN,modes:MODES,freq:FREQ,drive:drive,stopAll:stopAll,settle:settleNow,plate:plate,version:223};
+root.SS223={leave:leave,state:Z,sim:simFrames,tone:TN,modes:MODES,freq:FREQ,drive:drive,stopAll:stopAll,settle:settleNow,plate:plate,version:223};
 if(doc.readyState==='complete')setTimeout(function(){install(0)},0);
 else root.addEventListener('load',function(){setTimeout(function(){install(0)},0)});
 })(typeof window!=='undefined'?window:this);

@@ -158,11 +158,11 @@ var PR={"1,1":[1,1,1,220.0,220.0,0],"1,2":[1,2,0,220.0,440.0,0],"1,3":[1,3,1,220
 var TX={en:{title:'See your sound',tile:'Two numbers draw a shape',intro:'Turn the two dials. Each number is a tone; together they draw a shape. Headphones are optional: the picture comes from the numbers.',
   left:'Left',right:'Right',on:'Sound on',off:'Sound off',count:'Count',top:'Count the bumps on top.',side:'Count the bumps on each side.',
   bed:'Bedtime',bedStop:'Stop',bedNote:'The shape turns slowly, then gets smaller and quieter until it rests.',night:'Good night.',
-  aria:'A gold shape drawn by two numbers',down:'down',up:'up'},
+  aria:'A gold shape drawn by two numbers',down:'down',up:'up',fl:'Left tone',fr:'Right tone',drift:'Almost in tune'},
  es:{title:'Mira tu sonido',tile:'Dos números dibujan una forma',intro:'Gira los dos diales. Cada número es un tono; juntos dibujan una forma. Los auriculares son opcionales: el dibujo sale de los números.',
   left:'Izquierda',right:'Derecha',on:'Sonido sí',off:'Sonido no',count:'Contar',top:'Cuenta los bultos de arriba.',side:'Cuenta los bultos de cada lado.',
   bed:'Hora de dormir',bedStop:'Parar',bedNote:'La forma gira despacio y luego se hace más pequeña y más suave hasta descansar.',night:'Buenas noches.',
-  aria:'Una forma dorada dibujada por dos números',down:'menos',up:'más'}};
+  aria:'Una forma dorada dibujada por dos números',down:'menos',up:'más',fl:'Tono izquierdo',fr:'Tono derecho',drift:'Casi afinado'}};
 function L(){try{return (typeof LANG==='string'&&LANG==='es')?'es':'en'}catch(e){return 'en'}}
 function T(k){return TX[L()][k]}
 function E(s){return String(s).replace(/[&<>"]/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]})}
@@ -170,27 +170,36 @@ function $$(id){return document.getElementById(id)}
 function reduced(){try{return (typeof patReduced==='function'&&patReduced())||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)}catch(e){return false}}
 function soft(){try{return typeof lampSfxOn73==='function'?!!lampSfxOn73():true}catch(e){return true}}
 function active(){var p=$$('patterns');try{return PAT106.unit==='seesound'&&p&&!p.classList.contains('hidden')&&!!$$('sys177cv')}catch(e){return false}}
-var MAX=.12,FADE=.4,S={a:2,b:3,on:false,breath:0,count:null,raf:0,watch:0,gen:0};
+var MAX=.12,FADE=.4,S={a:2,b:3,on:false,breath:0,count:null,raf:0,watch:0,gen:0,drift:false,ph:0,phT:0},F={a:null,b:null};
+/* r96 (Ignacio t884u, Option C of Curator's CC0 up-down dial pack): the two - / + dials become twin vertical 1-6 faders either side of the picture; 'Almost in tune' (off by default) detunes the right tone by <= 1 Hz (<= 0.4 Hz at Bedtime Glow) so the figure slowly turns. */
+function nightNow(){try{return typeof patNight==='function'&&!!patNight()}catch(e){return false}}
+function dOff(){var U=window.UpDownDials;return S.drift&&U&&U.beatHz?U.beatHz(.8,nightNow()):0}
+function driftPh(now){if(S.drift&&!reduced()){var dt=S.phT?Math.min(.1,Math.max(0,(now-S.phT)/1000)):0;S.ph+=2*Math.PI*dOff()*.25*dt}S.phT=now;return S.drift?S.ph:0}
+function killFaders(){['a','b'].forEach(function(w){var d=F[w];F[w]=null;if(d){try{d.destroy()}catch(e){}}})}
+function leaveDials(){killFaders();S.drift=false;S.ph=0;S.phT=0}
+function sizeF(){var cv0=$$('sys177cv'),st=cv0&&cv0.parentNode&&cv0.parentNode.parentNode;if(!st)return;var h=Math.max(120,Math.min(300,Math.round((cv0.clientHeight||200)-64)));st.style.setProperty('--udd-h',h+'px');['a','b'].forEach(function(w){if(F[w])F[w].redraw()})}
+function setDrift(v){S.drift=!!v;if(!v){S.ph=0}S.phT=0;var b=$$('sys177drift');if(b){b.setAttribute('aria-pressed',S.drift?'true':'false');b.classList.toggle('on',S.drift)}
+ if(A){try{glide(A.oR,pair()[4]+dOff(),A.c.currentTime)}catch(e){}}if(S.drift){S.count=null;wh('')}}
 var A=null; /* audio graph */
 function pair(){return PR[S.a+','+S.b]}
 function audioStart(){if(A||!soft())return false;var c=null;try{c=typeof ac==='function'?ac():null}catch(e){}if(!c)return false;
  try{if(c.state==='suspended')c.resume()}catch(e){}
  var p=pair(),m=c.createGain(),mg=c.createChannelMerger(2),oL=c.createOscillator(),oR=c.createOscillator(),gL=c.createGain(),gR=c.createGain();
- oL.type=oR.type='sine';oL.frequency.value=p[3];oR.frequency.value=p[4];gL.gain.value=gR.gain.value=MAX;
+ oL.type=oR.type='sine';oL.frequency.value=p[3];oR.frequency.value=p[4]+dOff();gL.gain.value=gR.gain.value=MAX;
  oL.connect(gL);gL.connect(mg,0,0);oR.connect(gR);gR.connect(mg,0,1);mg.connect(m);m.connect(c.destination);
  var t=c.currentTime;m.gain.setValueAtTime(0,t);m.gain.linearRampToValueAtTime(1,t+FADE);oL.start(t);oR.start(t);
  A={c:c,m:m,oL:oL,oR:oR,n:[m,mg,oL,oR,gL,gR]};return true}
 function audioStop(fast){if(!A)return;var a=A;A=null;try{var t=a.c.currentTime,d=fast?.05:FADE;a.m.gain.cancelScheduledValues(t);a.m.gain.setValueAtTime(a.m.gain.value,t);a.m.gain.linearRampToValueAtTime(0,t+d);a.oL.stop(t+d+.05);a.oR.stop(t+d+.05)}catch(e){}
  setTimeout(function(){a.n.forEach(function(n){try{n.disconnect()}catch(e){}})},(fast?150:FADE*1000+200))}
 function glide(o,to,t){var cur=o.frequency.value;o.frequency.cancelScheduledValues(t);o.frequency.setValueAtTime(cur,t);if(cur>0&&to>0)o.frequency.exponentialRampToValueAtTime(to,t+FADE);else o.frequency.linearRampToValueAtTime(to,t+FADE)}
-function retune(){if(!A)return;var p=pair(),t=A.c.currentTime,g=A.m.gain.value;glide(A.oL,p[3],t);glide(A.oR,p[4],t);
+function retune(){if(!A)return;var p=pair(),t=A.c.currentTime,g=A.m.gain.value;glide(A.oL,p[3],t);glide(A.oR,p[4]+dOff(),t);
  A.m.gain.cancelScheduledValues(t);A.m.gain.setValueAtTime(g,t);A.m.gain.linearRampToValueAtTime(g*.55,t+FADE*.35);A.m.gain.linearRampToValueAtTime(1,t+FADE)}
 function setOn(v){S.on=v;var b=$$('sys177snd');if(b){b.textContent=v?T('on'):T('off');b.setAttribute('aria-pressed',v?'true':'false');b.classList.toggle('on',v)}}
 function stopAll(why){audioStop(why==='hidden'||why==='pagehide');setOn(false);bedStop(true)}
 /* drawing */
 var cv=null,x=null,tr=null,tx=null,t0=0,last=0;
-function draw(now){S.raf=0;if(!active()){stopAll('left');return}
- if(now-last>=33){last=now;var p=pair(),ra=p[0],rb=p[1],d=p[2]?Math.PI/2:0,w=cv.width,h=cv.height,cx=w/2,cy=h/2,sc=w*.36,i,tt,tb=reduced()?0:(now-t0)/1000*.25;
+function draw(now){S.raf=0;if(!active()){stopAll('left');leaveDials();return}
+ if(now-last>=33){last=now;var p=pair(),ra=p[0],rb=p[1],d=p[2]?Math.PI/2:0,w=cv.width,h=cv.height,cx=w/2,cy=h/2,sc=w*.36,i,tt,tb=reduced()?0:(now-t0)/1000*.25;d+=driftPh(now);
   tx.globalCompositeOperation='source-over';tx.fillStyle=reduced()?'#120E18':'rgba(18,14,24,0.16)';tx.fillRect(0,0,w,h);
   tx.beginPath();for(i=0;i<=720;i++){tt=tb+i/720;var px=cx+sc*Math.sin(2*Math.PI*ra*tt),py=cy-sc*Math.sin(2*Math.PI*rb*tt+d);if(i)tx.lineTo(px,py);else tx.moveTo(px,py)}
   var gl=S.breath>0?.55+.35*Math.sin((1-S.breath)*Math.PI):.8;tx.strokeStyle='rgba(230,180,84,'+gl.toFixed(3)+')';tx.lineWidth=Math.max(2,w/300);tx.lineJoin=tx.lineCap='round';tx.stroke();
@@ -202,17 +211,18 @@ function draw(now){S.raf=0;if(!active()){stopAll('left');return}
   if(S.breath>0)S.breath=Math.max(0,S.breath-.008)}
  S.raf=requestAnimationFrame(draw)}
 function wh(s){var e=$$('sys177wh');if(e&&e.textContent!==s)e.textContent=s}
-function startCount(){var p=pair(),ra=p[0],rb=p[1],d=p[2]?Math.PI/2:0,tops=[],sides=[],n,t;
+function startCount(){if(S.drift)setDrift(false);var p=pair(),ra=p[0],rb=p[1],d=p[2]?Math.PI/2:0,tops=[],sides=[],n,t;
  for(n=0;n<rb;n++){t=((.25-d/(2*Math.PI)+n)/rb+1)%1;tops.push({x:Math.sin(2*Math.PI*ra*t),y:1})}
  for(n=0;n<ra;n++){var tR=((.25+n)/ra)%1,tL=((.75+n)/ra)%1;sides.push({x:1,y:Math.sin(2*Math.PI*rb*tR+d)});sides.push({x:-1,y:Math.sin(2*Math.PI*rb*tL+d)})}
  S.count={st:tops.concat(sides),at:performance.now(),nTop:tops.length};wh(T('top'))}
 function setDial(w,v){v=Math.max(1,Math.min(6,v));S[w]=v;var e=$$('sys177'+w);if(e)e.textContent=v;if(pair()[5])S.breath=1;S.count=null;wh('');retune();
- var c=$$('sys177cv');if(c)c.setAttribute('aria-label',T('aria')+' ('+S.a+':'+S.b+')')}
+ var c=$$('sys177cv');if(c)c.setAttribute('aria-label',T('aria')+' ('+S.a+':'+S.b+')');
+ if(F[w]&&Math.round(F[w].get())!==v)F[w].set(v,'api')}
 /* bedtime picture (Studio's WindDownShapes, Pi's bedtime spec: same envelope on both ears, no flashes) */
 function bedStop(quiet){var b=$$('sys177bed');if(window.WindDownShapes&&WindDownShapes.isOn()&&quiet!==2)try{WindDownShapes.detach('off')}catch(e){}
  if(b){b.textContent=T('bed');b.classList.remove('on');b.setAttribute('aria-pressed','false')}var w=$$('sys177wrap');if(w)w.style.display=''}
 function bed(){if(!window.WindDownShapes)return;if(WindDownShapes.isOn()){bedStop();return}
- audioStop();setOn(false);S.count=null;wh('');
+ if(S.drift)setDrift(false);audioStop();setOn(false);S.count=null;wh('');
  var p=pair(),r=p[0]+':'+p[1],k=WindDownShapes.PAIRS[r]?r:(WindDownShapes.PAIRS[p[1]+':'+p[0]]?p[1]+':'+p[0]:'2:3');
  var w=$$('sys177wrap');if(w)w.style.display='none';
  WindDownShapes.attach({host:$$('sys177bedhost'),ratio:k,sound:soft(),ariaLabel:T('bedNote'),isActive:active,
@@ -220,20 +230,26 @@ function bed(){if(!window.WindDownShapes)return;if(WindDownShapes.isOn()){bedSto
  var b=$$('sys177bed');if(b&&WindDownShapes.isOn()){b.textContent=T('bedStop');b.classList.add('on');b.setAttribute('aria-pressed','true')}}
 function open(){var el=$$('patterns');if(!el)return;try{PAT106.unit='seesound'}catch(e){}
  if(typeof cleanup124==='function')try{cleanup124()}catch(e){}
- var dial=function(w){return '<div class="sys177-dial"><div class="soft">'+E(T(w==='a'?'left':'right'))+'</div><div class="sys177-row"><button type="button" data-d="'+w+'" data-s="-1" aria-label="'+E(T(w==='a'?'left':'right')+' '+T('down'))+'">−</button><span class="sys177-n" id="sys177'+w+'">'+S[w]+'</span><button type="button" data-d="'+w+'" data-s="1" aria-label="'+E(T(w==='a'?'left':'right')+' '+T('up'))+'">+</button></div></div>'};
- var inner='<p class="soft">'+E(T('intro'))+'</p><div id="sys177wrap"><canvas id="sys177cv" class="sys177-cv" width="560" height="560" role="img" aria-label="'+E(T('aria'))+' ('+S.a+':'+S.b+')"></canvas>'+
-  '<p class="soft sys177-wh" id="sys177wh" aria-live="polite"></p><div class="sys177-dials">'+dial('a')+dial('b')+'</div>'+
-  '<div class="pat-row"><button type="button" id="sys177snd" aria-pressed="false">'+E(T('off'))+'</button><button type="button" id="sys177cnt">'+E(T('count'))+'</button></div></div>'+
+ var fcol=function(w){return '<div class="sys177-fcol" data-fcol="'+w+'"><div class="soft sys177-fl">'+E(T(w==='a'?'left':'right'))+'</div><span class="sys177-n" id="sys177'+w+'">'+S[w]+'</span><div class="sys177-fh" data-fh="'+w+'"></div></div>'};
+ var inner='<p class="soft">'+E(T('intro'))+'</p><div id="sys177wrap"><div class="sys177-stage">'+fcol('a')+'<div class="sys177-cvw"><canvas id="sys177cv" class="sys177-cv" width="560" height="560" role="img" aria-label="'+E(T('aria'))+' ('+S.a+':'+S.b+')"></canvas></div>'+fcol('b')+'</div>'+
+  '<p class="soft sys177-wh" id="sys177wh" aria-live="polite"></p>'+
+  '<div class="pat-row"><button type="button" id="sys177snd" aria-pressed="false">'+E(T('off'))+'</button><button type="button" id="sys177cnt">'+E(T('count'))+'</button><button type="button" id="sys177drift" aria-pressed="false">'+E(T('drift'))+'</button></div></div>'+
   '<div class="pat-row"><button type="button" id="sys177bed" aria-pressed="false">'+E(T('bed'))+'</button></div><p class="soft">'+E(T('bedNote'))+'</p><div id="sys177bedhost"></div>';
  el.innerHTML=typeof patShell==='function'?patShell(E(T('title')),inner):'<div class="card"><h2>'+E(T('title'))+'</h2>'+inner+'</div>';
  cv=$$('sys177cv');var dp=Math.min(2,window.devicePixelRatio||1);cv.width=cv.height=Math.round(Math.min(560,Math.max(280,(cv.clientWidth||320)))*dp);
  x=cv.getContext('2d');tr=document.createElement('canvas');tr.width=tr.height=cv.width;tx=tr.getContext('2d');tx.fillStyle='#120E18';tx.fillRect(0,0,tr.width,tr.height);
  t0=performance.now();last=0;
- el.querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){setDial(b.getAttribute('data-d'),S[b.getAttribute('data-d')]+(+b.getAttribute('data-s')))}});
+ killFaders();
+ var UD=window.UpDownDials;
+ if(UD&&UD.dial)['a','b'].forEach(function(w){var h=el.querySelector('[data-fh="'+w+'"]');if(!h)return;
+  F[w]=UD.dial(h,{kind:'fader',min:1,max:6,stops:6,release:'snap',value:S[w],label:T(w==='a'?'fl':'fr'),text:function(v){return String(Math.round(v))},
+   onChange:function(v,src){if(src==='api')return;var q=Math.round(v);if(q!==S[w])setDial(w,q)}})});
+ sizeF();
+ var db=$$('sys177drift');db.onclick=function(){if(db.getAttribute('aria-disabled')==='true')return;setDrift(!S.drift)};db.setAttribute('aria-disabled',reduced()?'true':'false');setDrift(S.drift);
  $$('sys177snd').onclick=function(){if(A){audioStop();setOn(false)}else{if(audioStart())setOn(true)}};
  $$('sys177cnt').onclick=startCount;$$('sys177bed').onclick=bed;
  setOn(!!A);if(!S.raf)S.raf=requestAnimationFrame(draw);
- if(!S.watch)S.watch=setInterval(function(){if(!active()){if(A||S.on)stopAll('left');if(S.raf){cancelAnimationFrame(S.raf);S.raf=0}clearInterval(S.watch);S.watch=0;return}
+ if(!S.watch)S.watch=setInterval(function(){if(!active()){leaveDials();if(A||S.on)stopAll('left');if(S.raf){cancelAnimationFrame(S.raf);S.raf=0}clearInterval(S.watch);S.watch=0;return}
   if(A&&!soft())stopAll('muted')},400);
  if(typeof turtlePlace105==='function')try{turtlePlace105('patterns')}catch(e){}}
 document.addEventListener('visibilitychange',function(){if(document.hidden&&(A||S.on))stopAll('hidden')});
@@ -243,11 +259,13 @@ function tile(){var g=document.querySelector('#patterns .pat-units');if(!g||g.qu
  var b=document.createElement('button');b.type='button';b.className='hubtile';b.setAttribute('data-pat','seesound');b.setAttribute('onclick',"patOpen106('seesound')");
  b.innerHTML=ART+E(T('title'))+'<small>'+E(T('tile'))+'</small>';
  var after=g.querySelector('[data-pat="sound"],[data-pat="shapes"],[data-pat="sounddraw"]');if(after&&after.nextSibling)g.insertBefore(b,after.nextSibling);else g.appendChild(b)}
-if(typeof patOpen106==='function'){var po=patOpen106;patOpen106=function(u){if(u==='seesound'){open();return}if(A||S.on)stopAll('left');var r=po.apply(this,arguments);if(!u)try{tile()}catch(e){}return r}}
+if(typeof patOpen106==='function'){var po=patOpen106;patOpen106=function(u){if(u==='seesound'){open();return}leaveDials();if(A||S.on)stopAll('left');var r=po.apply(this,arguments);if(!u)try{tile()}catch(e){}return r}}
 if(typeof renderPatterns106==='function'){var rp=renderPatterns106;renderPatterns106=function(){var r=rp.apply(this,arguments);try{tile()}catch(e){}return r}}
 if(typeof RENDER==='object'){var pr=RENDER.patterns;RENDER.patterns=function(){var r=typeof pr==='function'?pr.apply(this,arguments):undefined;try{if(PAT106.unit==='seesound')open();else tile()}catch(e){}return r}}
 try{var st=document.createElement('style');st.id='v177css';st.textContent='.sys177-cv{display:block;width:min(100%,420px);max-width:100%;aspect-ratio:1;height:auto;margin:8px auto;border-radius:16px;background:#120E18}.sys177-dials{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 20px;margin:6px 0;max-width:100%}.sys177-dial{text-align:center}.sys177-row{display:flex;align-items:center;gap:6px;justify-content:center}.sys177-row button{min-width:44px;min-height:44px;font-size:1.3rem;border-radius:22px}.sys177-n{font-size:1.8rem;min-width:1.4em;text-align:center;color:#b98535}.sys177-wh{min-height:1.4em;text-align:center}#patterns .hubtile[data-pat="seesound"] svg{display:block;margin:0 auto 4px}';document.head.appendChild(st)}catch(e){}
-window.IL177={version:177,PAIRS:PR,state:S,open:open,pair:pair,isOn:function(){return !!A},stop:stopAll,MAX:MAX};
+try{var st2=document.createElement('style');st2.id='v196css';st2.textContent='.sys177-stage{display:flex;align-items:center;justify-content:center;gap:8px;max-width:600px;margin:8px auto;box-sizing:border-box;--udd-h:150px}.sys177-cvw{flex:1 1 0;min-width:0;max-width:420px}.sys177-cvw .sys177-cv{width:100%;max-width:100%;margin:0}.sys177-fcol{flex:0 0 auto;width:48px;display:flex;flex-direction:column;align-items:center;gap:2px}.sys177-fl{white-space:nowrap;font-size:13px;line-height:1.2;margin:0 -12px;text-align:center}.sys177-fcol .sys177-n{min-width:0;line-height:1.1}.sys177-fcol .udd-trk{width:48px}#sys177drift.on{outline:3px solid var(--hi,#c28500);outline-offset:2px}#sys177drift[aria-disabled=true]{opacity:.5}';document.head.appendChild(st2)}catch(e){}
+window.IL177={version:177,PAIRS:PR,state:S,open:open,pair:pair,isOn:function(){return !!A},stop:stopAll,MAX:MAX,setDial:setDial,setDrift:setDrift,faders:F,driftHz:dOff,audio:function(){return A}};
+window.addEventListener('resize',function(){sizeF()});
 })();
 /* v178: centre every Lamp glow on the friend's body. v175 centred on the box around all of the art's
    shapes, but that box includes the ground shadow, sparkles and faint aura marks, so the glow sat off
