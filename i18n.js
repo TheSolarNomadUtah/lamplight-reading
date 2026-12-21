@@ -17,7 +17,7 @@ function langPicker(){const p=curProfile();return `<div class="card" id="langcar
 document.documentElement.lang=LANG;document.documentElement.dir=RTL.includes(LANG)?'rtl':'ltr';
 if(LANG==='es'){
  ES_STORIES.forEach(s=>{s.talk=s.talk||['¿Qué parte te gustó más?','¿Qué pasaría después?'];s.coach=s.coach||[];s.words=s.words||[];s.takeaway=s.takeaway||s.hook;s.tags=s.tags||[]});S.splice(0,S.length,...ES_STORIES);ECHO.splice(0,ECHO.length,...ES_ECHO);MUSIC.letters=ES_LETTERS.map(x=>[x[0],x[1]||'(muda)',x[2],x[3]]);
- AB.splice(14,0,'Ñ');CARDS.forEach(c=>{if(ES_CARDS[c[1]]){c[1]=ES_CARDS[c[1]];c[2]=c[1].split('').join('-')}});
+ AB.splice(14,0,'Ñ');CARDS.forEach(c=>{if(ES_CARDS[c[1]]){c[1]=ES_CARDS[c[1]];c[2]=(typeof ES_CARD_SYL==='object'&&ES_CARD_SYL[c[1]])||c[1].split('').join('-')}});
  VOICES.splice(0,VOICES.length,['dora','Dora','Voz cálida (predeterminada)'],['alex','Alex','Voz tranquila de hombre']);window.SPEAK_LANG='es-ES';
  MUSIC.songs=ES_ECHO.map((e,i)=>({id:'es_m'+i,t:e.t,band:'Eco 0–3',kind:e.kind,bpm:84,lines:e.lines.map(l=>l.replace(/-/g,'|'))}));MUSIC.drum=[['Nivel 1 · un golpe',['sol','pan','luz','mar','flor','pez']],['Nivel 2 · dos golpes',['lu|na','ga|to','ca|sa','pe|rro','o|so','ma|no']],['Nivel 3 · tres golpes',['ca|mi|sa','pa|lo|ma','to|ma|te','co|ne|jo']],['Nivel 4 · cuatro golpes',['ma|ri|po|sa','cho|co|la|te','e|le|fan|te']]];
  Object.assign(PHRK,{'¡sí!':'p_yes','¡muy bien!':'p_great'});

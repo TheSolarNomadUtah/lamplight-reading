@@ -50,12 +50,12 @@ function renderHub(){const p=curProfile(),D=getDays(),n=streakOf(D),total=Object
 function renderAdults(){$('adults').innerHTML=`<div class="card"><h2>👪 Grown-ups</h2><div class="hubgrid small">${[['🌙',"Tonight's plan",'home'],['👧','Kids','kids'],['🏫','Daycare','daycare'],['🎨','Look','look'],['🖨️','Print pages (pick a story)','lib'],['📈','Progress','log'],['❓','Help & feedback','about']].map(a=>`<button class="hubtile" onclick="show('${a[2]}')"><span>${a[0]}</span>${a[1]}</button>`).join('')}</div><p class="zero">🔒 ${ZERO}</p></div>`}
 // ---------- Picture-word cards ----------
 const DECKS={animals:['🐾 Animals','#e9efe2'],home:['🏡 Home','#f3e9dc'],sky:['🌙 Sky','#1f2a44'],food:['🍎 Food','#f6eadf'],body:['✋ Body','#efe6ef'],feel:['💛 Feelings','#f4efd9']};
-const CARDS=[['animals','cat','c-aaa-t','🐱'],['animals','dog','d-ooo-g','🐶'],['animals','fish','fff-iii-sh','🐟'],['animals','bee','b-eeee','🐝'],['animals','owl','ooo-wl','🦉'],['animals','duck','d-uuu-ck','🦆'],
-['home','bed','b-eee-d','🛏️'],['home','cup','c-uuu-p','☕'],['home','lamp','lll-aaa-mp','🪔'],['home','door','d-ooor','🚪'],['home','book','b-ooo-k','📖'],
-['sky','moon','mmm-oooon','🌙'],['sky','sun','sss-uuu-nnn','☀️'],['sky','star','sss-taaar','⭐'],['sky','cloud','c-lll-ouuud','☁️'],['sky','rain','rrr-aaain','🌧️'],
-['food','apple','aaa-pple','🍎'],['food','egg','eee-gg','🥚'],['food','milk','mmm-iii-lk','🥛'],['food','bread','b-rrr-eee-d','🍞'],['food','pear','p-eeear','🍐'],
-['body','hand','hhh-aaa-nd','✋'],['body','foot','fff-ooo-t','🦶'],['body','eye','eeeye','👁️'],['body','nose','nnn-ooo-zzz','👃'],['body','ear','eeear','👂'],
-['feel','happy','hhh-aaa-ppy','😊'],['feel','sad','sss-aaa-d','😢'],['feel','calm','c-aaalm','😌'],['feel','mad','mmm-aaa-d','😠'],['feel','love','lll-uuu-v','💛']];
+const CARDS=[['animals','cat','c-a-t','🐱'],['animals','dog','d-o-g','🐶'],['animals','fish','f-i-sh','🐟'],['animals','bee','b-ee','🐝'],['animals','owl','ow-l','🦉'],['animals','duck','d-u-ck','🦆'],
+['home','bed','b-e-d','🛏️'],['home','cup','c-u-p','☕'],['home','lamp','l-a-m-p','🪔'],['home','door','d-oor','🚪'],['home','book','b-oo-k','📖'],
+['sky','moon','m-oo-n','🌙'],['sky','sun','s-u-n','☀️'],['sky','star','s-t-ar','⭐'],['sky','cloud','c-l-ou-d','☁️'],['sky','rain','r-ai-n','🌧️'],
+['food','apple','a-pp-le','🍎'],['food','egg','e-gg','🥚'],['food','milk','m-i-l-k','🥛'],['food','bread','b-r-ea-d','🍞'],['food','pear','p-ear','🍐'],
+['body','hand','h-a-n-d','✋'],['body','foot','f-oo-t','🦶'],['body','eye','eye','👁️'],['body','nose','n-o-se','👃'],['body','ear','ear','👂'],
+['feel','happy','h-a-pp-y','😊'],['feel','sad','s-a-d','😢'],['feel','calm','c-al-m','😌'],['feel','mad','m-a-d','😠'],['feel','love','l-o-ve','💛']];
 let CD={deck:null,i:0};
 function cardSVG(c){const dark=c[0]==='sky';return `<svg viewBox="0 0 300 300" class="cardart"><defs><radialGradient id="cg"><stop offset="0" stop-color="${dark?'#fff3c4':'#fffaf0'}" stop-opacity="${dark?.55:1}"/><stop offset=".6" stop-color="${dark?'#ffd97a':'#ffe8b0'}" stop-opacity="${dark?.18:.45}"/><stop offset="1" stop-color="#ffd97a" stop-opacity="0"/></radialGradient></defs>
  <rect width="300" height="300" rx="36" fill="${DECKS[c[0]][1]}"/>${dark?[[40,50],[250,70],[70,240],[240,230],[150,30],[30,150]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${1.5+i%3}" fill="#fff6d8" class="twk" style="animation-delay:${i*.4}s"/>`).join(''):''}
