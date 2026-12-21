@@ -239,9 +239,9 @@ var ART_BOARDS=[
 ];
 var FRACTAL_SPOTS=[
   {id:'frac_seahorse',name:'Seahorse Valley',mode:'fractal',pal:PAL_FRACTAL,cx:-0.745,cy:0.113,span:0.05,it:260,k:2.7,ph:0},
-  {id:'frac_spiral',name:'Double Spiral',mode:'fractal',pal:PAL_FRACTAL,cx:-0.7746806106269039,cy:-0.1374168856037867,span:0.03,it:300,k:2.9,ph:2},
+  {id:'frac_spiral',name:'Double Spiral',mode:'fractal',pal:PAL_FRACTAL,cx:-0.7863,cy:-0.1463,span:0.008,it:1000,k:14,ph:0,slow:60},
   {id:'frac_elephant',name:'Elephant Valley',mode:'fractal',pal:PAL_FRACTAL,cx:0.27,cy:0.005,span:0.08,it:260,k:2.8,ph:1},
-  {id:'frac_starburst',name:'Starburst',mode:'fractal',pal:PAL_FRACTAL,cx:-0.1011,cy:0.9563,span:0.03,it:300,k:2.9,ph:2}
+  {id:'frac_starburst',name:'Starburst',mode:'fractal',pal:PAL_FRACTAL,cx:-0.1011,cy:0.9563,span:0.08,it:500,k:10,ph:0,slow:22}
 ];
 var CUSTOM_FRACTAL=null;
 
@@ -709,6 +709,21 @@ function buildFractalBoard(spot){
         if(b<1)b=1;
         if(b>8)b=8;
         idx[y*N+x]=b;
+      }
+    }
+  }
+  /* r98b: optional slow-escape colour. Chip 1 is the default selected colour and
+     normally draws only the Mandelbrot interior, which is almost empty on a
+     Misiurewicz view (a starburst, a double spiral). slow:T gives chip 1 every
+     cell that needs T or more iterations (plus the interior), so chip 1 draws the
+     spiral arms or the starburst itself. Only presets that set slow are affected. */
+  if(spot.slow){
+    for(y=0;y<N;y++){
+      for(x=0;x<N;x++){
+        cr=cx+((x+0.5)/N-0.5)*span;
+        ci=cy+((y+0.5)/N-0.5)*span;
+        v=mandelVal(cr,ci,maxIt);
+        if(v<0||v>=spot.slow)idx[y*N+x]=0;
       }
     }
   }
