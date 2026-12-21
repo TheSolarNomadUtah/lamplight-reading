@@ -239,9 +239,9 @@ var ART_BOARDS=[
 ];
 var FRACTAL_SPOTS=[
   {id:'frac_seahorse',name:'Seahorse Valley',mode:'fractal',pal:PAL_FRACTAL,cx:-0.745,cy:0.113,span:0.05,it:260,k:2.7,ph:0},
-  {id:'frac_spiral',name:'Double Spiral',mode:'fractal',pal:PAL_FRACTAL,cx:-0.1011,cy:0.9563,span:0.03,it:300,k:2.9,ph:2},
+  {id:'frac_spiral',name:'Double Spiral',mode:'fractal',pal:PAL_FRACTAL,cx:-0.7746806106269039,cy:-0.1374168856037867,span:0.03,it:300,k:2.9,ph:2},
   {id:'frac_elephant',name:'Elephant Valley',mode:'fractal',pal:PAL_FRACTAL,cx:0.27,cy:0.005,span:0.08,it:260,k:2.8,ph:1},
-  {id:'frac_starburst',name:'Starburst',mode:'fractal',pal:PAL_FRACTAL,cx:-0.743644,cy:0.131826,span:0.0035,it:420,k:3.1,ph:3}
+  {id:'frac_starburst',name:'Starburst',mode:'fractal',pal:PAL_FRACTAL,cx:-0.1011,cy:0.9563,span:0.03,it:300,k:2.9,ph:2}
 ];
 var CUSTOM_FRACTAL=null;
 
