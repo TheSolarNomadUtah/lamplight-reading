@@ -22,7 +22,7 @@ function artInner63(k){
  if(AVATARS[k])return `<svg x="8" y="8" width="84" height="84" viewBox="-6 -8 112 112">${ART.creature(AVATARS[k],100).replace(/^<svg[^>]*>|<\/svg>$/g,'')}</svg>`;
  if(k==='dog')return artInner63('pup');
  if(k==='heart')return artInner63('love');
- if(k==='fish'||k==='duck')return `<g transform="translate(8 8) scale(.28)">${ART.extra[k]}${ART.face(k==='fish'?115:122,k==='fish'?150:118,2,'happy')}</g>`;
+ if(k==='fish'||k==='duck')return `<g transform="translate(8 8) scale(.28)">${ART.extra[k]}${k==='duck'?'':ART.face(115,150,2,'happy')}</g>`;
  const face=(x=50,y=49,s=1.2,ex='happy')=>ART.face(x,y,s,ex),path=d=>`<path d="${d}"/>`,rect=(x,y,w,h,r=5)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/>`;
  const common={
  cow:()=>ART.creature({c:'#f5ead8',e:'horns',x2:'#dbc29a',ex:'happy',snout:1},100).replace(/^<svg[^>]*>|<\/svg>$/g,''),
