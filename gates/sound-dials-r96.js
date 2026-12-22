@@ -20,8 +20,8 @@ function check(name,ok,detail){if(ok)pass++;else{fail++;fails.push(name+(detail!
 const allErr=[],allOut=[],allBad=[];
 let browser;
 const W3=FAST?[390]:[320,390,1280],TH=FAST?['warm','dark']:['warm','dark','contrast'],LG=['en','es'];
-const ES={up:'Más agudo',down:'Más grave',wheel:'Rueda de tono',drift:'Casi afinado',fl:'Tono izquierdo',fr:'Tono derecho',left:'Izquierda',right:'Derecha'};
-const EN={up:'Higher',down:'Lower',wheel:'Pitch wheel',drift:'Almost in tune',fl:'Left tone',fr:'Right tone',left:'Left',right:'Right'};
+const ES={up:'Más agudo',down:'Más grave',wheel:'Rueda de tono',drift:'Girar',fl:'Tono izquierdo',fr:'Tono derecho',left:'Izquierda',right:'Derecha'};
+const EN={up:'Higher',down:'Lower',wheel:'Pitch wheel',drift:'Spin',fl:'Left tone',fr:'Right tone',left:'Left',right:'Right'};
 const INSTR="(()=>{window.__oscs=[];window.__raf={live:{}};"+
  "const AC=window.AudioContext||window.webkitAudioContext;"+
  "if(AC){const co=AC.prototype.createOscillator;AC.prototype.createOscillator=function(){const o=co.apply(this,arguments);const rec={o:o,started:false,ended:false,stopCalls:0,gain:null};"+
@@ -110,8 +110,9 @@ async function cellA(S){const p=S.p,t=S.tag+' A: ',L=S.L;
  check(t+'touch-action:none only on .udd-trk (and the existing plate canvas)',g.taTrk[0]==='none'&&g.taBad.length===0&&(g.css.match(/touch-action:none/g)||[]).length===1,{ta:g.taTrk,bad:g.taBad,n:(g.css.match(/touch-action:none/g)||[]).length});
  check(t+'wheel and steppers have readable edges and glyphs (>= 3:1)',g.crTrk[0]>=3&&g.crBtn.every(c=>c>=3),{trk:g.crTrk,btn:g.crBtn});
  check(t+(S.lang==='es'?'Spanish':'English')+' labels (wheel, up, down)',g.labels[0]===L.wheel&&g.btnLabels[0]===L.up&&g.btnLabels[1]===L.down,{l:g.labels,b:g.btnLabels});
- const sl=await p.$('[data-ss223-sl]');const slb=await sl.boundingBox();
- check(t+'old slider still there and fits',!!slb&&slb.width>=100&&slb.x>=-1&&slb.x+slb.width<=g.vw+1&&slb.height>=44,slb);
+ const sl=await p.$('[data-ss223-sl]');const slb=sl?await sl.boundingBox():null;
+ const slh=await p.evaluate(()=>{const s=document.querySelector('[data-ss223-sl]');if(!s)return null;let tab=false;s.focus();tab=document.activeElement===s;if(tab)s.blur();return {hidden:s.hidden,aria:s.getAttribute('aria-hidden'),ti:s.getAttribute('tabindex'),disp:getComputedStyle(s).display,focusable:tab}});
+ check(t+'r100: duplicate horizontal slider kept in the DOM but hidden from layout, tab order and screen readers',!!sl&&!slb&&slh&&slh.hidden&&slh.aria==='true'&&slh.ti==='-1'&&slh.disp==='none'&&!slh.focusable,slh);
  check(t+'wheel value matches slider at start',g.now[0]===0);
  await p.screenshot({path:path.join(OUT,'A-'+S.tag+'.png')});
  /* a stepper tap is a gesture: it starts the tone (silent before) */
@@ -141,9 +142,9 @@ async function cellA(S){const p=S.p,t=S.tag+' A: ',L=S.L;
  const gv2=await p.evaluate(()=>{const r=window.__oscs.filter(o=>o.started&&!o.stopCalls)[0];return r&&r.gain&&r.gain.gain?r.gain.gain.value:-1});
  check(t+'tone still under the ceiling after dragging',gv2>=0&&gv2<=ceil+1e-3,{gv2,ceil});
  /* sync both ways */
- await p.focus('[data-ss223-sl]');await p.keyboard.press('ArrowRight');await p.waitForTimeout(500);
+ await p.focus('.ss223-side .udd-trk');await p.keyboard.press('ArrowUp');await p.waitForTimeout(500);
  const sv=await p.evaluate(()=>+document.querySelector('[data-ss223-sl]').value);
- check(t+'slider key moves the wheel',(await geo(p,'#patterns .ss223-row','#patChCv')).now[0]===sv&&sv===v2+1,{sv,v2});
+ check(t+'wheel ArrowUp key moves one stop and the hidden slider follows',(await geo(p,'#patterns .ss223-row','#patChCv')).now[0]===sv&&sv===v2+1,{sv,v2});
  await p.focus('.ss223-side .udd-trk');await p.keyboard.press('End');await p.waitForTimeout(500);
  check(t+'wheel End key goes to the top stop (15) and the slider follows',(await p.evaluate(()=>+document.querySelector('[data-ss223-sl]').value))===15);
  for(let k=0;k<3;k++)await p.evaluate(()=>document.querySelectorAll('.ss223-side .udd-b')[0].click());await p.waitForTimeout(500);
@@ -262,9 +263,13 @@ async function cellC(S){const p=S.p,t=S.tag+' C: ',L=S.L;
  await p.click('#sys177drift');await p.waitForTimeout(1000);
  const f3=await p.evaluate(()=>({r:IL177.audio().oR.frequency.value,pr:IL177.pair()[4],on:IL177.state.drift,ph:IL177.state.ph}));
  check(t+'off again: tone back on the pair, picture back to the exact shape',Math.abs(f3.r-f3.pr)<.02&&!f3.on&&f3.ph===0,f3);
- /* Count turns it off */
- await p.click('#sys177drift');await p.waitForTimeout(300);await p.click('#sys177cnt');await p.waitForTimeout(300);
- check(t+'Count turns the drift off (the count dots need a still figure)',await p.evaluate(()=>!IL177.state.drift&&document.getElementById('sys177drift').getAttribute('aria-pressed')==='false'));
+ /* r100: Count removed; drift stays on until its own toggle */
+ await p.click('#sys177drift');await p.waitForTimeout(300);
+ const gone=await p.evaluate(()=>({cnt:!!document.getElementById('sys177cnt'),fav:!!document.querySelector('[data-see181="fav"]'),load:!!document.querySelector('[data-see181="load"]'),
+   txt:[...document.querySelectorAll('#patterns button')].filter(b=>b.offsetParent).map(b=>b.textContent.trim())}));
+ check(t+'r100: Count, Favorite pair and Show my favorite are gone',!gone.cnt&&!gone.fav&&!gone.load&&!gone.txt.some(x=>/^(Count|Contar|Favorite pair|Par favorito|Show my favorite|Ver mi favorito)$/.test(x)),gone);
+ check(t+'r100: Spin stays on after other taps (only its own toggle turns it off)',await p.evaluate(()=>IL177.state.drift&&document.getElementById('sys177drift').getAttribute('aria-pressed')==='true'));
+ await p.click('#sys177drift');await p.waitForTimeout(300);
  /* reopen paths do not leak faders */
  await p.evaluate(()=>{IL177.state.a=5;patOpen106('seesound')});await p.waitForTimeout(600);
  st=await p.evaluate(()=>({n:document.querySelectorAll('.sys177-fh .udd').length,now:[...document.querySelectorAll('.sys177-fh .udd-trk')].map(t=>+t.getAttribute('aria-valuenow'))}));

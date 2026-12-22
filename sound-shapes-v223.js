@@ -264,6 +264,7 @@ function css(){
    '#patterns .ss223-side .udd-b{min-width:52px;min-height:48px;touch-action:manipulation}'+
    '#patterns .ss223-side .udd-trk,#patterns .ss223-side .udd-b{background:var(--card,#fffdf8);border-color:var(--ink,#2f2a24)}'+
    '#patterns .ss223-side .udd-b{color:var(--ink,#2f2a24)}'+
+   '#patterns .ss223 input.ss223-sl[hidden]{display:none!important}'+ /* r100: out of layout, tab order and the accessibility tree */
    '@media (min-width:600px){#patterns .ss223-side{--udd-h:196px}}';
   doc.head.appendChild(s);
 }
@@ -278,7 +279,7 @@ function mount(){
   if(rd)N=1500;
   var box=doc.createElement('div');box.className='ss223';box.setAttribute('data-ss223','1');
   box.innerHTML='<p class="ss223-info" data-ss223-info><span data-ss223-name></span> <span class="ss223-hz" data-ss223-hz></span></p>'+
-    '<input type="range" class="ss223-sl" data-ss223-sl min="0" max="'+(K-1)+'" step="0.01" value="0" aria-label="'+t('Slide the tone')+'" title="'+t('Slide to change the tone and the shape')+'">'+
+    '<input type="range" class="ss223-sl" data-ss223-sl min="0" max="'+(K-1)+'" step="0.01" value="0" hidden aria-hidden="true" tabindex="-1">'+ /* r100 (Ignacio): the duplicate horizontal slider is hidden; it stays in the DOM only as the engine the vertical wheel drives through bindRange */
     '<button type="button" class="ss223-tone" data-ss223-tone></button>'+
     '<p class="soft ss223-hint">'+t('Cannot hear it? Check that the silent switch is off and the volume is up.')+'</p>';
   var row=doc.createElement('div');row.className='ss223-row';row.setAttribute('data-ss223-row','1');
