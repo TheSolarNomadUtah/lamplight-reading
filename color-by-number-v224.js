@@ -1,7 +1,6 @@
-/* color-by-number-v224.js (r99) - Lamplight Color by Number Studio.
+/* color-by-number-v224.js (r100) - Lamplight Color by Number Studio.
    Strictly ES5, zero dependencies, zero outside requests, offline-friendly.
-   Three modes (Stained Glass first: 4 glowing windows; 48x48 Art: 3 storybook scenes;
-   Color your Fractal: 4 Mandelbrot presets + live handoff from Zoom a Fractal).
+   Two modes: Stained Glass (glowing windows, normal and Big) and 48x48 Art (storybook scenes).
    Full EN + ES bilingual UI inline (lang/es.json untouched).
    Soft Bedtime Glow Web Audio chimes respecting lampSfxOn73().
    Progress saved in localStorage under lamp_cbn_v1 only. Idempotent mark: _lpCbn224. */
@@ -26,11 +25,8 @@ var ES={
   'Stained glass & glowing art':'Vitrales y arte luminoso',
   'Stained Glass':'Vitral',
   '48x48 Art':'Arte 48\u00d748',
-  'Color your Fractal':'Colorea tu fractal',
-  'Color this Fractal':'Colorea este fractal',
   'Home':'Inicio',
   'Back':'Volver',
-  'Back to Fractal':'Volver al fractal',
   'Lantern Rose':'Rosa de linterna',
   'Starlit Owl':'B\u00faho estrellado',
   'Butterfly Garden':'Jard\u00edn de mariposas',
@@ -38,11 +34,20 @@ var ES={
   'Firefly Owl':'B\u00faho y luci\u00e9rnagas',
   'Starry Campfire':'Fogata estrellada',
   'Reading Nook':'Rinc\u00f3n de lectura',
-  'Seahorse Valley':'Valle del caballito',
-  'Double Spiral':'Espiral doble',
-  'Elephant Valley':'Valle del elefante',
-  'Starburst':'Estallido estelar',
-  'Your Fractal':'Tu fractal',
+  'Big':'Grande',
+  'Sun & Moon':'Sol y Luna',
+  'Sailboat Bay':'Bah\u00eda del velero',
+  'Tulip Garden':'Jard\u00edn de tulipanes',
+  'Friendly Turtle':'Tortuga amiga',
+  'Starry Mandala':'Mandala estrellado',
+  'Mountain Sunrise':'Amanecer en la monta\u00f1a',
+  'Whale Song':'Canci\u00f3n de ballena',
+  'Peacock Garden':'Jard\u00edn del pavo real',
+  'Hot Air Balloon':'Globo aerost\u00e1tico',
+  'Sunset Lighthouse':'Faro al atardecer',
+  'Moonlit Fox':'Zorro a la luz de la luna',
+  'Coral Reef':'Arrecife de coral',
+  'Zoom in to see the numbers':'Acerca para ver los n\u00fameros',
   'Paint':'Pintar',
   'Pan':'Mover',
   'Fit':'Ajustar',
@@ -223,31 +228,35 @@ var PAL_GLASS_LIGHTHOUSE=['#14274e','#27528a','#248ea6','#52b8b8','#e8524a','#f0
 
 var PAL_OWL=['#15153d','#4a3c8c','#1b4d4a','#8a5a3a','#f4e1b5','#ffc94a','#ee7d2e','#c9ea6a','#e0607e'];
 var PAL_CAMP=['#12163a','#352e73','#1a4c42','#6b442b','#f7e5b7','#ffd04d','#f07829','#d94436','#5fa876'];
-var PAL_NOOK=['#1b1d45','#4c3f7a','#2c6158','#8c5634','#f5e2ba','#f5bd42','#d96b38','#c74d68','#87a86b'];
-var PAL_FRACTAL=['#0f0b2e','#2a1a6e','#52309a','#8d3fa8','#d04a8f','#f2706a','#ff9f4a','#ffcf5e','#fff0b0'];
-/* Double Spiral + Starburst: chip 1 draws the whole shape, so it gets a bright lagoon teal (not near-black) and is the colour the board opens on */
-var PAL_FRACTAL_SHAPE=['#17b5a3','#2a1a6e','#52309a','#8d3fa8','#d04a8f','#f2706a','#ff9f4a','#ffcf5e','#fff0b0'];
+var PAL_NOOK=['#1b1d45','#4c3f7a','#2c6158','#8c5634','#f5e2ba','#f5bd42','#d96b38','#c74d68','#87a86b'];var PAL_BALLOON=['#1d2d6b','#3f78d8','#8fd3f0','#fff3c4','#e8493e','#ffc425','#2f9e55','#8bd650','#7a4a2b'];
+var PAL_LIGHT=['#1b1b4d','#5a3fa0','#e8466a','#ff8a2a','#ffc425','#fff3c4','#e8493e','#1a6fa8','#3b2b3f'];
+var PAL_FOX=['#0d1033','#2a2f7a','#1d5a4a','#fff3c4','#ff8a2a','#cfd8ff','#2a9d6a','#3b2b3f','#ffc425'];
+var PAL_REEF=['#0b2a5e','#1d78b8','#3cc0d6','#fff3c4','#ff8a2a','#ffc425','#e8607a','#7a4fb0','#2fa84f'];
 
 /* ---------- Board definitions ---------- */
 var GLASS_BOARDS=[
-  {id:'glass_rose',name:'Lantern Rose',mode:'glass',pal:PAL_GLASS_ROSE},
-  {id:'glass_owl',name:'Starlit Owl',mode:'glass',pal:PAL_GLASS_OWL},
-  {id:'glass_butterfly',name:'Butterfly Garden',mode:'glass',pal:PAL_GLASS_BUTTERFLY},
-  {id:'glass_lighthouse',name:'Lighthouse Cove',mode:'glass',pal:PAL_GLASS_LIGHTHOUSE}
+  {id:'glass_rose',name:'Lantern Rose',mode:'glass',pal:PAL_GLASS_ROSE,fn:buildGlassRose},
+  {id:'glass_owl',name:'Starlit Owl',mode:'glass',pal:PAL_GLASS_OWL,fn:buildGlassOwl},
+  {id:'glass_butterfly',name:'Butterfly Garden',mode:'glass',pal:PAL_GLASS_BUTTERFLY,fn:buildGlassButterfly},
+  {id:'glass_lighthouse',name:'Lighthouse Cove',mode:'glass',pal:PAL_GLASS_LIGHTHOUSE,fn:buildGlassLighthouse},
+  {id:'glass_sunmoon',name:'Sun & Moon',mode:'glass',pal:['#1b2a6b','#4a3fa8','#e8466a','#ff8a2a','#ffc425','#fff3c4','#1fa6b0','#6cc24a','#f7a6c8'],n:77,d:'8LQAMpqLhkIJEJ1eHOCK+WM2oNySMFwM1y;2PI6MyIMy4SD0SDA;6USuSH4SJAU9eWpIV4oUMW;2O9oMy4MzcLTKLTONv0PccQAiOr+SEUSD0;7GwoF56EOGFK2IvcJS6GqC;5Vv8TxKTZsUKMU6aYemY2iX5+;5YZCUuYXLMaX2a7OZCo;1UFuSHESH4UMWWEqWDw;7OpYMekMfSNzqSIKSH2O7C;6cwYbt0aZ4amYfTMfemeuW;0d1ecy4aLCczsfcIgXyfPW;0ZSkWvyWweXgaYEwZNCatQbpObQi;0UNuSDASDuWwgWvy;0h9ug7GfPYgX0kIckHo;0h86g6Sgiaf+SfmogvEkHokGy;7KgsMekKCQGeAJG4MfS;1T42SGQSHEVrqVfgUjSVfYVrQWPgWniW/G;7LdiNnmMHOJS6IvcN0S;2Bz8AA+AB8CSUCGgCqmDmYFeYDmMCFU;1ZJ+W/IWbiXLwWPoWDsaMibscbgCZbs;1iMEgBWfRwkK8kKG;0iisgX0fcGg8QhUYfEahUyhUshs2kJQkIc;0aQcX5qYSUaLAcy2beQ;0UOeSDuSEaU5AWA8XhEWkoVcaWMc;7P+SSIKNnoN0SSJA;6dTuaZCbt0e6agCAf12cpQ;0eAsfagcmGbeScy4fbWg7I;1YOeWDsWQqa9GaAe;3JK8FgWFseIVEKlcMpqLU+IsmHMO;3EFaCSyCrYDn0FgYHMQF3yFfW;3OnQQlUNYwNA+LU8MpqPpu;8EHWGFQEA4AQ0DRiF58;3EQ4GagFGYDmYCqgCSyFfWGPIHvM;3OmmNLuLr6NAWNYwQlUQY4PoeNv0;3JJGGaeHvMKLiLr6NXwKjEISs;0iIAf9Ufx8gh6guGh2akGykGA;2FXOHJMDYkDlWEhqHh2;6hQmgB6e6cfeokLWkK8;6ZXUaZCV4oWpGal6bty;6iNWkLWfeofTMkMA;1cW6bsaaMga9EcpQfRufpU;1emubgCbsaf1YgZKgMuhIwe4Yd8W;0db2bdMatQcaCfOggKQe14fx6;5WTYaVaXhCWA8UJATxKX5+YRg;4EP6AYUDmMGya;2HoOEtqGyYFSSFeaISsLTOLTIJCsKKeHV0;0ab0a5SYo8Xs4XhCaVaY1aX5qbeQcmK;4OoOMFuSHsSHiPR8;4LM2MCAJCsMzcMyI;0dPKbQibpOfx6f9U;5cV2aX2cEIeUYgkchUUfcIczsa7Q;8ESeDb0EMKBj6EM6GFQGEsIJGIVCFseD/6;6XroU9caycaZ4WpG;4HrSJdWGEsGF8HaAJ1e;5I+UFrmHAMIsmKM2MRAJoG;8B2eBv8ADuAEwEM6;2JH0HJMHh2KKeMCA;5IBkKLiHjKGPIFfSFrmJcE;5LaSKXmJcEMdANY2NYmMoM;1ijigYygNYkKGkJQh44i1Mh5EhtMhI8;7BreAEwAFeEaIFh4DRi;7BsAAFeAGAFK2EOI;2CKkAAAAA+CFUAYUDlUDYk;8Q4QO5uMpuNB0PR8RXKSHUSGQ;0TUMSFaSGQWa+UKMTZo;4BpoCHSADQADuEMK;2RPEPoeQlEQlcPFwSGQSGEQl0RJUSFgSE4Q84QMk;2BQ+CekB6iBu0ACcADQB7QC3qDz4CfQ;8OQuNmSM2oO7CSH2SHs;0TG0SEaSFaTZoTlKUs+;4QqaSEUOr+Qw2SE4;4BESAB8ACcBu0CSU;4XOqXUYW8gVcaWkoXhCXs4ZNAXso;4RbwRJUQl0SGESFg;4gQGgJ2f9+e16fyGgiaguSh2Yg6K;4ha6hUshI0gMwhI8htMh5Ei1Ih48;4VxeVrQVfYUjUVfgWDwWPoXLsWPg'},
+  {id:'glass_sailboat',name:'Sailboat Bay',mode:'glass',pal:['#14306b','#2f6fd0','#3cc0d6','#fff3c4','#e8493e','#ffc425','#ff8a3d','#f7a6c8','#7a4fb0'],n:76,d:'8HTKG1AG1Me5Me5A;2CmiAEoBM0Dc8ElIGdoEw6EwoG1EG1AQCiQCeFswEYYDEMBwIADw;7W3MVQqVFUXKOZamYeMYFwY1gaVg;5V8YZC+W+GTBoTCMXXAZDE;1iMofpqfFsfqeg+si3OkLYkKgjCch6Q;7itIfmYhG4h3YhfsgjykIYkHI;3NqoMD+KwKN9OQBkQAu;3N3wQBkN9OLhML5yQCe;3c4mcmIa6AaWQbSsdXIfDQfnAeqk;4O0+M2SMfCQzyQy+;1GMAElKD16FuYIumI6U;4RluQAGRsaRsAXImSDgP/K;4WuSUvoUwcY5GYsS;5ZJqXK+XLqcokZPE;0aH8cSEaBgXxWXx8cSs;1CDOElIDc8BM0AEoAFaCVkD16;4KsUJpsHyCJqgMfCM2S;4SxoQy+QzyUwcUvo;6ClKACYADCDbqE7sEvK;8dnQascagweF2fxyflQ;3JLAFsuL5yLhOIUa;8D3eGByEhQAAuABIGCI;8gcOd50d6AfOUkHIkGsflw;4aq6b4wYsSY5Gdls;6ha+fcefQ6fpChVYjBekJskJIgwg;8S5aPCgPC2PzISDgT76VD6VDg;5VA6TCMTC+XLqXK+;8GTYEUuEVOF1wJZ+JZk;8JIULSiJB6GBwGCILfC;0VbOTQcTpQXx8XxWXBQUkm;2iX+j9ojBehJWg9if1oh6QjCckKg;8X+SVDgVD6YEsagyasc;0Nh6Pf0OLiLXULX4PUi;6HR6E7sIIeKkIEvK;5gE0gKieqifnAfDQd7Kerqgvyh3ghfE;8LkOJZkJZ+LGgPC2PCg;5bX0fycdV4bFkZNeYRwaiKa6AcmIeqk;7BzuABIABuD+cEucEt6;5ZsWYFwYeMZyucnYerqd7McnAa6kaWI;8OBIPO4LSiLfCPPoP/iP/K;8anMYQuYdMatkclwd6Ad50asy;0JZMHaeHnOLX4LXSIuo;3LOwKkIIgeLhON9M;7LlWJbKMn8PDoJas;1dT+fFuc1oaNSaZmdCQfeefqS;7HQqEt6EucHvGJbKJas;0eQugakdaUcSEcSsgPW;0B36EB8CVkAFaAGADqm;6FaKEvqDPoEAUF4wH8a;8iUAflQfxykGskGA;7JtmJPIHvEH7sKwKMb6;8BymAAAAAuEVOEUu;6iWYgXwf/yg8ikJIkIY;7UOoVQqRsERtUTBiTAcVFS;6B1wADCAP0BwIEAUDPo;7FxAEiaDyaD/CH7sHvG;6dSQajmccgdwmfQ6fcccbs;0RqoPr4PUiTpQTQeRkW;0iNYgamgPWkMAkLYi3O;7B0WABuACYD/CDya;6a1SXWQaXmcbscnWbHEZmo;4HTiEwoEkyFVMHyCJpsG1MGpA;3OmKP/iMQAQAu;5UbgTAcTBoWyE;6ex+f/we3scnYcbufceg8i;8Xa2RsARsEYdMYc0XggU34T78XIo;0FcmEB+DqmHzSHOgFuY;4eDUhJWfFIe5Mb4wdlqgNq;2L0EJRmNyeZocdxC;4Q2aQAGQBWRtoRsa;1LFAIikLvYOLkOXYLW2I6U;4Q3oQBWQCiRu0Rto;1XTEaZgaNSUYYUkoXBQYJa;1RSEOXYOXkRMSUYkUYY;6SXiTBiRtURuwTC2;2eOyglQeswdwmcokTC+TC2RuwRu0e5Ae5I'},
+  {id:'glass_tulips',name:'Tulip Garden',mode:'glass',pal:['#1c3f94','#4f83e8','#e83a6a','#ff7aa8','#ffc425','#fff3c4','#2a9d4a','#86d95a','#ff8a2a'],n:77,d:'1NU4Q/uOiyNmkJGEI6sNbM;7PByR7gPfMQ/wOXUMfGNb4RAeQ/ySgUTEaS4C;1CB2DPiADEAEOBkeE8aEAI;1O/0NxGMRmNx8Q/GQ94;1iLMhIcgM0fc0i12kKEkI8;8YY8XuKWamXjYZ/+aj6Z/eZ+2a6uaioZmw;3Ly2McSKkQJn0JPyKMOKM2JpCKBUMpkNxK;1B3MAEOAFIDp6GGUDRQBwi;0iUQkGAhRif+Ef+ogiugiWiamjK6kHE;0cIOeSUc98YRgYd8e3Ae2wd6g;6SCwTP8Sf0TEaSgUQ/yRAeO8IPUiVViVhOTQ2;1fLKfcydMkdlqf1mi14;7LRQGeQGqkI7WJTaJTMNb4MfGI6sIuyHmQ;6SAUQ94Q/KSTyTP8TOQSSM;2WfcScAScKUVEUJWYGEYd+YFAUU8;0SVcQKsP/QRTqSb6UsCUfa;0BymE40AAAAA2CRQDBCFRQ;1Y+QX7iXLiW0IXwcbI+a8O;7dgKdNubt8ZRgZR2b6ScSkdCqd+eeKqfe4fGQ;3R/WQAsQNYSSCT+AUJY;1ZXKX8eW0+ZFebh4bI+;1FO4E8YB8eEZCG16HM6;1BceAB4ADEDDiCrOC2mB6M;0aDUXguXg+YFAYRgdJ+cx0dJoY0w;1VaQTPkTQMW0+X8eXAK;0W2KUfaU4GXUsZAyZAK;3R+sSQAP0UQAsUJYUVE;6IDuHM6Gp6IuyJdSIhO;0U+eU4ESP4UU8XhAXgu;0N0oLF2K6MNW8P/OQKs;8fh6b2eauscCqdvedv2g8ghgWhHid7e;7U22TQMTQ2ZR2ZFc;3EpcIfQGPiDCiCrODPkGb+GbmIHWJb0;0PJgP/ONW8MzMPcIR34R3y;6cK8dMkcEea8Obh6dls;7iBAkK8feYfS0kLq;6Gw6H/AGScGGqAFqAGAH/U;1it4hrehHkhgKhIckI8kH4;1VM2WaiTOQTO0XXkYTmXjY;2Vv6YGEUJWUJ6Tl+UKUWym;1ikekKEid2ieCe6UkK8;0J5MI2mISuHKoHvKLr0L3O;2Nd2SP2P0MMDALr0QAiP0UR3+SQAScG;1LD+LVeJdSJGEN+o;0evac80c9mfB4f+IhRi;2OOiQAiLr0NZAQBK;0BnuAA2AB4CSQDl+CRgCRQ;0K0kKuIIqEJCoL3OMDAM/ONW6;7OEULVaM2MPfMRvePqkNx8;0a+0ZAKZAyc9mc80;1VBcTO0TPkW0IXLi;0IvuE40FFMGxgIeCK6KLF2;7EHOBkaCg8E96GeSHaKGRsD04;7BToAFIAFqGGqGSOFWCGGUDp6;6ec4cqocqwkMAkLqeKqd+e;8e+ag8gdv2dkUb4Uaj4aAAcEef00;3FOIDPkEYQIVMKNYJpEIVEGogGb+;6WjkVhOVVicqwb6S;2IOgGb8GogIhGKBEKMk;4bxwZ/MaLwcEWdkUdv0;0jFikHEjK6i/AiC8inOibUhfOgvCe2we3AkH4;2IN+IHWGbmGb8KMkKMO;4bxObqmZ+2Z/Mdv0dve;4E/WGBYDxECRICpsEiQFSYFeIEJ0DxiEhcF1m;4IMMGxgGBYF1oHJ8HiOGyUFeKFSYHisJCoIqE;6KViH/CH/UPUiO8IJTMJTa;7fX6ip6f1mdxodNwfSSh6G;1FxEB6MCqkDCiDmqGDgIHO;1eZKcCid7egjehTmhre;0EEWCSQHvKHKqEiQDyC;5Fj2FdiEJcDxmEh8F2OHKUHiKGx0;2PXUNZASGKUKWTZ+R5+QNYQBK;4e8md6WeGmfC0f+6hfOibUinQh26giogi6f+0f+geqU;1ZgWbqeYd8X6MZyy;8eYCc9ocx0duMeeWf+ggKMfyEdtq;1Kp4IfSKkQMQQL34;8hwsgiWgioiC+i/AjK0iys'},
+  {id:'glass_turtle',name:'Friendly Turtle',mode:'glass',pal:['#0f3b73','#1d78b8','#3cc4d0','#2a8f4e','#8bd650','#ffc425','#ff8a3d','#fff3c4','#e8607a'],n:82,d:'4HHEGbkEXWDbWCTiCf+GcoGcwDEMDEQFI6IVgJdoJdiIVEH8mHAkGEaE8EFTyHAAIIYI4KIH4;4UQSUVuQ9cQ+EUi8XvMXuk;4JwYKN0JRsIJsGd6GqMHmeKa8M3EMGe;3eOmgYMef8egOb4Cav0aX6a8Ca8afpMgw4;4QgiQaENx2NyWQ/GTbSTay;4YByX7UVTGVTmYgWa8ia8C;4M7EM0mKMaKM2NZoP10P1U;4blgbTAY20Y3Ub4CegOefy;1B2QADWAEQDc0EAyElAI5uKByJpoIVgFI6CsICTu;6TuqWEoUYWRYEShEVhk;6XrmWEoVhkZqQaCEZd0Zpa;0OpaLuUMqwM3ELjENniP36TQQTQAOK+;3KfUH8qJFcNyONx2Ot8OtuNZoK9C;1GtQEuiEXSHXuJEIJb8ITI;6LdiJq0JHIJfkNcONzkLjC;1CMeABwACcEXQEui;5V+GT/QUMKZc6Y4YX8QVTmVTe;2B+2AAAAA+CRUC1QEJcDMi;1iWAkHwh3YiPmhTmgLUfDmfz8kIm;2dzSbQibE2cBGb1QdJse1+f96flQ;2BzwAA+ABwE6kFGKEuAC1sCReCRU;1h/kkJei1QglCfROd9OfFSf1ikKQ;6PyQRYEP36NzkNcOShE;8fwohKadZ6daOeKqfrAh7SiHI;3NGaKwCLsgNYsP1UP1mQ9sQ9cRtiRhQQlKOUkOUQ;4QqwQkWOUMOUkQ9OTNYTNA;4Xz8XtiVdYVdwYGaaWkaWM;2YKWVzoV0CX4sZ84aIybE2bQi;3bk0aWQaWkYqcZy4b3GeHqef8gMKfPqdXC;2NRqQAANjSKjIKjgPEQQMW;2S5eQ60Q7USb0V0CVzo;5SNgT/QQ/GPeyO7IRXqUMK;2IY2KjIJCoFeME6QE6kKjg;2K0wMmqI2KI2mKXGNjUNi+;2P5kRHWNi+NjSPn8QMCS0ESn2;2iJIeqge24g7KkHwkHOfycfak;2S6gQAAQMUQ8aSEuVFMVEuS0E;2iIke2AfySfyckHOkGmf94;2OkwMmGMaoNW8Q7WQ60;1BpCACcADWCTuDDYEvY;2VWYWAESn2S0GUsqVcyX48X4q;0BeuAEQAFQChsChIDc0;5cK2fdKa8aa8iY4WZQ2cpM;1iWofz8gwojBMjNUkJekIm;2aDQb1OatGZ82X4sX4+ZxmcN2cZudVw;2FjODMiEJYHVyHVsIFwIFW;0iYQf1ihKekK+kKQ;2hj4flQf94kGmkGA;2XbOZxkXg4VEuVFMWleYFmZZ8;3UPOScyTNATNYRhQRtgUVuWOOXuWVdwVdYWNcWBW;4dHkfSGe5wdNOalCY40Z1IcpyeuI;2KoEIFWIFwJOAJOMMaoMmG;5MkQJReLiSO7IPqyNyWNyO;6dImZqQfHKfS6eKqdaKb56cGSbKMaB+;6BsAAFQAGAEOsEOcC6ECts;2bkEe2kcyIcN0ZxmZZ8e24;8EgKFt6ChcC6EECaFuqGSo;1KRsJcCLUCOIQO4OITI;1elGZyCfPogXI;2G4EI2MHuAHVyEJYFRyE6II2m;3YYmXWSWmUXukXvMWPCWDIYfaaX6a70Y3UY20Z+6Yqc;3URCP1mP10OtsOt8Q+KTayTbKVTeVTGWPMWDCUW6Q+EQ9s;6Gk6Ft+GSoFuqEOcEOsJfkJHIH/CG2yG2OGeE;8D7aEY2DowC44ChcFt6;3JKiKwEJcCIUMH8qKk+KM2KMaLsi;6ixkkLoiHMhXQfS6fHKkMA;8arwaNOZdaZd0bKMcGSbtm;0YzCaNMZE4TQATQOWouZpa;0GXgItsElAFt+GeEHZw;7eAGdVucZucZ+dWSe2ifyifySe1+;8e/idBKe5wfGGhKafdW;6i8+hWiiHMkLokK+;8IEyG2QG2yH/CJTKJe0Hme;7DrmDNSCRSCReDNyEV+FR+FRyEVe;7HeWGD2E70E8EGEaHAkH8mIIYHYG;4hnAgZCjNQgwo;7hBWg7Kf/OhTmiPi;7IL6HtsHV4I2MJOA;6C+GCsACsIGcwGco;0cj4bhib56daKdZ6;7a++asyaI6bdOcBG;0GKIFr8FgIG0WG0K'},
+  {id:'glass_mandala',name:'Starry Mandala',mode:'glass',pal:['#1c1f5e','#5a3fb8','#e8466a','#ff8a2a','#ffc425','#fff3c4','#1fa6b0','#6cc24a','#f7a6c8'],n:116,big:1,d:'0d/Scwyb1MeqAgKAe1sgV2f9U;0igqep+guykHMj6ohSKguUgJ+;0G3cEUuEVGGx2JaAJBg;2csmb18cCGaWwa7Acnac/ScDIbe8bquc+4eHMfPOdKU;2HTYHkmHMuII4ItEIhSHNIGE0E8yHBsIWEIJ6J1QJRA;2cu8coGa78aYAcFOb5UdNYfRKd8ydAwbsebgMcEMdAW;0B3SDdMAEwAFYC52DRqDpyEls;0BzgAAwABkCeCD90BtC;0ik2euKgOsgykhvAkLWkK6gaG;4SByPTASUaU78TDs;4R+MSPqPQERIUU5A;0i5Sgu0hfEjMAjwijxEkJIkHM;4c5ya7AbTYa78gYa;0BmiEUuAAAAAwB5ECdABUwCo8DMwDxEEVG;1IkSJN+Fd0HumK6w;1ekaed+cOCeq6hfE;1FPcFhGCs8FuCH9+;1cLwcdaZRQa+CeuM;4HSMJQED/sJRAI4o;0e00eiKcqIdy8gPWgnAe6kgau;4KdeIGsJ/+Lf0N78;4ZsAcCAWNWYqAaWs;4KgAN+qLiAJ1UIKA;4ZuiaMCYsMWQEcFU;1YKkWj6V0WZNIa46;1DUgCp+A+aEXGFqw;1g3ef06ehQhiCjNm;1L1aK+4JTGNoGOXq;6LwgNiaJN+K6wOTG;6g1ahfGee4fzqjMG;6DWkEYWA/6Cs6FtI;6YPeZRQV46Wpma+C;0a+sP+uVnsZMeb1KcwyP+q;1P5ASDENiaOTGSDo;1h+SjMGfzqgYYjw8;1CNsAbEA/6EYWDzo;1UG+V46SIYSI8Wpm;6UBsSDESDoV0WWj6;6CNAA+aAbEDzoEXG;6h++gYYf06jNmjw8;6P+SOXqNoGSI8SIY;6bjca46ZNIcOAed8;6FkQFR0Cp+FqwH6o;6e/uehQcRYe6MhiC;6IEaH+AFuEJTGK+4;2LEmOi0MSeIKEKy2MrSNPMMe4MquOW8;2ZK8VsAV4MXkiXwwXAwXlGZdScFYX8a;0BSsAayACuAEwDRKBweAns;2ZHYVpMX5icB8ZZKXguW80XtIXhSWBG;2PZoOi0OW+O7IO7UN/SNPIMrSPT4SIYPTA;2UyYSPqU5AVpMWBGVQ4VQsWMuW84XguU4I;2HRCHKoFquE68GbSHLQITeIr2JoCJz4Ie+;2U2iVsAU78SUaU80XlGXAwWQqVUYVUMV4O;2FleDzmIsCJcAIfyIH0G/oGPWGPOEu6;0BsAAFYAGAEmwEaaDqMDSUC6ABZsChy;0HU8JTGHyqHCkEmeEmwI7e;0igAf9UgVyg5shSAiyUhqOkGskGA;2PVeSDoPPMMy8P0A;2elofDQdvId7Sc/ScncgYYgL4;2FmYDzmEAIFIwGc4GQuHMuHkk;2emigYacoEdAWd8qdwwe5Cf1A;3N2QOsCLf0OUyQA4;3YYWYqAVp+Wycai2;3LzqNZkJpKLiAOiC;3YZwWzIVrOYsMaj+;0ilekLWifGiTIi3QhjEg/QgbIgPWkMA;8Te+SEeSFKUJkVdI;8QqgSEeOsAQA4SFK;8Ke+I4eJdINZkNBK;8KegJcAI4eNBKNY4;8ZU+au4WycXK2bTi;8ZVcXK2WzIawAbTi;8ThcULISG2SHiVgA;8Qs+QCcOu4SHiSG2;3LyQLf2KL4JoCNY4OUw;3WTqVdKUJkV2AYd+W9g;3N4WOWALuCNOgOu2QCc;3WVwVfMULIV4CYgI;0KJgI7eUNWUNSOkUJfI;0iwWid4gmIkK6kKM;0b0YcqIZd6Z2Sdy8;0EzkEhIDxGFRcDxQDZcC1GBtCD92Gx4;2MVCLeyLTYNj4PEEPoAPDwOT0MneMnON7WM++;0E4CExuDpwD2AFWUD2KEaeHao;0KP4JZ+M+UPmsP+qJBg;4QToQZYPdgQB8RuYTamS2SRKAQ9uRhu;4RzqQxaRVsTCATOSS2WTyoUugUKESdo;0A34ABkACuAayA+UCSEB56;2KQ8LSyI2oHWsIS6IGsLTY;0Yz+ZR4XNsUlUUNWZ2S;0jf6kJIjxEjlgid0kKM;6PLCPQ0N8yNw4QBcQxY;6VA+UKkTaoU7MWPOWbI;7VAAU5wTZ0UKIWaUWOK;7PMAQB4NxsN92PSQQyM;6THiSFKSFkTZ2Uts;6V8eWmUUWKUucXK2;6OPiNBKNlsP12Pdk;6REeQyKPeUSG2SGc;7RDMSFKPc0QxaSFk;7OPMNk0NBKPdkP1a;7V80UucUWmWnMXK2;7TI0TamSGcSG2UvM;5NpgM/OMbQMneOT0O30O3oN7W;5We+WMuVQsVQ4V1EW9QXhSXtIXI6;5HdgHLQGbOGPWG/oIH0Ir0IroITe;5ctCb2ube8cDIdLUd7SdvGc+4;5He+HAsGQuGc6HNIIVSItEII4;5cugcEMbgMbgYb4idAwdwyd8qdMY;5NtCNOwMquMe4NDGN/SO7UO7IOW8;5WigV4MVUMVUYWQqXMyXwwXki;5R/+RJsRKATCUTCA;4DTGDMwC08BUyC1GDZcDxQFRaDxG;4g0AgtqgV2e1sgWAg6WhSKiyUheE;4DYADRqC52BZsCt8DeWD2KFWUD2A;4g46gykgawe6mga6g/QhXEi3OhW6'},
+  {id:'glass_mountains',name:'Mountain Sunrise',mode:'glass',pal:['#1f1b4e','#4a3fa8','#e8466a','#ff8a2a','#ffc425','#fff3c4','#1fa6b0','#2a9d4a','#7aa0e8'],n:123,big:1,d:'7DvaApEB9SEZ4GqAGp2F5eBwy;3HF8EXOEX4FIAGQCHwgJcOIT4;2B0SABoACgCS4D+kB58;3ClOACgADCDDoD/sEX2EXO;2ihuiPUgXUiEKkIgkHo;7gTies4eJEfFQeVYgl4iSGieChtqipyiFa;3iWge3ogAKgkMhIokJCkIg;7eEWc10b54cSafq8gCc;6Q5cR7QPG6PHiSgGSri;3W4eVeYWywYHcajQczSbTGYHCXW2XKsZ+0WOM;2a0WYdsYF0bG4c/AcOU;6Xp+YHaXLgVfcWoEaAoaYaZ0KZEGYT4;3Op+MTiMruWdYX9mYVkWFGOLy;2JVcLrkH68HXcJD2MD2;0WqAVPiVQSYQyYQC;0TpgSPCSb0VQSVPi;7FcOEB0ECKEmQEmcH/CIWsHmuGeQHyeGqA;7ilGgCcgC0hLAhLMkLskLG;3NS4KMMNBAMdEM1QOJMQNWTN0VGSVqWVqQUiAUt8PdEPpMOVCN80;3J6qJQOHwgLhOLVaJpGKZWLtiM1M;0BagAAAAAwDNSCoc;5R/SR2+RVYS1oSPC;0Z2qYQCYQyahKbpAa4g;5d1od7Sb3Uczwdj0egUf0cgMM;6XqgWoEV4GWQoZFIZpCZQyZ0m;6jICiREip0htsjmukK0kJo;0Qc+PCgO3ORrsR2+;0NogL1+Ma0O3OPCg;7D60CISBwgCgoB80F5eFVGF5MFg0;0KoQKVuI2AJmWMa0L1+;1Xm8aVIWAaWA0X5e;7JwmGp6HmcIioIKqLvGL64LWyK+kIWEIuKIiQG2A;5KeaAliMFCM1GNBA;5Zs8jXWXKsXu+YrE;0EbACocDNSEtiGNUF0+;4OayIRwOVCPpM;4VwAb1AUiAV2S;0gDofBKeRafN8heUhdk;1MhGJyYMPgOHgOHG;8BGIDD8AD4AEwBw2CgsBwc;7fL0eVYdBseh8eWGgOeg98;6Ng8PG6K+SLWyPHg;0DwcFimEmcEmQDGADGMAFsAGAFi6;0gVMeuyevGkMAkLshLMhLAfqwfq8;7CbsEB0CJWAFIAFMBNYAFgAFsDGMDGAECK;0ir+hdkheUkGwkGA;7a3eXw6XxIb56c12b5YZo+ZFI;8S88RuYRWwSfOWbgWbc;6U1sVreR7MSHYTbuV4IWn+;2YkWYF0WOMaW4bG2;7iMiiqIg98gaekLGkK0jmu;8P8SRuYQOENNsNmIOWWRWu;1a/2aVWYpuc+cc+G;1FAMEtwDZyDaMHK0HKe;1Vi+X5cWAyScaSouXtk;1fIifaMc+Gc+cgvEguq;1Ol0MDeMbsRgiRUOOfi;2LmMMP4I30J0IN80;1I84J+qHKeHK0Lfi;1C7eAAwABEDl0E5yE5k;1c3yaVUdKIfaMfZ+a5O;1HQME5kE50G+cJyoJOS;1hMgfZ+faOgiokHEkGw;7LRaLXKL7MLvGIKuH/CJfSJfEKPMKPaND4;1P5oOHGOHeRsURrs;6c6+eg0dYobIgbtAeVafFQeJE;8M8WNyKKZ2K+SOi0OWW;1T2SSb0ScaWAyWAa;7gS6gkMes4iFa;8LPsJpGJRcJdiKBkKZ2NmINNuKZW;2EdACS2IH2EKo;6UGESrkSgGWQoV4I;8HrYJpkJRYFg0F5MFVIIt4;4QrsSpuQNWOhOQB4SeM;8P8yRWuOWUOi0QzKSfQ;4UESSpuSeMUisWmwU6M;1N6IKneKnwP4oP4SM3wND4;1Q6oP4SP4oUxcUxG;2OySMnuOIeRg0Rgi;2U/USpAWByXhiSou;4WVEWywUWqVHKWbeX7cX7S;4OPkOhQMpQMFkPR+QN8;6d2YdXycEGdkqes4foeegU;2f5kiEIgLQcDKc/Ud7Serm;8GKwGESFIiFUyJRYJpEH8mH9AHM8;0GY6KPMJfEJfSFimFi6Knw;0agQZp+ZqQevGeuybKObKAaZ4aaG;1VzcUxGUxcZqQZp+XloXxk;5bZobrQZPYajwbHycEGc/y;6baQbHyajwZ0EaMYawWa8ebgkdkq;5SYWPd6Pd+QyKVHKUuyS2QQx8;2GU4CeCHXaH68;1CLuABEABoBt6AliCSADaMDZy;1iJCkHEguqgvEh3Qi/SjXYibWkHo;7ZXwXloaaGaZ4bKAbKOcSab56ZRc;2d0yc++hrOcOU;7D6WD/sCUSFUyEX8E7+D/y;5F+KF3+EX8E8gGQUHM8HxCH8k;4SyYSIaYhcZdcSIK;3BdoDPwADIAD4DD8;4OFmLXGLvUSIaSIK;7aq8awWZQ6b5YcRS;7JwIJ1iIWEK+kLWe;0H/iGZYIFyIdyI18KVuF0+;0GrqEtiJOSId2GZW;0cS4ascbc8eRafBK;2QG6Rg0OUePdERVY;2UDkSpAS1oUt8V1u;0crUa5MfN8edcb1A;6HTwFVIG2AIiQIV+It4;5ZVqZDWYTYYT4ZcKaju;7WWwXw6Rj8RkEXxI;6c7Wb5CcRSb5acpyd+Ceh8dBseJa;7MZGLu4L7MRkERj8QDu;1MZeY5eUMwL7WMTiOLyYVi;3jHIh40h48kJokJI;4KfIHwgJRALhaLhO;6Ai4Bk0AEwAFIB9WB9SApE;4A5QADCADIDb0Dnw;5hm4hIqiRgiRC;1HgiGeQHasIiq;4i66kJChIqhgykJI;1AjWBNYAFMAFg'},
+  {id:'glass_whale',name:'Whale Song',mode:'glass',pal:['#0b2a5e','#1d5fb0','#3cc0d6','#fff3c4','#6b5bd2','#ffc425','#ff8a3d','#e8607a','#6cc24a'],n:128,big:1,d:'1CwqABwACcELSFTUEKeDCYBWG;1GhAEKcFTSHvcK72K7yKXuKLkHW2Fqk;0iYii18jCGgmGgaeiGykLUkKO;1hNggjCd7Gg72j8EkH4;1hCufcSfcmgA4kJekI8ioohsmg8W;0BrWAEMAFQB9uDd+DdiA0qBYe;1aSYbsMav+ZD+W/wXYEaMqb46cQs;6ckceKObV8amGaycfHKfS8eKw;1fV4d7IdXufoUhUYg74;8J8sLiYKmSI6oJrYKboLjsKm+Ky0MSs;6HgqFuMFucIjaJfkJrOJG6JGm;1YwGXJeWyAZaqaicbqeaiQZB0;1dSAfcQdjwbTebr2a8AbsOd8geUYfck;1b9MeHIZyoZOobHcdXu;1BeAADSAEMBYeDcSCgACHo;1BdAACcADSCHoCrWD/Q;8aruZEwYU0aBiYt4Z2MbKEbhoaA+;1eC4bsOcEqcowdZEgZcgA2fc4eUsd8g;6Br8AFQAGADekDd+B9u;1i7ggM6gZchJkiRii18kKOkJe;0N42MGOLucMSsLuwNDIN/IPraPq4OWs;7DjQBkaA0qDdkFVyElIDc8DQ+;2Tq2U4uUIiSoURUqSc8UVQVpW;2ZfOZw4YQsYE2XgyXg+ZBebFucBq;7TVaUXSSHCRvISroUwSVUU;4is2iyWheigWeh3CjLUkHQkG4jii;5OpaRvwQneQbkN/INPKLiuLjGNDMN/gQP4Qz4RYC;0aq8XkGXMeYgyZc0axUbhSc1ebg+bs4aMq;0Jv8HlSIVsHx0KCaKySLucMGM;4T4MSRqSGKVGqWCmVqUTl0;1iiQkIEgv0hUUiEai0skI8;0RFUPq4PraQbkQ/iSH6UkSSroR7K;7c7McQsbg6btEc1eeJsfGAgCCfRceJQd9S;2PVUP/INi0NvINLQPPsQv0Q7a;3K04IegJO4MbaNXMKKe;4OmqM0GNAoO5EQBMQYq;4XoiW+EVeSWCkX68Z+6ZOm;2BnMAAqABQCpuDNuDBiDZiC1I;4RzOQYsQBMR5oTBwTZQ;0H4IJ2YHlwFtwFuMJGm;4QfmPRGOtiP12R6ISFqQZQ;7WJ4UjUVUSWQUW0eXkYXL2Wnq;4fU0f+UeSMfmidiifDEhrChe2;2SV8RHcQv0ScST8gUH+TXw;6RGYSIQPsAQQsTFITRASg4SgW;4LaMM0GJPoKAOLskNAq;3ZJwbTyavqYTiV3SWPmXj2aYCbT+;7Ef4Ft0DdkDeUFus;4NS+O5CNAoLgiMFIOti;4W5AWCkVGsWPUWzaZPkXu4;4c4yfDCdWiaicZamdjG;3NgMMRyMGIQ++Qyk;3GW0C36DEMFs6HZOHk2FIYEMG;2XyMWXuWYUYEsZM0ZMM;2UxsTXOTLuT78WMSWXu;4OPuMpQM14PeWP10O5k;2XDMXg8U4uVpUWxaYdsZBc;3IzUHw6HlSMGIMRy;2QeEOrmPQKRgqSoUQ72;2R9OP+qPy2QjEP/KQ7cTLuTXO;6MNgKm6LjsKzsJrYJfkM4INno;6hpYfS8fHKkMAkLqga8gbI;4RQSSeOP12PeWSq2;2dbWcYubpOeFwfBseFA;4IN0JPoF3UGzyIUKKAO;2aP4ZNeYdubGYcmibFu;4KSoIgKIsiJo0MFILgiJ0M;4LPUMdMJ02JdQM14;1DuqBwcCswGdQHNMFs6DQS;2VWeWYSUH+UIkVEwXg8XgyWkmWwa;2KD6I1eIdwJyWKiiLSIMCML1+;2BaqAAAAAqCpGDA+CEW;5cjma9Ua9ab5seKEe6CgmegmGfGAeJsb5U;7fMWe6CeKCeKwgbIgac;2amqZMMZY0bpOcYu;2dEMb1obFwcyifmgdWC;3IYKH5oG9qGx6IeiKKcI12;2isGh1ohF+iOWjKakG4kGA;4dz6aVAa5UdWCeSOfySd5s;4UQ0VGqSqSSq2WbY;4Uz0TZQTNwVeQW+C;1OmMK70R48R4yQASOH+LHu;6OqMNnoM4IQQsPsA;2NpsOrmM/QLTwOH+PQK;4ZtSZy6X6+ZDiavqbTybf8bTe;6h0+gaega8kLqj/Qhiq;5TioRv+RYESgWSg4UxQUws;7hn0iRigNmfRcf1+gyIjCG;2gcIfBqeFwf+Wg6iiaYhSA;5WKgXYuWQUUkSSH6RvyRv+UwsUwm;2EcOEt8DNsCdsCd0DB+DOYGOqGOg;4DtwDPYCHiCHyC4IDD6EwOEwEGEOGEE;3MUsLqIKiiNXMNu4M+g;2E/mDBCCpGDNcEVqEt2G9+GxsGNiF1iEtWEhO;4IOwGEIGEQGoaGEiIJAJpQJ02IsgH8g;0YDCXAcXYyVsuZ1qZpSYIs;7HHgHlQFhSElIFhyIVy;2N0gL1+MCONi0PDAO2wPy2P+q;2GgQG9+Eh4GOiIqo;6WXGVUoUwmUw+XBeYta;1V7kXJeUVQR4yR4+UtgWyA;4FZiF3UDDUF4CF3yG/4;2gDkeFAfBqhR+h1o;6X3wYtcW1cXB0aycayOZ2MY5+Yt0Zpo;0ORqKy0K/ANzsP4CR8OQ/6QP4N/gNPOLjGLiy;2A3wABQABwBWGDCYC2ECF+BhyCds;3SA4V3SQykQ++TbKWPm;2IY4GOiGOqHW2KLkJnAIqo;2G3WI1eFc6FdOGBWGNkG9wHVoIdu;2Dq0CEWDBCEhOEhGFdOFc6;6GY4DekIjaF6eFusDqW;6VzaS5GXB0W1cUw+UxQTRA;3K1UMbaJa6KXuLHy;2i5akHQjLUhq+gvEkH4;3IOSGbyFr2GEIGoSIUiIsgIgMHj8;0cX6bVibV8eKOeKE;1O0sLJ+OWsRvIRvE;3eymeUYd8kfc4f0s;7FmSFIEEkKFIYGEiGoaGEO;0fjag9ieVKdlKd9SeJQgNm;0FPKGROCsyDQ+Dc8FhS;3Ps+POwO26PzIQjEQK6;3FLSEtGEhSF1iGBW;3XOmWwaWkmX42YEq;3D3sDZgDNsEV6Ety;0HGIGn8GcGHkUHwK;3CL2CFuBhyCeCDB+;3hyehsWhIaiEqiom'},
+  {id:'glass_peacock',name:'Peacock Garden',mode:'glass',pal:['#1a1450','#3b2fa0','#1fa6b0','#2a9d4a','#ffc425','#fff3c4','#1d5fb0','#e8466a','#86d95a'],n:131,big:1,d:'4TG+LHiK7uLgGNYoO40P0qQ86Rs2SE6SFCTBKTNSUVaVR4WyMYeUZOGY1wXtaV1IUVOUg2T82TkqSQYSQQR4URIMQMOPoCP0eN7yMbi;4Hp2K7yJbaHXIGnQG/qE7QDPKDbiEX6CroBXkBL2B8KC4aE8yGc4G0sFsOHAcIUiIseIUEKAaLseL4M;4chUZOKYeQYemaLGb3Ubfmb3ydMIegWdYcdwwfRKhVeiRijBei1Ihgwf0egwag8GfPodLWdjEcysauS;0CwiGCyEieEWWABsACYDzMELGGbI;0hZod7CgL4g8CkIYkHwfm6fzEeq6eTG;0CXqDlaAA4ABsEWWE6C;0h8+guSgief+WfOgfm6kHwkG4;0LZCMawJOaI2sKLSOHuNjE;0Y7QYQuW8oWZIZx4bdwbFW;0KEGIRYH54I2OJ+eMOuMOC;0QFqSb2QvYNvEOHuSEUSEOScY;0OMsMOCMayNvGQXUQWu;0ShcQWuQXUSP0UsCUrc;1CzKAEYAEwDRsE9qE9M;0HQGIF6F1kEJaD9mE6GI2qJaY;1hcQfdmfeIg+ohiukKykKY;0am2Y0IYoybFWcxYcYu;0UmaSn2ScYWZIXIoU4E;0WqGUrcUsCWwkYoyY0I;0iUGg5eghqguGiCYg6UkG4kGA;0BymAAAAA4DZYDNOCFACE8DZGDw+Dko;0dP0clWbFUbdwfOkgKYf+Kep4ep0fN6e1y;1eEOfeGbtob5+dmkhKs;1cvcbI4a9WbtofeGfdm;1GAMExoDFsGGoGquIisIie;0ejacYucxYfx+gh2g5e;1Hf6E9ME9qIieJecJR6;0F7SDYkEVSFdiH54IRY;0BeYADiAEYE9MFI2AoAA/q;0iv6kJijNWjl0fFKfRkkKY;1YzUbJYXAwW1IZFsbh4btm;1LdGIicIisLXcNbkNPIJSa;0cIKbRuZx6eHEduycagcacdimeGceeufa8fOk;0IAwI2qE6GEWSEieGCmGacGyuIHAIHEGy6GbGKXW;0Bc8ACYADiBLqBvYDnI;0iuekIYgj+jZakJi;1JlSGesI7eLL2LXaI6wIWq;1bQKb56YtoZGKbWidmm;2JuyL4OLseK8gKAaIUEJoiHwqHMmFsOGokG00E80GpGHYqKZWJ1IKBAKlAL5QJ0kKwgMoo;2adkYSSXicaXQYTUZngaLsaX4Zz6c0Odk6fRMdYkdkYegWdAOccGajWb3UavMZO4Yem;1YmuWcGXAwa9WbI4;0VZaUW2TzQUjaWQEY4gZQSXYCWbc;0O0UP2GNyAM2SK96LWQN+sOWmQas;1LQgJR6JecNPINyq;6RbmPdAPpSQNcQBqRh+R52SqIUKUT+EUuA;1M94LXcLL2Rw8PseOYCNnm;1XTmY5uWpGV5SUlSShEZGK;6SA+QOaQasPqoRLIS3aUXaTzQT/CSSq;2SCmPr8QQaRw2TFCUBCUkw;2SCEPr0Pr8UkwUASS38Q/q;0c7AfFKZQSY4gfRk;0GLOFI2E9MLWQK96;6THePc2P1GQlOQlCRhMR5WRhaUuAUhoTBKSFCSE6;8iNaga0gnakMAkLg;8CEED2EAFgAGADqm;6VaeW0aUACTcIUASUksW1I;8FQoEOCDqmI7e;8fA6gOuf2obWigna;6OpYNO2NbkPf4QzsP3W;8BfeAEwAFgECGEOA;8ixAkKygCqgOykLg;6Pk8PemNyqNa4QPcRLG;6UpyS3YUACW0aV32Uja;6SBkRLIQPYQnoRXsToIT/+TDe;7LDSMFSKlAKBAJ1IKZYJdOItOJdoK90LJoKxcMFm;7ZJoYHSYHmZb4ZD8ZQMawgbgWawGZz8aX4aLsZng;6TIgTyQSqITCUSGKSGoULGUWa;7M7QQNcOhKOJUMQ+LtCMFSNlkOJkOJYP1u;7XQ+T+EUWeWCsWC4WnEYHSYfKX66WCoVqW;6Q4IQlwP1qQCaSGoSGKRKARV8;6IDAHYqGdGJdoItOJdOKZW;6cKWc0OZz6awGbgWawgdw+;6LOwMooJ0gL5QLtCMQ+N9S;6Y9CXicWOqX66YfKYTUaXQ;6Mt2M/wL3uL3+M0WN8kO4mO4SN78;6XboXJcWNUVRWVRqWN8XWGYSCYRy;6IZgIHWHjYHvsJEGKMSK8QKv+Jbk;6bwucCqaucZaaZOoZ+6bHGcbIcm4;6FOeCTwB74C4QFIqF4qF4gEYC;6e+wfEieUkeUufE+g9SiFUh5AhI0;6FBiEvYELYEXsFsEHMUHwUHkAGPo;6fJ4fb0d7kcngcbwc/8egMf0QgAA;6VbAWpGUksUBCTFCSI6SJAUlSV5S;6O18NnoOYCPseSJASI6RMuQQaPr4;2Oa+Pc8MooN9SOhKP1W;2VwMUt0UWGVqWWOqXic;6OPwOJYOJkNlkMFUOiCPqC;6VxAWCsUi2VrOYHUWnEWC4;6L/8KxeLJoK90JdqM2SNOC;6YB8Zb6W/qXYCawiZQMZD8;2M7yMRYMFmKxeNaGOWA;2XRgX7UV3QWzqZb6YHm;5DrODw8DZGCFADNOD9mEJaFdgEJO;5gQGgV0f9+ep4fyGgieguSiCYguG;5GUuGacGCmEugF2uGnGGy6IHAGyu;5eAueGcdumcagdiueTGee6fzAeeu;3JKaJoeIgKIseIUiGEUHkq;3bBYajScoKeIUb3ybfmbrW;3MuiQY0P0qPc0N8uM0gMEQL4SM0qPc8;3XcUTxYUt0XWaYSWYGQXuSWOGUtsUVa;3Ox6MniOT4PoYPP4;3VXAUhMV1IXhWU40;3KpeMDgJ/SK72LHi;3Zf8YFgZB2ZOOaJ+;2CZgBXkCHkEX4CHW;2hyuf0ciE4i1IiEq;2BF+A/oAoAC4aBX8;2jHojNUi1ghVejl0;2QSGR4SPP4PocPoCQMOQkK;2T2sSQWTkqT82Ug2UhQU40;3FZQD/IGDcG/qFfI;3exegL0erUdLWeHc;2GJOHLIFfGGzmGnQ;2eBMc+wdjEdXWerS;3C9cDDMCHWEX4Dbi;3hOehIMgwaf0ciEq;2JhWIHKKvwJ/U;2acKZaMcCeaKA;2PXwOVaP2GP1uPRq;2U0qV2qU6mUWeUW2;4SAER52RKATCU;6RmiSEeQwaRIqSEs;5F92FfqFT0GcCGn4;5eN4dvsdj2esEe36;5NeKM/+MoEN8WOIO;5WrsWZiWBiWNuXJ4Xh4XVu;5JJ0IroIfwJoAJ/6;5bAyaimaKmaWwbS8bq8bew;5D6ODcCDQKEYaEkQ;5gS8gw6fowf0+g9G;5RDOQlCQZKRhaRtQ'}
 ];
 var ART_BOARDS=[
-  {id:'art_owl',name:'Firefly Owl',mode:'art',pal:PAL_OWL},
-  {id:'art_campfire',name:'Starry Campfire',mode:'art',pal:PAL_CAMP},
-  {id:'art_nook',name:'Reading Nook',mode:'art',pal:PAL_NOOK}
+  {id:'art_owl',name:'Firefly Owl',mode:'art',pal:PAL_OWL,fn:buildArtOwl},
+  {id:'art_campfire',name:'Starry Campfire',mode:'art',pal:PAL_CAMP,fn:buildArtCampfire},
+  {id:'art_nook',name:'Reading Nook',mode:'art',pal:PAL_NOOK,fn:buildArtNook},
+  {id:'art_balloon',name:'Hot Air Balloon',mode:'art',pal:PAL_BALLOON,fn:buildArtBalloon},
+  {id:'art_lighthouse',name:'Sunset Lighthouse',mode:'art',pal:PAL_LIGHT,fn:buildArtLighthouse},
+  {id:'art_fox',name:'Moonlit Fox',mode:'art',pal:PAL_FOX,fn:buildArtFox},
+  {id:'art_reef',name:'Coral Reef',mode:'art',pal:PAL_REEF,fn:buildArtReef}
 ];
-var FRACTAL_SPOTS=[
-  {id:'frac_seahorse',name:'Seahorse Valley',mode:'fractal',pal:PAL_FRACTAL,cx:-0.745,cy:0.113,span:0.05,it:260,k:2.7,ph:0},
-  {id:'frac_spiral',name:'Double Spiral',mode:'fractal',pal:PAL_FRACTAL_SHAPE,start:0,cx:-0.7863,cy:-0.1463,span:0.008,it:1000,k:14,ph:0,slow:60},
-  {id:'frac_elephant',name:'Elephant Valley',mode:'fractal',pal:PAL_FRACTAL,cx:0.27,cy:0.005,span:0.08,it:260,k:2.8,ph:1},
-  {id:'frac_starburst',name:'Starburst',mode:'fractal',pal:PAL_FRACTAL_SHAPE,start:0,cx:-0.1011,cy:0.9563,span:0.08,it:500,k:10,ph:0,slow:22}
-];
-var CUSTOM_FRACTAL=null;
-
 function makeBoard(id,kind,idx,palette){
   var total=[0,0,0,0,0,0,0,0,0];
   var i;
@@ -313,6 +322,47 @@ function buildVoronoiBoard(id,sites,pal){
     b.sites.push([xi,yi]);
   }
   return b;
+}
+
+/* Designed windows (r100): each pane is a stored polygon (6-bit base64, 0.125 grid): colour, label point, outline */
+var B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+function v3(s,k){
+  var v=B64.indexOf(s.charAt(k))*4096+B64.indexOf(s.charAt(k+1))*64+B64.indexOf(s.charAt(k+2));
+  return [Math.floor(v/385)/8,(v%385)/8];
+}
+function buildGlassData(sp){
+  var a=sp.d.split(';'),n=a.length,idx=new Uint8Array(n),i,k,s,L,P,p,q,m,d,dx,dy,ex,ey,t,rin,rmax,iv;
+  for(i=0;i<n;i++)idx[i]=+a[i].charAt(0);
+  var b=makeBoard(sp.id,'glass',idx,sp.pal);
+  b.flat=1;b.big=!!sp.big;b.polys=[];
+  for(i=0;i<n;i++){
+    s=a[i];L=v3(s,1);P=[];iv=[];rin=1e9;rmax=0;
+    for(k=4;k<s.length;k+=3)P.push(v3(s,k));
+    m=P.length;
+    for(k=0;k<m;k++){
+      p=P[k];q=P[(k+1)%m];
+      ex=q[0]-p[0];ey=q[1]-p[1];
+      t=clamp(((L[0]-p[0])*ex+(L[1]-p[1])*ey)/(ex*ex+ey*ey||1),0,1);
+      dx=L[0]-p[0]-ex*t;dy=L[1]-p[1]-ey*t;
+      d=Math.sqrt(dx*dx+dy*dy);if(d<rin)rin=d;
+      dx=L[0]-p[0];dy=L[1]-p[1];d=Math.sqrt(dx*dx+dy*dy);if(d>rmax)rmax=d;
+    }
+    t=Math.min(0.3,rin*0.45);
+    for(k=0;k<m;k++){
+      p=P[k];dx=L[0]-p[0];dy=L[1]-p[1];d=Math.sqrt(dx*dx+dy*dy)||1;
+      iv.push(p[0]+dx/d*t,p[1]+dy/d*t);
+    }
+    b.polys.push(P);b.iv.push(iv);b.cent.push([L[0],L[1],rin,rmax]);b.sites.push(L);
+  }
+  return b;
+}
+function inPoly(P,x,y){
+  var k,m=P.length,j=m-1,c=false;
+  for(k=0;k<m;k++){
+    if((P[k][1]>y)!==(P[j][1]>y)&&x<(P[j][0]-P[k][0])*(y-P[k][1])/(P[j][1]-P[k][1])+P[k][0])c=!c;
+    j=k;
+  }
+  return c;
 }
 
 /* 1) Lantern Rose Window (~81 panes) */
@@ -683,59 +733,174 @@ function buildArtNook(){
   });
 }
 
-/* ---------- 48x48 Live Mandelbrot Fractal ---------- */
-function mandelVal(cr,ci,maxIt){
-  var zr=0,zi=0,zr2=0,zi2=0,i=0;
-  for(i=0;i<maxIt;i++){
-    zi=2*zr*zi+ci;
-    zr=zr2-zi2+cr;
-    zr2=zr*zr;zi2=zi*zi;
-    if(zr2+zi2>256)return i+1-Math.log(Math.log(zr2+zi2)/Math.LN2)/Math.LN2;
-  }
-  return -1;
+/* Art 4: Hot Air Balloon over Hills */
+function buildArtBalloon(){
+  return quantizeOffscreen('art_balloon',PAL_BALLOON,function(g,P,H){
+    var x,k;
+    function hill(y0,amp,f,ph,col){
+      g.fillStyle=col;g.beginPath();g.moveTo(0,N);
+      for(x=0;x<=N;x++)g.lineTo(x,y0+amp*Math.sin(x*f+ph));
+      g.lineTo(N,N);g.closePath();g.fill();
+    }
+    function tree(tx,ty,r){H.ell(tx,ty,r,r*1.2,P[6],0);g.fillStyle=P[8];g.fillRect(tx-0.5,ty+r*0.9,1,2.2);}
+    function balloon(cx,cy,s,c1,c2,c3){
+      g.save();g.beginPath();g.moveTo(cx-2.6*s,cy+11.5*s);
+      g.bezierCurveTo(cx-15*s,cy+8*s,cx-14*s,cy-13*s,cx,cy-13*s);
+      g.bezierCurveTo(cx+14*s,cy-13*s,cx+15*s,cy+8*s,cx+2.6*s,cy+11.5*s);
+      g.closePath();g.clip();
+      for(k=-5;k<5;k++){g.fillStyle=k%2===0?c1:(((k+5)>>1)%2?c2:c3);g.fillRect(cx+(k+0.5)*3.2*s-1.6*s,cy-14*s,3.2*s,28*s);}
+      g.restore();
+      g.fillStyle=P[8];g.fillRect(cx-2.4*s,cy+15.6*s,4.8*s,3.2*s);
+      g.lineWidth=0.9;g.strokeStyle=P[8];g.beginPath();
+      g.moveTo(cx-2.6*s,cy+11.5*s);g.lineTo(cx-2.2*s,cy+15.6*s);g.moveTo(cx+2.6*s,cy+11.5*s);g.lineTo(cx+2.2*s,cy+15.6*s);g.stroke();
+    }
+    g.fillStyle=P[0];g.fillRect(0,0,N,N);
+    g.fillStyle=P[1];g.fillRect(0,9,N,N);
+    g.fillStyle=P[2];g.fillRect(0,22,N,N);
+    H.ell(8,8,4.2,4.2,P[5],0);
+    H.ell(36,4.6,5,1.6,P[3],0);H.ell(40,3.6,3.2,1.7,P[3],0);
+    H.ell(8,27,6,2,P[3],0);H.ell(12.5,25.6,3.4,2,P[3],0);
+    balloon(40,17.5,0.3,P[4],P[5],P[5]);
+    balloon(24,14.5,1,P[4],P[3],P[5]);
+    hill(35,2.2,0.2,0.5,P[7]);
+    hill(40,2.6,0.16,2.5,P[6]);
+    tree(8,35,1.8);tree(13,34.2,1.5);tree(39,34,1.9);tree(44,35.5,1.4);
+    g.fillStyle=P[7];g.beginPath();g.moveTo(14,N);g.bezierCurveTo(17,44,28,43,34,41.5);g.lineTo(36,41.5);g.bezierCurveTo(30,45,22,47,22,N);g.closePath();g.fill();
+    tree(5,43,2.2);tree(42,45,2.4);
+    for(k=0;k<5;k++)H.cell(3+k*9+(k%2)*2,45+(k%2),P[5]);
+  });
 }
 
-function buildFractalBoard(spot){
-  var idx=new Uint8Array(N*N);
-  var cx=spot.cx,cy=spot.cy,span=spot.span;
-  var maxIt=spot.it||260;
-  var kk=spot.k||2.8,ph=spot.ph||0;
-  var y,x,cr,ci,v,b;
-  for(y=0;y<N;y++){
-    for(x=0;x<N;x++){
-      cr=cx+((x+0.5)/N-0.5)*span;
-      ci=cy+((y+0.5)/N-0.5)*span;
-      v=mandelVal(cr,ci,maxIt);
-      if(v<0){idx[y*N+x]=0;}
-      else{
-        b=1+Math.floor(Math.log(v+1)*kk+ph)%8;
-        if(b<1)b=1;
-        if(b>8)b=8;
-        idx[y*N+x]=b;
-      }
+/* Art 5: Sunset Lighthouse */
+function buildArtLighthouse(){
+  return quantizeOffscreen('art_lighthouse',PAL_LIGHT,function(g,P,H){
+    var k,ya,yb,wa,wb;
+    function half(y){return 3.9+(y-16)*0.115;}
+    g.fillStyle=P[0];g.fillRect(0,0,N,N);
+    g.fillStyle=P[1];g.fillRect(0,9,N,N);
+    g.fillStyle=P[2];g.fillRect(0,18,N,N);
+    g.fillStyle=P[3];g.fillRect(0,25,N,N);
+    H.cell(6,3,P[5]);H.cell(14,6,P[5]);H.cell(41,4,P[5]);H.cell(22,3,P[5]);H.star(28,6,P[5]);H.cell(3,12,P[5]);
+    H.ell(11,31,7.4,7.4,P[4],0);
+    g.fillStyle=P[7];g.fillRect(0,31,N,N);
+    g.fillStyle=P[0];g.fillRect(0,38.5,N,N);
+    for(k=0;k<4;k++)H.ell(11,32.3+k*1.9,6.8-k*1.3,0.62,P[4],0);
+    H.ell(5,35.6,3.6,0.55,P[5],0);H.ell(19,34.4,3,0.55,P[5],0);
+    for(k=0;k<5;k++)H.ell(6+k*7.5,42+(k%2)*3.2,3,0.6,P[7],0);
+    g.fillStyle=P[5];
+    g.beginPath();g.moveTo(30.5,12.2);g.lineTo(2,9.6);g.lineTo(2,15.2);g.closePath();g.fill();
+    g.beginPath();g.moveTo(36.5,12.2);g.lineTo(48,10.2);g.lineTo(48,14.6);g.closePath();g.fill();
+    H.poly([[16,N],[20,43],[27,39.8],[34,38.4],[43,39.4],[48,38],[48,N]],P[8]);
+    H.ell(23,44.6,3,0.7,P[5],0);H.ell(40,45.6,3.4,0.7,P[5],0);
+    H.poly([[33.5-half(37.5),37.5],[33.5-half(16),16],[33.5+half(16),16],[33.5+half(37.5),37.5]],P[5]);
+    for(k=0;k<3;k++){
+      ya=19+k*6.2;yb=ya+3.1;
+      H.poly([[33.5-half(ya),ya],[33.5+half(ya),ya],[33.5+half(yb),yb],[33.5-half(yb),yb]],P[6]);
     }
-  }
-  /* r98b: optional slow-escape colour. Chip 1 is the default selected colour and
-     normally draws only the Mandelbrot interior, which is almost empty on a
-     Misiurewicz view (a starburst, a double spiral). slow:T gives chip 1 every
-     cell that needs T or more iterations (plus the interior), so chip 1 draws the
-     spiral arms or the starburst itself. Only presets that set slow are affected. */
-  if(spot.slow){
-    for(y=0;y<N;y++){
-      for(x=0;x<N;x++){
-        cr=cx+((x+0.5)/N-0.5)*span;
-        ci=cy+((y+0.5)/N-0.5)*span;
-        v=mandelVal(cr,ci,maxIt);
-        if(v<0||v>=spot.slow)idx[y*N+x]=0;
-      }
+    g.fillStyle=P[8];g.fillRect(33.5-half(37.5)-0.8,36.6,2*half(37.5)+1.6,1.9);
+    g.fillStyle=P[6];g.fillRect(33.5-4.9,14.2,9.8,2);
+    H.poly([[33.5-3.4,14.2],[33.5-3.4,9.4],[33.5+3.4,9.4],[33.5+3.4,14.2]],P[4]);
+    g.fillStyle=P[8];g.fillRect(33.5-0.5,9.8,1,4);
+    H.poly([[33.5-4.4,9.4],[33.5,4.2],[33.5+4.4,9.4]],P[6]);
+    g.fillStyle=P[8];g.fillRect(33,2.6,1,2);
+    g.fillStyle=P[0];g.fillRect(32.4,32,2.2,4.6);g.fillRect(32.9,25.6,1.3,2);
+  });
+}
+
+/* Art 6: Moonlit Fox in the Pines */
+function buildArtFox(){
+  return quantizeOffscreen('art_fox',PAL_FOX,function(g,P,H){
+    var k;
+    g.fillStyle=P[0];g.fillRect(0,0,N,N);
+    g.fillStyle=P[1];g.fillRect(0,15,N,N);
+    H.ell(34,11,8,8,P[1],0);
+    H.ell(34,11,6.2,6.2,P[3],0);
+    H.ell(32,9.2,1.2,1.2,P[5],0);H.ell(36,13,1.5,1.5,P[5],0);
+    var st=[[6,4],[14,9],[22,3],[44,5],[45,20],[3,16],[18,16],[26,10]];
+    for(k=0;k<st.length;k++)H.cell(st[k][0],st[k][1],P[8]);
+    H.star(9,12,P[8]);H.star(42,26,P[8]);
+    /* pines */
+    H.pine(5,36,24,5,P[2]);H.pine(11,36,17,4,P[2]);
+    H.pine(43,36,25,5.2,P[2]);H.pine(37,36,16,4,P[2]);
+    H.pine(1,36,14,3,P[6]);H.pine(47,36,12,3,P[6]);
+    /* snow ground */
+    g.fillStyle=P[5];g.beginPath();g.moveTo(0,N);g.lineTo(0,37);
+    for(k=0;k<=N;k++)g.lineTo(k,37+1.6*Math.sin(k*0.2+1));
+    g.lineTo(N,N);g.closePath();g.fill();
+    /* fox tail (curls to the right) */
+    g.fillStyle=P[4];g.beginPath();g.moveTo(25,40);g.bezierCurveTo(34,44,41,40,40,31);g.bezierCurveTo(37,36,31,35,24,35);g.closePath();g.fill();
+    g.fillStyle=P[3];g.beginPath();g.moveTo(40,31);g.bezierCurveTo(37.5,36,35,37.2,33.5,37.4);g.bezierCurveTo(37,38.5,40.5,36,40,31);g.closePath();g.fill();
+    /* body */
+    H.ell(20,36,6.4,8,P[4],0.1);
+    H.ell(18.5,38.5,3.2,5.6,P[3],0.1);
+    /* legs */
+    g.fillStyle=P[7];g.fillRect(16.2,42.2,2.6,2.6);g.fillRect(21.4,42.2,2.6,2.6);
+    /* head, looking up at the moon */
+    H.poly([[13.6,24],[14.4,17],[18.6,22]],P[4]);
+    H.poly([[24.6,24],[24.4,17],[20.2,22]],P[4]);
+    H.poly([[14.4,18.8],[14.7,17],[16,20]],P[7]);H.poly([[24,18.8],[23.9,17],[22.6,20]],P[7]);
+    H.ell(19,26.5,6,5,P[4],0);
+    H.poly([[13.2,28],[19,24],[24.8,28],[19,33]],P[3]);
+    H.poly([[16.6,29.4],[21.4,29.4],[19,33.2]],P[4]);
+    H.cell(18.2,31.8,P[7]);H.cell(19,32.4,P[7]);
+    H.cell(15.6,26,P[7]);H.cell(22,26,P[7]);
+  });
+}
+
+/* Art 7: Coral Reef */
+function buildArtReef(){
+  return quantizeOffscreen('art_reef',PAL_REEF,function(g,P,H){
+    var k;
+    g.fillStyle=P[2];g.fillRect(0,0,N,N);
+    g.fillStyle=P[1];g.fillRect(0,12,N,N);
+    g.fillStyle=P[0];g.fillRect(0,31,N,N);
+    /* light rays */
+    g.fillStyle=P[2];
+    g.beginPath();g.moveTo(8,12);g.lineTo(12,12);g.lineTo(22,31);g.lineTo(15,31);g.closePath();g.fill();
+    g.beginPath();g.moveTo(30,12);g.lineTo(33,12);g.lineTo(42,31);g.lineTo(36,31);g.closePath();g.fill();
+    /* sand + coral */
+    g.fillStyle=P[5];g.beginPath();g.moveTo(0,N);g.lineTo(0,43);
+    for(k=0;k<=N;k++)g.lineTo(k,43+1.4*Math.sin(k*0.3));
+    g.lineTo(N,N);g.closePath();g.fill();
+    function branch(x,b,h,col){
+      g.fillStyle=col;g.fillRect(x-1.2,b-h,2.4,h+1);
+      H.poly([[x,b-h*0.5],[x-5,b-h*0.9],[x-4,b-h*1.15],[x+0.6,b-h*0.7]],col);
+      H.poly([[x,b-h*0.62],[x+5,b-h],[x+4,b-h*1.25],[x-0.6,b-h*0.82]],col);
+      H.ell(x,b-h,1.7,1.7,col,0);
     }
-  }
-  var fb=makeBoard(spot.id,'grid',idx,spot.pal||PAL_FRACTAL);
-  if(spot.start!=null)fb.start=spot.start;
-  return fb;
+    branch(7,46,13,P[6]);branch(14,46.5,8,P[7]);branch(41,46,14,P[7]);branch(34,46.5,9,P[6]);
+    /* fan coral */
+    H.ell(25,44,6.5,4.8,P[7],0);
+    H.ell(25,44.6,4.2,2.6,P[6],0);
+    /* seaweed */
+    g.lineWidth=2;g.lineCap='round';g.strokeStyle=P[8];
+    g.beginPath();g.moveTo(19,46);g.quadraticCurveTo(15,40,19,34);g.quadraticCurveTo(23,29,19,24);g.stroke();
+    g.beginPath();g.moveTo(46,46);g.quadraticCurveTo(43,40,46,35);g.stroke();
+    /* clownfish */
+    H.poly([[34,23.5],[42,17.5],[42,29.5]],P[4]);
+    H.ell(26,23.5,10.5,6.8,P[4],0);
+    H.poly([[18,17.5],[24,14.5],[30,16.5],[28,19.5],[22,19.5]],P[5]);
+    H.poly([[22,28.5],[27,30],[30,28.5],[27,26.5]],P[5]);
+    g.fillStyle=P[3];g.fillRect(20.4,17.4,3.1,12.2);g.fillRect(28.4,17.8,2.9,11.6);
+    H.poly([[34,23.5],[42,17.5],[42,29.5]],P[4]);
+    g.fillStyle=P[0];g.fillRect(19.6,17.4,0.9,12.2);g.fillRect(23.5,17.4,0.9,12.2);
+    H.ell(18.6,21.6,2.6,2.6,P[3],0);H.ell(18.2,21.8,1.4,1.4,P[0],0);
+    H.cell(16,26,P[0]);H.cell(17,26.7,P[0]);
+    /* yellow friend */
+    H.poly([[9,11],[5,8],[5,14]],P[5]);H.ell(13,11,5.4,3.4,P[5],0);
+    H.cell(15.5,10,P[0]);H.cell(16.5,10,P[3]);
+    /* bubbles */
+    var bb=[[3,3,1.3],[8,5,1.9],[42,7,2.2],[37,3.5,1.2],[45,14,1.4],[30,9,1.1]];
+    for(k=0;k<bb.length;k++)H.ell(bb[k][0],bb[k][1],bb[k][2],bb[k][2],P[3],0);
+  });
 }
 
 /* ---------- Persistence (localStorage lamp_cbn_v1 only) ---------- */
+function dropOldFractal(){
+  var st=loadStore(),k,ch=false;
+  for(k in st){if(k==='_customFractal'||k.indexOf('frac_')===0){delete st[k];ch=true;}}
+  if(ch)saveStore(st);
+}
 function loadStore(){
   try{
     var raw=root.localStorage.getItem(STORE_KEY);
@@ -787,9 +952,6 @@ function hydrateBoardProgress(b){
 function persistBoardProgress(b){
   var st=loadStore();
   st[b.id]={bits:encodeBits(b.filled)};
-  if(CUSTOM_FRACTAL&&b.id===CUSTOM_FRACTAL.id){
-    st._customFractal={cx:CUSTOM_FRACTAL.cx,cy:CUSTOM_FRACTAL.cy,span:CUSTOM_FRACTAL.span};
-  }
   saveStore(st);
 }
 
@@ -801,8 +963,6 @@ var E={
   active:0,
   tool:'paint',
   space:false,
-  fromFractal:false,
-  fractalBack:null,
   lastDrawnLabels:0,
   cache:{},
   w:0,h:0,dpr:1,
@@ -825,34 +985,15 @@ var E={
   ro:null
 };
 
-function modeBoards(m){
-  if(m==='glass')return GLASS_BOARDS;
-  if(m==='art')return ART_BOARDS;
-  var arr=FRACTAL_SPOTS.slice();
-  if(CUSTOM_FRACTAL)arr.unshift(CUSTOM_FRACTAL);
-  return arr;
-}
+function modeBoards(m){return m==='art'?ART_BOARDS:GLASS_BOARDS;}
 function findSpec(id){
-  var all=GLASS_BOARDS.concat(ART_BOARDS).concat(FRACTAL_SPOTS);
-  if(CUSTOM_FRACTAL)all.push(CUSTOM_FRACTAL);
-  var i;
+  var all=GLASS_BOARDS.concat(ART_BOARDS),i;
   for(i=0;i<all.length;i++)if(all[i].id===id)return all[i];
   return GLASS_BOARDS[0];
 }
 function getBoard(id){
   if(E.cache[id])return E.cache[id];
-  var b=null;
-  if(id==='glass_rose')b=buildGlassRose();
-  else if(id==='glass_owl')b=buildGlassOwl();
-  else if(id==='glass_butterfly')b=buildGlassButterfly();
-  else if(id==='glass_lighthouse')b=buildGlassLighthouse();
-  else if(id==='art_owl')b=buildArtOwl();
-  else if(id==='art_campfire')b=buildArtCampfire();
-  else if(id==='art_nook')b=buildArtNook();
-  else{
-    var sp=findSpec(id);
-    b=buildFractalBoard(sp);
-  }
+  var sp=findSpec(id),b=sp.fn?sp.fn():buildGlassData(sp);
   hydrateBoardProgress(b);
   E.cache[id]=b;
   return b;
@@ -964,6 +1105,7 @@ function hitIndex(b,bx,by){
     return cy*N+cx;
   }
   var best=-1,bd=1e12,i,dx,dy,d;
+  if(b.polys){for(i=b.n-1;i>=0;i--)if(inPoly(b.polys[i],bx,by))return i;}
   for(i=0;i<b.sites.length;i++){
     dx=bx-b.sites[i][0];dy=by-b.sites[i][1];
     d=dx*dx+dy*dy;
@@ -1037,7 +1179,7 @@ function findNextHint(){
   }else{
     bx=b.cent[found][0];by=b.cent[found][1];
   }
-  var targetS=b.kind==='grid'?Math.max(E.goal.s,24):Math.max(E.goal.s,Math.min(E.w,E.h)/(N*0.65));
+  var targetS=b.kind==='grid'?Math.max(E.goal.s,24):Math.max(E.goal.s,Math.min(E.w,E.h)/(N*(b.big?0.4:0.65)));
   E.autoFit=false;
   E.goal.s=targetS;
   E.goal.x=E.w/2-bx*E.goal.s;
@@ -1060,6 +1202,13 @@ function tracePane(ctx,iv){
     mx=(ax+bx)/2;my=(ay+by)/2;
     ctx.quadraticCurveTo(ax,ay,mx,my);
   }
+  ctx.closePath();
+}
+
+function traceFlat(ctx,iv){
+  var k;
+  ctx.beginPath();ctx.moveTo(iv[0],iv[1]);
+  for(k=2;k<iv.length;k+=2)ctx.lineTo(iv[k],iv[k+1]);
   ctx.closePath();
 }
 
@@ -1148,7 +1297,7 @@ function drawGlass(ctx,b,now){
   var i,c,col,gr,age,t;
   for(i=0;i<b.n;i++){
     c=b.cent[i];
-    tracePane(ctx,b.iv[i]);
+    if(b.flat)traceFlat(ctx,b.iv[i]);else tracePane(ctx,b.iv[i]);
     if(b.filled[i]){
       col=b.palette[b.idx[i]];
       gr=ctx.createRadialGradient(c[0],c[1],0,c[0],c[1],Math.max(1.5,c[3]*1.15));
@@ -1190,7 +1339,7 @@ function drawGlass(ctx,b,now){
   }
   ctx.restore();
 
-  var drawn=0;
+  var drawn=0,skip=0,unf=0;
   if(!b.doneAt){
     var math=E.labelMode==='math';
     ctx.textAlign='center';
@@ -1201,12 +1350,13 @@ function drawGlass(ctx,b,now){
       if(b.filled[i])continue;
       c=b.cent[i];
       radPx=c[2]*s;
+      unf++;
       if(math){
-        if(radPx<5.2)continue;
+        if(radPx<5.2){skip++;continue;}
         fs=clamp(Math.min(c[2]*0.78,1.75)*s,7.2,16);
       }else{
         fs=Math.min(c[2]*0.95,1.9)*s;
-        if(fs<6.5)continue;
+        if(fs<6.5){skip++;continue;}
       }
       px=v.x+c[0]*s;py=v.y+c[1]*s;
       if(px<-30||py<-30||px>E.w+30||py>E.h+30)continue;
@@ -1217,7 +1367,7 @@ function drawGlass(ctx,b,now){
   }
   E.lastDrawnLabels=drawn;
   var cue=$('cbn224ZoomCue');
-  if(cue)cue.classList.add('hidden');
+  if(cue)cue.classList.toggle('hidden',!(b.big&&!b.doneAt&&skip>unf*0.3));
 }
 
 function drawCelebrate(ctx,b,now){
@@ -1353,7 +1503,8 @@ function injectStyles(){
     '#cbn224 .cbn-chip.done{opacity:.68}'+
     '#cbn224 .cbn-chip small{font-size:.7rem;font-weight:700;opacity:.92;line-height:1.1}'+
     '#cbn224 .cbn-tip{margin:8px 0 0;font-size:.86rem;opacity:.85}'+
-    '.cbn224-frac-btn{margin-top:8px;display:inline-flex;align-items:center;gap:6px;font-weight:700}';
+    '#cbn224 .cbn-bigtag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:.68rem;font-weight:800;line-height:1.3;background:rgba(232,169,56,.3);border:1px solid rgba(150,100,20,.55)}'+
+    '#cbn224 .cbn-btn.on .cbn-bigtag{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.6)}';
   doc.head.appendChild(st);
 }
 
@@ -1394,16 +1545,14 @@ function renderScreenDom(){
   var b=curBoard();
   var st=boardStats(b);
   var boards=modeBoards(E.mode);
-  var backLabel=E.fromFractal?tr('Back to Fractal'):tr('Home');
 
   var modeHtml=
     '<button type="button" class="cbn-btn'+(E.mode==='glass'?' on':'')+'" data-cbn-mode="glass">'+esc(tr('Stained Glass'))+'</button>'+
-    '<button type="button" class="cbn-btn'+(E.mode==='art'?' on':'')+'" data-cbn-mode="art">'+esc(tr('48x48 Art'))+'</button>'+
-    '<button type="button" class="cbn-btn'+(E.mode==='fractal'?' on':'')+'" data-cbn-mode="fractal">'+esc(tr('Color your Fractal'))+'</button>';
+    '<button type="button" class="cbn-btn'+(E.mode==='art'?' on':'')+'" data-cbn-mode="art">'+esc(tr('48x48 Art'))+'</button>';
 
   var boardHtml='',i;
   for(i=0;i<boards.length;i++){
-    boardHtml+='<button type="button" class="cbn-btn'+(boards[i].id===E.boardId?' on':'')+'" data-cbn-board="'+esc(boards[i].id)+'">'+esc(tr(boards[i].name))+'</button>';
+    boardHtml+='<button type="button" class="cbn-btn'+(boards[i].id===E.boardId?' on':'')+'" data-cbn-board="'+esc(boards[i].id)+'">'+esc(tr(boards[i].name))+(boards[i].big?'<small class="cbn-bigtag">'+esc(tr('Big'))+' \u00b7 '+boards[i].n+'</small>':'')+'</button>';
   }
 
   var toolsHtml=
@@ -1433,7 +1582,7 @@ function renderScreenDom(){
   sec.innerHTML=
     '<div class="cbn-shell">'+
       '<div class="cbn-top">'+
-        '<button type="button" class="cbn-btn" data-cbn-act="back">\u2190 '+esc(backLabel)+'</button>'+
+        '<button type="button" class="cbn-btn" data-cbn-act="back">\u2190 '+esc(tr('Home'))+'</button>'+
         '<h2 class="cbn-title">'+esc(tr('Color by Number'))+'</h2>'+
         '<span class="cbn-prog" id="cbn224Prog">'+st.done+' / '+st.total+' ('+st.pct+'%)</span>'+
       '</div>'+
@@ -1448,7 +1597,7 @@ function renderScreenDom(){
           '<button type="button" class="cbn-btn" data-cbn-act="reset">'+esc(tr('Play Again'))+'</button>'+
         '</div>'+
       '</div>'+
-      (b.kind==='grid'?'<div class="cbn-zoomcue hidden" id="cbn224ZoomCue" role="status">'+esc(tr('Pinch or tap + to zoom in'))+'</div>':'')+
+      ((b.kind==='grid'||b.big)?'<div class="cbn-zoomcue hidden" id="cbn224ZoomCue" role="status">'+esc(tr('Pinch or tap + to zoom in'))+'</div>':'')+
       '<div class="cbn-chips" id="cbn224Chips">'+chipsHtml+'</div>'+
       '<p class="cbn-tip">'+esc(tr('Pick a color chip, then tap or drag across matching pieces.'))+'</p>'+
     '</div>';
@@ -1654,22 +1803,7 @@ function bindScreenEvents(sec){
     if(col!==null){E.active=parseInt(col,10)||0;updateUI();return;}
     var act=el.getAttribute('data-cbn-act');
     if(act==='back'){
-      var goFrac=E.fromFractal;
-      var fb=E.fractalBack;
-      E.fromFractal=false;
-      if(typeof root.show==='function'){
-        root.show(goFrac?'patterns':'hub');
-      }
-      if(goFrac){
-        try{
-          if(typeof patOpen106==='function')patOpen106('zoom');
-          if(fb&&root.IL181DEEP&&typeof root.IL181DEEP.goView==='function'){
-            setTimeout(function(){
-              try{root.IL181DEEP.goView(fb.cxQ,fb.cyQ,fb.spanQ);}catch(e){}
-            },60);
-          }
-        }catch(e){}
-      }
+      if(typeof root.show==='function')root.show('hub');
       return;
     }
     if(act==='zin'){zoomAt(1.35,E.w/2,E.h/2);return;}
@@ -1715,15 +1849,7 @@ function onResize(){
 }
 
 function openScreen(){
-  /* Restore saved custom fractal if any */
-  var st=loadStore();
-  if(!CUSTOM_FRACTAL&&st._customFractal&&isFinite(st._customFractal.cx)){
-    CUSTOM_FRACTAL={
-      id:'frac_custom',name:'Your Fractal',mode:'fractal',pal:PAL_FRACTAL,
-      cx:st._customFractal.cx,cy:st._customFractal.cy,span:st._customFractal.span,
-      it:300,k:2.9,ph:1
-    };
-  }
+  dropOldFractal();
   E.open=true;
   if(doc.body)doc.body.classList.add('cbn224-open');
   var b=curBoard();
@@ -1778,7 +1904,6 @@ function ensureHubTile(){
     btn.setAttribute('data-cbn224','1');
     btn.innerHTML=html;
     btn.addEventListener('click',function(){
-      E.fromFractal=false;
       if(typeof root.show==='function')root.show('cbn224');
     });
     var tiles=grid.querySelectorAll('.hubtile,button');
@@ -1794,100 +1919,6 @@ function ensureHubTile(){
     }
   }else{
     btn.innerHTML=html;
-  }
-}
-
-/* ---------- Entry Point 2: "Color this Fractal" inside Zoom a Fractal ---------- */
-function readLiveFractalView(){
-  var cx=-0.745,cy=0.113,span=0.05;
-  try{
-    if(root.IL181DEEP&&typeof root.IL181DEEP.exState==='function'){
-      var ex=root.IL181DEEP.exState();
-      if(ex&&ex.cxQ!=null&&ex.cyQ!=null&&ex.spanQ!=null){
-        var pcx=parseFloat(String(ex.cxQ)),pcy=parseFloat(String(ex.cyQ)),psp=parseFloat(String(ex.spanQ));
-        if(isFinite(pcx)&&isFinite(pcy)&&isFinite(psp)&&psp>0){
-          cx=pcx;cy=pcy;span=Math.max(1e-12,psp);
-          return {cx:cx,cy:cy,span:span};
-        }
-      }
-    }
-  }catch(e){}
-  try{
-    if(typeof PAT106==='object'&&PAT106&&PAT106.ex){
-      var px=PAT106.ex;
-      if(isFinite(px.cx)&&isFinite(px.cy)&&isFinite(px.span)&&px.span>0){
-        cx=px.cx;cy=px.cy;span=Math.max(1e-12,px.span);
-      }
-    }
-  }catch(e2){}
-  return {cx:cx,cy:cy,span:span};
-}
-
-function openFromFractal(cx,cy,span){
-  var rawQ=null;
-  try{
-    if(root.IL181DEEP&&typeof root.IL181DEEP.exState==='function'){
-      var exs=root.IL181DEEP.exState();
-      if(exs&&exs.cxQ!=null&&exs.cyQ!=null&&exs.spanQ!=null){
-        rawQ={cxQ:String(exs.cxQ),cyQ:String(exs.cyQ),spanQ:String(exs.spanQ)};
-      }
-    }
-  }catch(e){}
-  var v=(cx!=null&&cy!=null&&span!=null)?{cx:Number(cx),cy:Number(cy),span:Math.max(1e-12,Number(span))}:readLiveFractalView();
-  E.fractalBack=rawQ||{cxQ:String(v.cx),cyQ:String(v.cy),spanQ:String(v.span)};
-  CUSTOM_FRACTAL={
-    id:'frac_custom',name:'Your Fractal',mode:'fractal',pal:PAL_FRACTAL,
-    cx:v.cx,cy:v.cy,span:v.span,it:300,k:2.9,ph:1
-  };
-  /* Rebuild custom fractal board fresh for the new coordinates */
-  delete E.cache.frac_custom;
-  var st=loadStore();
-  delete st.frac_custom;
-  st._customFractal={cx:v.cx,cy:v.cy,span:v.span};
-  saveStore(st);
-  E.mode='fractal';
-  E.boardId='frac_custom';
-  E.fromFractal=true;
-  E.autoFit=true;E.hint=null;
-  if(typeof root.show==='function')root.show('cbn224');
-}
-
-function onMandelZoom(){
-  try{
-    if(typeof PAT106!=='object'||!PAT106||PAT106.unit!=='zoom')return false;
-    var ex=PAT106.ex;
-    var k=ex?((ex.kind==='zoom'?ex.fractal:ex.kind)||'mandel'):'mandel';
-    return k==='mandel';
-  }catch(e){return false;}
-}
-
-function mountFractalButton(){
-  var cv=$('patExCv');
-  if(!cv)return;
-  var card=cv.closest?cv.closest('.card'):$('patterns');
-  if(!card)card=$('patterns');
-  if(!card)return;
-  var old=card.querySelector('[data-cbn224-fractal="1"]');
-  if(!onMandelZoom()){
-    if(old&&old.parentNode)old.parentNode.removeChild(old);
-    return;
-  }
-  if(old){
-    old.textContent=tr('Color this Fractal');
-    return;
-  }
-  var btn=doc.createElement('button');
-  btn.type='button';
-  btn.className='p cbn224-frac-btn';
-  btn.setAttribute('data-cbn224-fractal','1');
-  btn.textContent=tr('Color this Fractal');
-  btn.addEventListener('click',function(){openFromFractal();});
-  var bmBox=card.querySelector('[data-bm223-box]');
-  if(bmBox&&bmBox.parentNode===card){
-    if(bmBox.nextSibling)card.insertBefore(btn,bmBox.nextSibling);
-    else card.appendChild(btn);
-  }else{
-    card.appendChild(btn);
   }
 }
 
@@ -1914,19 +1945,11 @@ function installHooks(){
       try{
         if(id!=='cbn224')closeScreen();
         if(id==='hub')ensureHubTile();
-        if(id==='patterns')setTimeout(mountFractalButton,40);
       }catch(e){}
       return r;
     };
   });
-  wrapFn('patOpen106',function(prev){
-    return function(){var r=prev.apply(this,arguments);try{setTimeout(mountFractalButton,40);}catch(e){}return r;};
-  });
-  wrapFn('patExDraw106',function(prev){
-    return function(){var r=prev.apply(this,arguments);try{mountFractalButton();}catch(e){}return r;};
-  });
   ensureHubTile();
-  mountFractalButton();
 }
 
 root.addEventListener('keydown',onKeyDown);
@@ -1950,8 +1973,7 @@ if(doc.readyState==='complete'){
 /* Public API for QA & integration */
 root.LAMP_CBN224={
   version:224,
-  open:function(){E.fromFractal=false;if(typeof root.show==='function')root.show('cbn224');},
-  openFromFractal:openFromFractal,
+  open:function(){if(typeof root.show==='function')root.show('cbn224');},
   getState:function(){
     var b=curBoard(),st=boardStats(b);
     return {
@@ -1959,8 +1981,7 @@ root.LAMP_CBN224={
       labelMode:E.labelMode,active:E.active,tool:E.tool,
       n:b.n,done:st.done,total:st.total,pct:st.pct,
       doneAt:b.doneAt,drawnLabels:E.lastDrawnLabels,colorsUsed:b.total.filter(function(c){return c>0;}).length,
-      view:{s:E.view.s,x:E.view.x,y:E.view.y},
-      customFractal:CUSTOM_FRACTAL?{cx:CUSTOM_FRACTAL.cx,cy:CUSTOM_FRACTAL.cy,span:CUSTOM_FRACTAL.span}:null
+      view:{s:E.view.s,x:E.view.x,y:E.view.y}
     };
   },
   boardPointFor:function(pieceIdx){
