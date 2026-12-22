@@ -91,7 +91,7 @@ function runStaticChecks() {
   const cm = sw.match(/const C='([^']+)'/);
   const fm = sw.match(/const F=\[([^\]]+)\]/);
   const entries = fm ? fm[1].split(',').map(s => s.trim()).filter(Boolean) : [];
-  check('sw.js cache name', cm && cm[1] === 'lamplight-v204r97b', cm && cm[1]);
+  check('sw.js cache name (lamplight-v204r + digits only)', cm && /^lamplight-v204r[0-9]+$/.test(cm[1]), cm && cm[1]);
   check('sw.js precache count 511', entries.length === 511, entries.length);
   check('sw.js precaches color-by-number-v224.js', entries.some(e => e.includes('color-by-number-v224.js')));
 

@@ -1,4 +1,4 @@
-/* color-by-number-v224.js (r97) - Lamplight Color by Number Studio.
+/* color-by-number-v224.js (r99) - Lamplight Color by Number Studio.
    Strictly ES5, zero dependencies, zero outside requests, offline-friendly.
    Three modes (Stained Glass first: 4 glowing windows; 48x48 Art: 3 storybook scenes;
    Color your Fractal: 4 Mandelbrot presets + live handoff from Zoom a Fractal).
@@ -16,6 +16,7 @@ var N=48;
 var TAU=Math.PI*2;
 var STORE_KEY='lamp_cbn_v1';
 
+var FILL_NIGHT='#3b353f',BACK_NIGHT='#1f1c22',FILL_DAY='#f6edd6',PANE_NIGHT='#3b353f',PANE_DAY='#f3e8cb';
 var NUMS=['1','2','3','4','5','6','7','8','9'];
 var LETS=['A','B','C','D','E','F','G','H','I'];
 var MATH=['1+0','1+1','2+1','2+2','3+2','3+3','4+3','5+3','5+4'];
@@ -224,6 +225,8 @@ var PAL_OWL=['#15153d','#4a3c8c','#1b4d4a','#8a5a3a','#f4e1b5','#ffc94a','#ee7d2
 var PAL_CAMP=['#12163a','#352e73','#1a4c42','#6b442b','#f7e5b7','#ffd04d','#f07829','#d94436','#5fa876'];
 var PAL_NOOK=['#1b1d45','#4c3f7a','#2c6158','#8c5634','#f5e2ba','#f5bd42','#d96b38','#c74d68','#87a86b'];
 var PAL_FRACTAL=['#0f0b2e','#2a1a6e','#52309a','#8d3fa8','#d04a8f','#f2706a','#ff9f4a','#ffcf5e','#fff0b0'];
+/* Double Spiral + Starburst: chip 1 draws the whole shape, so it gets a bright lagoon teal (not near-black) and is the colour the board opens on */
+var PAL_FRACTAL_SHAPE=['#17b5a3','#2a1a6e','#52309a','#8d3fa8','#d04a8f','#f2706a','#ff9f4a','#ffcf5e','#fff0b0'];
 
 /* ---------- Board definitions ---------- */
 var GLASS_BOARDS=[
@@ -239,9 +242,9 @@ var ART_BOARDS=[
 ];
 var FRACTAL_SPOTS=[
   {id:'frac_seahorse',name:'Seahorse Valley',mode:'fractal',pal:PAL_FRACTAL,cx:-0.745,cy:0.113,span:0.05,it:260,k:2.7,ph:0},
-  {id:'frac_spiral',name:'Double Spiral',mode:'fractal',pal:PAL_FRACTAL,cx:-0.7863,cy:-0.1463,span:0.008,it:1000,k:14,ph:0,slow:60},
+  {id:'frac_spiral',name:'Double Spiral',mode:'fractal',pal:PAL_FRACTAL_SHAPE,start:0,cx:-0.7863,cy:-0.1463,span:0.008,it:1000,k:14,ph:0,slow:60},
   {id:'frac_elephant',name:'Elephant Valley',mode:'fractal',pal:PAL_FRACTAL,cx:0.27,cy:0.005,span:0.08,it:260,k:2.8,ph:1},
-  {id:'frac_starburst',name:'Starburst',mode:'fractal',pal:PAL_FRACTAL,cx:-0.1011,cy:0.9563,span:0.08,it:500,k:10,ph:0,slow:22}
+  {id:'frac_starburst',name:'Starburst',mode:'fractal',pal:PAL_FRACTAL_SHAPE,start:0,cx:-0.1011,cy:0.9563,span:0.08,it:500,k:10,ph:0,slow:22}
 ];
 var CUSTOM_FRACTAL=null;
 
@@ -727,7 +730,9 @@ function buildFractalBoard(spot){
       }
     }
   }
-  return makeBoard(spot.id,'grid',idx,spot.pal||PAL_FRACTAL);
+  var fb=makeBoard(spot.id,'grid',idx,spot.pal||PAL_FRACTAL);
+  if(spot.start!=null)fb.start=spot.start;
+  return fb;
 }
 
 /* ---------- Persistence (localStorage lamp_cbn_v1 only) ---------- */
@@ -859,6 +864,53 @@ function boardStats(b){
   for(i=0;i<9;i++){tot+=b.total[i];dn+=b.done[i];}
   return {done:dn,total:tot,pct:tot?Math.round(dn*100/tot):0};
 }
+function hexContrast(h,fill){
+  var a=hexRgb(h),f=hexRgb(fill);
+  var l1=wcagLum(a[0],a[1],a[2]),l2=wcagLum(f[0],f[1],f[2]);
+  return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05);
+}
+function hexHsl(h){
+  var c=hexRgb(h),r=c[0]/255,g=c[1]/255,b=c[2]/255;
+  var mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn,hh=0,sat=0;
+  if(d>0){
+    sat=d/(1-Math.abs(2*l-1));
+    if(mx===r)hh=((g-b)/d+6)%6;else if(mx===g)hh=(b-r)/d+2;else hh=(r-g)/d+4;
+    hh*=60;
+  }
+  return {h:hh,s:sat,l:l};
+}
+/* A bright, well-populated colour to start on (never dark navy on a dark sheet, never gold on the gold shimmer) */
+function pickStartColor(b){
+  if(b.start!=null&&b.total[b.start]-b.done[b.start]>0)return b.start;
+  var night=isNight(),fill=night?FILL_NIGHT:FILL_DAY;
+  var minN=b.kind==='glass'?4:40;
+  var best=-1,bs=-1,i,hex,rem,ct,hs,sc,hue;
+  for(i=0;i<9;i++){
+    rem=b.total[i]-b.done[i];
+    if(rem<minN)continue;
+    hex=b.palette[i];
+    ct=hexContrast(hex,fill);
+    hs=hexHsl(hex);
+    hue=hs.h;
+    sc=Math.min(1,ct/(night?3:2.2))*Math.min(1,hs.s*1.25);
+    if(ct<(night?2.6:1.8))sc*=0.35;
+    if(!night&&hs.l<0.25)sc*=0.6;
+    if(hue>=28&&hue<=62)sc*=0.55;
+    sc*=0.7+0.3*Math.min(1,rem/(b.kind==='glass'?10:b.n*0.08));
+    if(sc>bs){bs=sc;best=i;}
+  }
+  if(best<0)return firstIncompleteColor(b,0);
+  return best;
+}
+function boardStarted(b){
+  var i;
+  for(i=0;i<9;i++)if(b.done[i]>0)return true;
+  return false;
+}
+function startColorFor(b){
+  if(boardStarted(b))return firstIncompleteColor(b,0);
+  return pickStartColor(b);
+}
 function firstIncompleteColor(b,startFrom){
   var i,c;
   for(i=0;i<9;i++){
@@ -966,6 +1018,9 @@ function paintAt(sx,sy,now){
 }
 
 function findNextHint(){
+  if(!E.w||!E.h)resizeCanvas();
+  if(!E.w||!E.h)return;
+  sanitizeView();
   var b=curBoard();
   if(b.done[E.active]>=b.total[E.active]){
     E.active=firstIncompleteColor(b,0);
@@ -1016,7 +1071,7 @@ function drawGrid(ctx,b,now){
   ctx.save();
   ctx.translate(v.x,v.y);
   ctx.scale(s,s);
-  ctx.fillStyle=night?'#1f1c42':'#f6edd6';
+  ctx.fillStyle=night?FILL_NIGHT:FILL_DAY;
   ctx.fillRect(0,0,N,N);
   var y,x,i,age,t;
   for(y=0;y<N;y++){
@@ -1109,7 +1164,7 @@ function drawGlass(ctx,b,now){
         ctx.fill();
       }
     }else{
-      ctx.fillStyle=night?'#2b295a':'#f3e8cb';
+      ctx.fillStyle=night?PANE_NIGHT:PANE_DAY;
       ctx.fill();
       if(b.idx[i]===E.active){
         var sh=reducedMotion()?0.45:(0.3+0.24*Math.sin(pulse+i*0.9));
@@ -1221,28 +1276,48 @@ function drawHint(ctx,now){
   ctx.restore();
 }
 
+function goodNum(v){return typeof v==='number'&&isFinite(v);}
+function sanitizeView(){
+  var v=E.view,g=E.goal;
+  if(!goodNum(v.s)||!goodNum(v.x)||!goodNum(v.y)||v.s<=0||!goodNum(g.s)||!goodNum(g.x)||!goodNum(g.y)||g.s<=0){
+    E.view={s:10,x:0,y:0};E.goal={s:10,x:0,y:0};
+    fitView(true);
+  }
+}
+function stopLoop(){
+  if(E.raf){root.cancelAnimationFrame(E.raf);E.raf=0;}
+}
+function startLoop(){
+  stopLoop();
+  if(E.open)E.raf=root.requestAnimationFrame(drawFrame);
+}
 function drawFrame(){
+  E.raf=0;
   if(!E.open||!E.ctx||!E.cv)return;
-  var now=Date.now();
-  /* Smooth camera interpolation */
-  var k=0.25;
-  E.view.s+=(E.goal.s-E.view.s)*k;
-  E.view.x+=(E.goal.x-E.view.x)*k;
-  E.view.y+=(E.goal.y-E.view.y)*k;
-
-  var ctx=E.ctx,night=isNight();
-  ctx.save();
-  ctx.setTransform(E.dpr,0,0,E.dpr,0,0);
-  ctx.fillStyle=night?'#141530':'#efe3c8';
-  ctx.fillRect(0,0,E.w,E.h);
-
-  var b=curBoard();
-  if(b.kind==='glass')drawGlass(ctx,b,now);
-  else drawGrid(ctx,b,now);
-  if(b.doneAt)drawCelebrate(ctx,b,now);
-  drawHint(ctx,now);
-  ctx.restore();
+  /* schedule first: one bad frame must never end the loop */
   E.raf=root.requestAnimationFrame(drawFrame);
+  try{
+    sanitizeView();
+    var now=Date.now();
+    /* Smooth camera interpolation */
+    var k=0.25;
+    E.view.s+=(E.goal.s-E.view.s)*k;
+    E.view.x+=(E.goal.x-E.view.x)*k;
+    E.view.y+=(E.goal.y-E.view.y)*k;
+
+    var ctx=E.ctx,night=isNight();
+    ctx.setTransform(E.dpr,0,0,E.dpr,0,0);
+    ctx.fillStyle=night?BACK_NIGHT:'#efe3c8';
+    ctx.fillRect(0,0,E.w,E.h);
+
+    var b=curBoard();
+    if(b.kind==='glass')drawGlass(ctx,b,now);
+    else drawGrid(ctx,b,now);
+    if(b.doneAt)drawCelebrate(ctx,b,now);
+    drawHint(ctx,now);
+  }catch(e){
+    try{E.ctx.setTransform(E.dpr,0,0,E.dpr,0,0);}catch(e2){}
+  }
 }
 
 /* ---------- Styles ---------- */
@@ -1268,9 +1343,9 @@ function injectStyles(){
     '#cbn224 canvas.cbn-cv{display:block;width:100%;height:100%;touch-action:none}'+
     '#cbn224 .cbn-banner{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(28,24,48,.94);color:#fff6dc;padding:12px 16px;border-radius:16px;border:2px solid #ffd166;box-shadow:0 8px 28px rgba(0,0,0,.38);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;max-width:92%;z-index:4}'+
     '#cbn224 .cbn-banner.hidden{display:none}'+
-    '#cbn224 .cbn-zoomcue{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(43,32,21,.92);color:#fff9ec;padding:6px 12px;border-radius:999px;font-size:.82rem;font-weight:700;pointer-events:none;white-space:nowrap;box-shadow:0 3px 12px rgba(0,0,0,.22);border:1px solid rgba(255,214,120,.55);z-index:3}'+
+    '#cbn224 .cbn-zoomcue{box-sizing:border-box;display:block;width:fit-content;max-width:100%;min-height:32px;margin:8px auto 0;padding:6px 14px;border-radius:999px;font-size:.84rem;font-weight:700;line-height:1.25;text-align:center;pointer-events:none;background:#2b2015;color:#fff9ec;box-shadow:0 2px 8px rgba(0,0,0,.18);border:1px solid rgba(255,214,120,.55)}'+
     'html[data-look-theme="dark"] #cbn224 .cbn-zoomcue,html[data-look-theme="contrast"] #cbn224 .cbn-zoomcue,body.night76 #cbn224 .cbn-zoomcue{background:rgba(24,26,56,.94);color:#fff6dc;border-color:#ffd166}'+
-    '#cbn224 .cbn-zoomcue.hidden{display:none}'+
+    '#cbn224 .cbn-zoomcue.hidden{visibility:hidden}'+
     '#cbn224 .cbn-chips{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px;margin-top:10px}'+
     '@media (max-width:600px){#cbn224{padding:6px 6px 20px}#cbn224 .cbn-shell{padding:8px 9px}#cbn224 .cbn-row{flex-wrap:wrap;gap:5px;margin-bottom:6px}#cbn224 .cbn-btn{padding:6px 9px;font-size:.84rem;min-height:44px;min-width:44px}#cbn224 .cbn-stage{height:min(360px,50vh)}#cbn224 .cbn-chips{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:8px}#cbn224 .cbn-chip{min-height:44px;font-size:.88rem}}'+
     '#cbn224 .cbn-chip{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:48px;border-radius:12px;border:3px solid rgba(0,0,0,.22);font-weight:800;font-size:.95rem;cursor:pointer;padding:4px 2px;transition:transform .12s,box-shadow .12s}'+
@@ -1367,13 +1442,13 @@ function renderScreenDom(){
       '<div class="cbn-row" id="cbn224Tools">'+toolsHtml+'</div>'+
       '<div class="cbn-stage" id="cbn224Stage">'+
         '<canvas class="cbn-cv" id="cbn224Cv"></canvas>'+
-        '<div class="cbn-zoomcue hidden" id="cbn224ZoomCue">'+esc(tr('Pinch or tap + to zoom in'))+'</div>'+
         '<div class="cbn-banner'+(b.doneAt?'':' hidden')+'" id="cbn224Banner">'+
           '<strong>'+esc(tr('Completed!'))+' '+esc(tr('Your picture is glowing!'))+'</strong>'+
           '<button type="button" class="cbn-btn on" data-cbn-act="next">'+esc(tr('Next Board'))+'</button>'+
           '<button type="button" class="cbn-btn" data-cbn-act="reset">'+esc(tr('Play Again'))+'</button>'+
         '</div>'+
       '</div>'+
+      (b.kind==='grid'?'<div class="cbn-zoomcue hidden" id="cbn224ZoomCue" role="status">'+esc(tr('Pinch or tap + to zoom in'))+'</div>':'')+
       '<div class="cbn-chips" id="cbn224Chips">'+chipsHtml+'</div>'+
       '<p class="cbn-tip">'+esc(tr('Pick a color chip, then tap or drag across matching pieces.'))+'</p>'+
     '</div>';
@@ -1445,6 +1520,25 @@ function resizeCanvas(){
   else clampGoal();
 }
 
+function endPtr(ev){
+  if(!E.pointers[ev.pointerId])return;
+  delete E.pointers[ev.pointerId];
+  var keys=Object.keys(E.pointers);
+  E.ptrCount=keys.length;
+  if(E.ptrCount<2)E.pinch=null;
+  if(E.ptrCount===0){
+    E.painting=false;E.panning=false;E.last=null;E.lastB=null;
+    if(E.dirtySave){
+      persistBoardProgress(curBoard());
+      E.dirtySave=false;
+    }
+  }
+}
+/* Drop every half-finished touch/drag/pinch (tab switch, window blur, leaving the screen) */
+function clearGestures(){
+  E.pointers={};E.ptrCount=0;E.pinch=null;
+  E.painting=false;E.panning=false;E.last=null;E.lastB=null;E.space=false;
+}
 function setupCanvas(){
   resizeCanvas();
   var cv=$('cbn224Cv');
@@ -1460,6 +1554,8 @@ function setupCanvas(){
   cv.addEventListener('pointerdown',function(ev){
     if(ev.button&&ev.button!==0)return;
     try{cv.setPointerCapture(ev.pointerId);}catch(e){}
+    /* a primary pointer going down means every earlier one is gone (its up/cancel never reached us) */
+    if(ev.isPrimary!==false){E.pointers={};E.ptrCount=0;E.pinch=null;E.painting=false;E.panning=false;}
     var pt=relPt(ev);
     E.pointers[ev.pointerId]=pt;
     var keys=ptrKeys();
@@ -1513,21 +1609,9 @@ function setupCanvas(){
     }
   });
 
-  function endPtr(ev){
-    delete E.pointers[ev.pointerId];
-    var keys=ptrKeys();
-    E.ptrCount=keys.length;
-    if(E.ptrCount<2)E.pinch=null;
-    if(E.ptrCount===0){
-      E.painting=false;E.panning=false;E.last=null;E.lastB=null;
-      if(E.dirtySave){
-        persistBoardProgress(curBoard());
-        E.dirtySave=false;
-      }
-    }
-  }
   cv.addEventListener('pointerup',endPtr);
   cv.addEventListener('pointercancel',endPtr);
+  cv.addEventListener('lostpointercapture',endPtr);
   cv.addEventListener('wheel',function(ev){
     ev.preventDefault();
     var pt=relPt(ev);
@@ -1548,7 +1632,7 @@ function bindScreenEvents(sec){
       var list=modeBoards(mode);
       E.boardId=list[0].id;
       var b=curBoard();
-      E.active=firstIncompleteColor(b,0);
+      E.active=startColorFor(b);
       E.autoFit=true;E.hint=null;
       renderScreenDom();
       return;
@@ -1557,7 +1641,7 @@ function bindScreenEvents(sec){
     if(bid){
       E.boardId=bid;
       var b2=curBoard();
-      E.active=firstIncompleteColor(b2,0);
+      E.active=startColorFor(b2);
       E.autoFit=true;E.hint=null;
       renderScreenDom();
       return;
@@ -1597,7 +1681,7 @@ function bindScreenEvents(sec){
       for(i=0;i<b3.n;i++){b3.filled[i]=0;b3.fillT[i]=0;}
       for(i=0;i<9;i++)b3.done[i]=0;
       b3.doneAt=0;E.hint=null;
-      E.active=firstIncompleteColor(b3,0);
+      E.active=startColorFor(b3);
       persistBoardProgress(b3);
       updateUI();
       return;
@@ -1608,7 +1692,7 @@ function bindScreenEvents(sec){
       var nxt=list2[(idx+1)%list2.length];
       E.boardId=nxt.id;
       var b4=curBoard();
-      E.active=firstIncompleteColor(b4,0);
+      E.active=startColorFor(b4);
       E.autoFit=true;E.hint=null;
       renderScreenDom();
       return;
@@ -1624,7 +1708,10 @@ function onKeyUp(ev){
   if(ev.code==='Space')E.space=false;
 }
 function onResize(){
-  if(E.open)resizeCanvas();
+  if(!E.open)return;
+  resizeCanvas();
+  sanitizeView();
+  if(!E.raf)startLoop();
 }
 
 function openScreen(){
@@ -1640,19 +1727,40 @@ function openScreen(){
   E.open=true;
   if(doc.body)doc.body.classList.add('cbn224-open');
   var b=curBoard();
-  E.active=firstIncompleteColor(b,E.active);
+  E.active=boardStarted(b)?firstIncompleteColor(b,E.active):pickStartColor(b);
+  clearGestures();
   renderScreenDom();
-  if(E.raf)root.cancelAnimationFrame(E.raf);
-  E.raf=root.requestAnimationFrame(drawFrame);
+  startLoop();
 }
 
 function closeScreen(){
   if(!E.open)return;
   E.open=false;
   if(doc.body)doc.body.classList.remove('cbn224-open');
-  E.space=false;E.painting=false;E.panning=false;
+  clearGestures();
+  E.hint=null;
   if(E.dirtySave){persistBoardProgress(curBoard());E.dirtySave=false;}
-  if(E.raf){root.cancelAnimationFrame(E.raf);E.raf=0;}
+  stopLoop();
+}
+/* The tab/window went away: keep the screen open, save, drop stuck gestures and pause the loop */
+function onAway(){
+  if(!E.open)return;
+  clearGestures();
+  if(E.dirtySave){try{persistBoardProgress(curBoard());}catch(e){}E.dirtySave=false;}
+  stopLoop();
+}
+function screenShown(){
+  var sec=$('cbn224');
+  return !!(sec&&!sec.classList.contains('hidden'));
+}
+/* Back in the tab/window: re-measure the canvas, repair the view and restart the loop */
+function onBack(){
+  if(!E.open)return;
+  if(!screenShown()){closeScreen();return;}
+  clearGestures();
+  resizeCanvas();
+  sanitizeView();
+  startLoop();
 }
 
 /* ---------- Entry Point 1: Hub Tile ---------- */
@@ -1825,8 +1933,13 @@ root.addEventListener('keydown',onKeyDown);
 root.addEventListener('keyup',onKeyUp);
 root.addEventListener('resize',onResize);
 root.addEventListener('orientationchange',function(){setTimeout(onResize,80);});
-doc.addEventListener('visibilitychange',function(){if(doc.hidden)closeScreen();});
-root.addEventListener('pagehide',closeScreen);
+doc.addEventListener('visibilitychange',function(){if(doc.hidden)onAway();else onBack();});
+root.addEventListener('pagehide',onAway);
+root.addEventListener('pageshow',onBack);
+root.addEventListener('blur',function(){if(E.open)clearGestures();});
+root.addEventListener('focus',onBack);
+root.addEventListener('pointerup',endPtr,true);
+root.addEventListener('pointercancel',endPtr,true);
 
 if(doc.readyState==='complete'){
   setTimeout(installHooks,0);
