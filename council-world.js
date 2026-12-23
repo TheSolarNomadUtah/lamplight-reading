@@ -6,7 +6,7 @@ var next=make(prev);next[mark]=1;next._lpPrev=prev;obj[name]=next;return true}
 function en(){try{return typeof LANG!=='string'||LANG==='en'}catch(e){return true}}
 var FIX={ /* Pi, council_plan_math_review_2026-12-06.md 2.5 */
 river:'Small streams join into bigger ones, like tree branches meeting in the trunk.',
-cochlea:"The inner ear's cochlea is coiled like a snail shell. Different parts hear high and low sounds.",
+cochlea:"A young fern frond uncurls in a tight spiral as it grows.",
 ocean:'Wind blowing over the ocean makes waves.',
 treeb:'A tree branches so its leaves spread out to catch light.',
 sunflower:'Many sunflower heads show two families of spirals, with counts like 34 and 55.'

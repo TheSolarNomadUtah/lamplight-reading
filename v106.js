@@ -358,7 +358,7 @@ spirals:{title:['Spirals','Espirales'],items:[
 {id:'hurricane',src:'noaa.gov',en:{t:'A hurricane',c:'A hurricane forms a spiral of clouds and rain around a calm eye.'},es:{t:'Un huracán',c:'Un huracán forma una espiral de nubes y lluvia alrededor de un ojo en calma.'}},
 {id:'nautilus',src:'britannica.com',en:{t:'A nautilus shell',c:'A nautilus shell grows in a smooth spiral, so each new chamber is a little larger than the last.'},es:{t:'Una concha de nautilo',c:'Una concha de nautilo crece en una espiral suave, y cada cámara nueva es un poco más grande que la anterior.'}},
 {id:'sunflower',src:'si.edu',en:{t:'Sunflower seeds',c:'Many sunflower heads show two families of spirals, and the counts are often Fibonacci numbers such as 34 and 55.'},es:{t:'Semillas de girasol',c:'En muchas cabezas de girasol se ven dos familias de espirales, y las cuentas suelen ser números de Fibonacci, como 34 y 55.'}},
-{id:'cochlea',src:'britannica.com',en:{t:'The inner ear',c:'The cochlea of the inner ear is shaped like a spiral, which helps us hear high and low sounds.'},es:{t:'El oído interno',c:'La cóclea del oído interno tiene forma de espiral, y eso ayuda a oír sonidos agudos y graves.'}}
+{id:'cochlea',src:'britannica.com',en:{t:'A curled fern',c:'A young fern frond uncurls in a tight spiral as it grows.'},es:{t:'Un helecho enrollado',c:'Una hoja joven de helecho se desenrolla en espiral al crecer.'}}
 ]},
 branching:{title:['Branching','Ramificaciones'],items:[
 {id:'treeb',src:'britannica.com',en:{t:'A tree',c:'A tree branches so its leaves can find the light.'},es:{t:'Un árbol',c:'Un árbol se ramifica para que sus hojas encuentren la luz.'}},
