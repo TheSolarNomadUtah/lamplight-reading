@@ -99,7 +99,7 @@ async function statics() {
   check('index.html loads module', idx.indexOf('src="' + MOD + '"') > 0);
   const sw = rd('sw.js');
   const cn = /const C='([^']+)'/.exec(sw);
-  check('sw.js cache lamplight-v204r103 (digits-only)', !!cn && cn[1] === 'lamplight-v204r103' && /^lamplight-v\d+r\d+$/.test(cn[1]), cn && cn[1]);
+  check('sw.js cache lamplight-v204r104 (digits-only)', !!cn && cn[1] === 'lamplight-v204r104' && /^lamplight-v\d+r\d+$/.test(cn[1]), cn && cn[1]);
   check('sw.js precaches module', sw.indexOf("'" + MOD + "'") > 0);
   let swok = false; try { const ctx = { self: { addEventListener() {}, skipWaiting() {}, clients: {} }, caches: {}, console, URL, Promise, fetch() {} }; ctx.self.self = ctx.self; vm.createContext(ctx); vm.runInContext(sw, ctx); swok = true; } catch (e) { swok = false; }
   check('sw.js SW_EVAL_OK', swok);
@@ -223,6 +223,77 @@ async function extras(base) {
   await S.ctx.close();
 }
 
+/* QA r103 fixes: 10 consecutive reloads with lum_fib_cons saved, and egg-state picker. */
+async function reloadStress(base) {
+  const S = await session(base, 390, 844, 'warm', 'en', 'stress', { look: 'lum_fib_cons' });
+  const p = S.page;
+  for (let i = 1; i <= 10; i++) {
+    await p.reload(); await p.waitForFunction(() => typeof show === 'function', { timeout: 60000 }); await p.waitForTimeout(4500);
+    await p.waitForFunction(() => typeof LAMP_LUMINOUS225 === 'object' && LAMP_LUMINOUS225.ready(), { timeout: 20000 }).catch(() => {});
+    await go(p, 'hub');
+    const hs = await heroSig(p, '#hub');
+    const rings = await p.evaluate(() => [...document.querySelectorAll('#hub .cm-rings')].filter(x => getComputedStyle(x).display !== 'none' && x.getClientRects().length).length);
+    check('reload stress ' + i + '/10: saved lum_fib_cons kept', (await saved(p)) === 'lum_fib_cons', await saved(p));
+    check('reload stress ' + i + '/10: Home shows luminous art', !!hs && hs.lum === 'lum_fib_cons', hs && hs.lum);
+    check('reload stress ' + i + '/10: 0 visible classic .cm-rings on Home', rings === 0, rings);
+    await go(p, 'look');
+    await p.waitForTimeout(600);
+    const pi = await pickerInfo(p);
+    const hostVisible = await p.evaluate(() => [...document.querySelectorAll('#look [data-look147]')].filter(h => h.getBoundingClientRect().width > 0).length);
+    check('reload stress ' + i + '/10: Looks picker host present on Look & feel', !!pi && hostVisible >= 1, { pi: !!pi, hostVisible });
+    check('reload stress ' + i + '/10: 3 classic tiles visible', !!pi && pi.base.length === 3 && ['inner', 'constellation', 'glass'].every(x => pi.base.some(b => b.id === x)), pi && pi.base);
+    check('reload stress ' + i + '/10: 4 luminous tiles visible with art', !!pi && pi.lum.length === 4 && LOOKS.every(x => pi.lum.some(b => b.id === x)) && pi.lum.every(b => b.art && b.bw > 0), pi && pi.lum.map(b => b.id + (b.art ? '' : ':noart')));
+    check('reload stress ' + i + '/10: lum_fib_cons tile pressed', !!pi && pi.lum.some(b => b.id === 'lum_fib_cons' && b.pressed === 'true'), pi && pi.lum.map(b => b.id + '=' + b.pressed));
+    if (SHOTS && (i === 1 || i === 10)) {
+      await p.evaluate(() => { const h = [...document.querySelectorAll('#look [data-look147]')].find(h => h.getBoundingClientRect().width > 0); if (h) h.scrollIntoView({ block: 'center' }); });
+      await p.waitForTimeout(300);
+      await p.screenshot({ path: path.join(SHOTS, 'reload-stress-' + i + '-look-390-warm-en.png') });
+      await go(p, 'hub'); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(400);
+      await p.screenshot({ path: path.join(SHOTS, 'reload-stress-' + i + '-home-390-warm-en.png') });
+    }
+  }
+  // after the 10 reloads the kid can still go back to Classic from the picker
+  await go(p, 'look');
+  const inner = p.locator('[data-il-look147="inner"]').locator('visible=true').first();
+  let clicked = true; try { await inner.click({ timeout: 10000 }); } catch (e) { clicked = false; }
+  await p.waitForTimeout(1000);
+  check('reload stress: Classic (Inner light) reachable and clears luminous after 10 reloads', clicked && (await saved(p)) === '', { clicked, saved: await saved(p) });
+  await S.ctx.close();
+
+  // Simulated missing base Looks card (the bad-reload state): the module must rebuild it.
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: 'block' });
+  await ctx.addInitScript(seed('warm', 'en', { look: 'lum_fib_cons' }));
+  await ctx.addInitScript(() => { if (window !== top) return; const kill = () => { const c = document.querySelector('#look [data-look147-card]'); if (c && !c.hasAttribute('data-lum225-restored')) c.remove(); }; document.addEventListener('DOMContentLoaded', () => { kill(); new MutationObserver(kill).observe(document.documentElement, { childList: true, subtree: true }); }); });
+  const q = await ctx.newPage();
+  q.on('pageerror', e => errs.push('sim: ' + String(e).slice(0, 200)));
+  await q.goto(base + '/index.html'); await q.waitForTimeout(4500);
+  await go(q, 'hub');
+  const rings2 = await q.evaluate(() => [...document.querySelectorAll('#hub .cm-rings')].filter(x => getComputedStyle(x).display !== 'none' && x.getClientRects().length).length);
+  check('simulated lost base Looks card: 0 visible classic .cm-rings on Home', rings2 === 0, rings2);
+  await go(q, 'look'); await q.waitForTimeout(800);
+  const ps = await pickerInfo(q);
+  check('simulated lost base Looks card: Looks picker rebuilt', !!ps && (await q.evaluate(() => !!document.querySelector('#look [data-lum225-restored] [data-look147]'))), ps && { base: ps.base.length, lum: ps.lum.length });
+  check('simulated lost base Looks card: 3 classic + 4 luminous tiles', !!ps && ps.base.length === 3 && ps.lum.length === 4 && ps.lum.every(b => b.art), ps && { base: ps.base.length, lum: ps.lum.length });
+  if (SHOTS) { await q.evaluate(() => { const h = document.querySelector('#look [data-look147]'); if (h) h.scrollIntoView({ block: 'center' }); }); await q.waitForTimeout(300); await q.screenshot({ path: path.join(SHOTS, 'rebuilt-looks-card-390-warm-en.png') }); }
+  await q.evaluate(() => { const b = document.querySelector('#look [data-il-look147="inner"]'); if (b) b.click(); }); await q.waitForTimeout(1200);
+  check('simulated lost base Looks card: rebuilt Classic tile works (clears luminous)', (await saved(q)) === '', await saved(q));
+  await ctx.close();
+}
+
+async function eggPicker(base) {
+  for (const lang of ['en', 'es']) {
+    const S = await session(base, 390, 844, 'warm', lang, 'eggpick-' + lang, { egg: true });
+    const p = S.page;
+    await go(p, 'look'); await p.waitForTimeout(1500);
+    const r = await p.evaluate(() => ({ host: document.querySelectorAll('#look [data-look147]').length, base: document.querySelectorAll('#look [data-il-look147]').length, head: document.querySelectorAll('[data-lum225-head]').length, lum: document.querySelectorAll('[data-lum225-look]').length, headingText: [...document.querySelectorAll('#look *')].filter(e => e.children.length === 0 && /Luminous looks for|Aspectos luminosos/.test(e.textContent || '')).length }));
+    check('egg ' + lang + ': classic Looks row still present', r.host >= 1 && r.base === 3, r);
+    check('egg ' + lang + ': no luminous heading while Ripple Turtle is an egg', r.head === 0 && r.headingText === 0, r);
+    check('egg ' + lang + ': 0 luminous tiles while Ripple Turtle is an egg', r.lum === 0, r);
+    if (SHOTS && lang === 'en') { await p.evaluate(() => { const h = document.querySelector('#look [data-look147]'); if (h) h.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(300); await p.screenshot({ path: path.join(SHOTS, 'egg-look-picker-390-warm-en.png') }); }
+    await S.ctx.close();
+  }
+}
+
 async function upgrade() {
   const tmp = fs.mkdtempSync('/tmp/lum103-up-');
   const oldDir = path.join(tmp, 'old'), serveDir = path.join(tmp, 'serve');
@@ -242,12 +313,12 @@ async function upgrade() {
     const fBefore = await friends(p);
     dir = ROOT;
     await p.evaluate(() => navigator.serviceWorker.getRegistration().then(r => r && r.update())).catch(() => {});
-    for (let i = 0; i < 90; i++) { keys = await p.evaluate(() => caches.keys()); if (keys.includes('lamplight-v204r103')) break; await p.waitForTimeout(1000); if (i === 5) await p.reload().catch(() => {}); }
+    for (let i = 0; i < 90; i++) { keys = await p.evaluate(() => caches.keys()); if (keys.includes('lamplight-v204r104')) break; await p.waitForTimeout(1000); if (i === 5) await p.reload().catch(() => {}); }
     await p.reload().catch(() => {}); await p.waitForTimeout(3500);
     for (let i = 0; i < 30; i++) { keys = await p.evaluate(() => caches.keys()); if (!keys.includes('lamplight-v204r102')) break; await p.waitForTimeout(1000); }
-    check('upgrade: r103 cache installed', keys.includes('lamplight-v204r103'), keys);
+    check('upgrade: r104 cache installed', keys.includes('lamplight-v204r104'), keys);
     check('upgrade: r102 cache pruned', !keys.includes('lamplight-v204r102'), keys);
-    check('upgrade: module precached in r103', await p.evaluate(async () => { const c = await caches.open('lamplight-v204r103'); const ks = await c.keys(); return ks.some(k => /luminous-companions-v225\.js/.test(k.url)); }));
+    check('upgrade: module precached in r104', await p.evaluate(async () => { const c = await caches.open('lamplight-v204r104'); const ks = await c.keys(); return ks.some(k => /luminous-companions-v225\.js/.test(k.url)); }));
     await p.waitForFunction(() => typeof LAMP_LUMINOUS225 === 'object', { timeout: 20000 }).catch(() => {});
     await go(p, 'look'); await p.waitForTimeout(1500);
     const tile = await p.$('[data-lum225-look="lum_vor_glass"]');
@@ -280,6 +351,8 @@ async function upgrade() {
     await engineChecks(base);
     for (const [w, h] of [[390, 844], [1280, 800]]) for (const theme of ['warm', 'dark']) for (const lang of ['en', 'es']) await cell(base, w, h, theme, lang);
     await extras(base);
+    await reloadStress(base);
+    await eggPicker(base);
     await upgrade();
   } catch (e) { check('gate ran to the end without crashing', false, String(e && e.stack || e).slice(0, 600)); }
   finally { await browser.close(); srv.close(); }

@@ -139,6 +139,7 @@ return '<svg class="lamp73-svg lum225-badge" viewBox="0 0 100 100" width="88" he
 function syncPicker(host){
 var tiles=host.querySelector('.lookTiles147');if(!tiles)return;
 var kind=previewKindForPicker();
+if(kind&&eggKind(kind))kind='';
 var box=host.querySelector('[data-lum225-pick]');
 if(!kind){if(box)box.parentNode.removeChild(box);var hd0=host.querySelector('[data-lum225-head]');if(hd0)hd0.parentNode.removeChild(hd0);return;}
 ensureBuilt();
@@ -191,16 +192,101 @@ saveLook(kind,b.getAttribute('data-lum225-look'));ensureBuilt();rerenderPickers(
 var e=t.closest('[data-il-look147]');
 if(e){var k2=previewKindForPicker();if(k2&&savedLook(k2)){saveLook(k2,'');setTimeout(rerenderPickers,0);}}
 }
+/* Bug 1 (QA r103): the base Looks card on Look & feel is added only by the renderLook after-hook in v147-164.js.
+   That hook can be missing from the renderLook / RENDER.look chain on some loads (a later boot re-points renderLook at a
+   RENDER.look wrapper installed before v147), so the whole Looks card is absent for that page's lifetime and the luminous
+   tiles, which live inside it, never mount. Rebuild the same card from the base picker builder (friendPickerHTML101 carries
+   the v147 Looks row) whenever Look & feel is rendered without it, and keep the after-hook on both renderLook and RENDER.look. */
+var LOOKS147=['inner','constellation','glass'],LABELS147={inner:'Inner light',constellation:'Constellation',glass:'Stained glass'};
+var ensuring=false;
+function tr147(s){try{if(typeof gT==='function')return gT(s)}catch(e){}return s;}
+function baseRow147(pid){
+var row=null;
+try{if(typeof friendPickerHTML101==='function'){var t=document.createElement('div');t.innerHTML=friendPickerHTML101(pid);row=t.querySelector('[data-look147]');if(row&&row.parentNode)row.parentNode.removeChild(row);}}catch(e){row=null;}
+if(row&&row.querySelector('[data-il-look147]'))return row;
+var kind='turtle',stage=1,cur='inner';
+try{if(typeof friendActive101==='function')kind=canonKind(friendActive101(pid))||'turtle'}catch(e){}
+if(kind!=='turtle'&&kind!=='owl'&&kind!=='moth')kind='owl';
+try{if(typeof IL147==='object'&&IL147&&typeof IL147.load==='function')cur=IL147.load(pid)||'inner'}catch(e){}
+try{var st=typeof friendState101==='function'?friendState101(kind,pid):null;if(st&&typeof lampViewStage74==='function')stage=lampViewStage74(st);else if(st&&st.stage)stage=st.stage}catch(e){}
+var tiles='';
+for(var i=0;i<LOOKS147.length;i++){var id=LOOKS147[i],on=cur===id,nm=esc(tr147(LABELS147[id])),inner='',lazy='';
+if(id==='glass'||id==='constellation')lazy=' data-il-lazy-look="'+id+'" data-il-lazy-kind="'+kind+'" data-il-lazy-stage="'+stage+'"';
+else{try{if(typeof IL119==='object'&&typeof IL119.art==='function')inner=IL119.art(kind,stage,{look:id})||''}catch(e){inner=''}}
+tiles+='<button type="button" class="'+(on?'on':'')+'" data-il-look147="'+id+'" aria-pressed="'+(on?'true':'false')+'" aria-label="'+nm+'">'+
+'<svg class="lamp73-svg" viewBox="0 0 100 100" width="100" height="100" aria-hidden="true" focusable="false"'+lazy+'><circle class="lamp73-plate" cx="50" cy="50" r="47" fill="#fff2d8" stroke="#72583f" stroke-width="2"/><g class="lamp73-ink">'+inner+'</g></svg><span class="kline">'+nm+'</span></button>';}
+row=document.createElement('div');row.className='lookPick147';row.setAttribute('data-look147','1');
+row.innerHTML='<div class="lookTiles147">'+tiles+'</div><p class="soft">'+esc(tr147('These looks are for Shell, Owl, and Moth.'))+'</p>';
+return row;
+}
+function bindRow147(host,pid){
+if(!host||host._il147)return;host._il147=1;
+host.addEventListener('click',function(ev){
+var b=ev.target.closest&&ev.target.closest('[data-il-look147]');if(!b)return;ev.preventDefault();
+var id=b.getAttribute('data-il-look147');
+function apply(){try{if(typeof IL147==='object'&&IL147&&typeof IL147.save==='function')IL147.save(id,pid)}catch(e){}
+try{var card=document.querySelector('[data-friends101]');if(card&&typeof friendPickerHTML101==='function'&&typeof friendPickerAttach101==='function'){card.outerHTML=friendPickerHTML101(pid);friendPickerAttach101();}}catch(e){}
+refreshAll();
+try{var look=document.getElementById('look');if(look&&!look.classList.contains('hidden')&&typeof renderLook==='function')renderLook()}catch(e){}
+try{ensureLookCard()}catch(e){}}
+if(typeof IL159==='object'&&typeof IL159.ensure==='function'&&(id==='glass'||id==='constellation'))IL159.ensure(id).then(apply,apply);else apply();
+});
+}
+function ensureLookCard(){
+if(ensuring)return;
+var root=document.getElementById('look');if(!root||!root.children.length)return;
+if(root.querySelector('[data-look147]'))return;
+ensuring=true;
+try{
+var pidx=pid();
+var card=document.createElement('div');card.className='card';card.setAttribute('data-look147-card','1');card.setAttribute('data-lum225-restored','1');
+var h=document.createElement('h3');h.className='kline';h.textContent=tr147('Looks');card.appendChild(h);
+var row=baseRow147(pidx);card.appendChild(row);
+var sfx=root.querySelector('[data-sfx73],[data-reveal76],[data-flame81-card],[data-flame81-picker]');
+if(sfx)root.insertBefore(card,sfx);else root.insertAdjacentElement('afterbegin',card);
+bindRow147(row,pidx);
+try{if(typeof IL157==='object'&&typeof IL157.fillLookTiles==='function')IL157.fillLookTiles(card)}catch(e){}
+try{if(typeof IL147==='object'&&typeof IL147.mark==='function')IL147.mark(card)}catch(e){}
+}catch(e){}
+ensuring=false;
+}
+function keepLookHook(){
+try{
+if(typeof renderLook==='function'&&!renderLook._lpLum225Look){var prev=renderLook;
+var w=function(){var r=prev.apply(this,arguments);try{ensureLookCard()}catch(e){}return r};
+try{Object.keys(prev).forEach(function(k){w[k]=prev[k]})}catch(e){}
+w._lpLum225Look=1;renderLook=w;}
+if(typeof RENDER==='object'&&RENDER&&typeof RENDER.look==='function'&&RENDER.look!==renderLook&&!RENDER.look._lpLum225Look){var prevR=RENDER.look;
+var w2=function(){var r=prevR.apply(this,arguments);try{ensureLookCard()}catch(e){}return r};
+try{Object.keys(prevR).forEach(function(k){w2[k]=prevR[k]})}catch(e){}
+w2._lpLum225Look=1;RENDER.look=w2;}
+}catch(e){}
+}
+/* Bug 2 (QA r103): while Ripple Turtle is still an egg, no luminous heading or tiles. */
+function eggKind(kind){
+try{if(typeof inEgg199==='function'&&inEgg199(kind,pid()))return true}catch(e){}
+try{if(typeof viewStage148==='function'&&viewStage148(kind,pid())==='egg')return true}catch(e){}
+try{var f=null;try{f=JSON.parse(localStorage.getItem('lamp_friends101@'+pid())||'null')}catch(x){f=null}
+if(!f){try{f=JSON.parse(localStorage.getItem('lamp_friends101')||'null')}catch(x){f=null}}
+var rec=f&&f[kind==='turtle'?'turtle':kind];if(rec&&rec.inEgg)return true;}catch(e){}
+return false;
+}
 function start(){
 /* Ripple Turtle: locked pipeline from Art Director luminous_locked_v1 (grown canon art only). */
 REG.turtle={pipeline:'ripple',stages:null,name:'Ripple Turtle'};   // every hatched stage shows the locked grown look; eggs stay eggs
 hookArt();
+css();
+keepLookHook();
 document.addEventListener('click',onClick,true);
 var pend=0;
-function schedule(){if(pend)return;pend=1;setTimeout(function(){pend=0;syncAllPickers()},30);}
+function schedule(){if(pend)return;pend=1;setTimeout(function(){pend=0;keepLookHook();try{ensureLookCard()}catch(e){}syncAllPickers()},30);}
 if(typeof MutationObserver==='function'){new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];var t=m.target;if(t&&t.closest&&(t.closest('[data-lum225-pick]')||t.closest('[data-lum225-head]')))continue;if(m.type==='attributes'){schedule();return;}var ch=m.addedNodes,j;for(j=0;j<ch.length;j++){var n=ch[j];if(n.nodeType===1&&n.hasAttribute&&(n.hasAttribute('data-lum225-pick')||n.hasAttribute('data-lum225-head')))continue;schedule();return;}if(m.removedNodes.length){schedule();return;}}}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['lang']});}
 if(wantsBuild())ensureBuilt();
+try{ensureLookCard()}catch(e){}
 schedule();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',schedule);
+root.addEventListener('load',schedule);
+root.addEventListener('pageshow',schedule);
 }
 root.LAMP_LUMINOUS225={version:225,looks:LOOKS,register:function(kind,spec){REG[canonKind(kind)]=spec||{pipeline:'ripple',stages:['grown']};ready=false;},
 specs:REG,saved:savedLook,save:saveLook,label:label,ready:function(){return ready},cache:cache,build:ensureBuilt,sync:syncAllPickers,fragment:fragment};
