@@ -197,7 +197,7 @@ if(e){var k2=previewKindForPicker();if(k2&&savedLook(k2)){saveLook(k2,'');setTim
    RENDER.look wrapper installed before v147), so the whole Looks card is absent for that page's lifetime and the luminous
    tiles, which live inside it, never mount. Rebuild the same card from the base picker builder (friendPickerHTML101 carries
    the v147 Looks row) whenever Look & feel is rendered without it, and keep the after-hook on both renderLook and RENDER.look. */
-var LOOKS147=['inner','constellation','glass'],LABELS147={inner:'Inner light',constellation:'Constellation',glass:'Stained glass'};
+var LOOKS147=['inner'],LABELS147={inner:'Inner light',constellation:'Constellation',glass:'Stained glass'};
 var ensuring=false;
 function tr147(s){try{if(typeof gT==='function')return gT(s)}catch(e){}return s;}
 function baseRow147(pid){

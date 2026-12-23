@@ -1,6 +1,8 @@
 (function(){
 'use strict';
-var LOOKS=['inner','constellation','glass'];
+/* LB-113 (Ignacio 2026-12-23): the old top-row Constellation and Stained glass look cards are removed; only Inner light stays.
+   The old renderers stay registered so nothing else breaks, but a saved old look now reads as Inner light. */
+var LOOKS=['inner'];
 var LABELS={inner:'Inner light',constellation:'Constellation',glass:'Stained glass'};
 var n147=0;
 function t147(s,vars){
@@ -11,7 +13,7 @@ return out;
 function e147(s){return typeof esc==='function'?esc(String(s==null?'':s)):String(s==null?'':s).replace(/[&<>"']/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])})}
 function pid147(){return typeof curPid==='function'?curPid():''}
 function lookKey147(pid){return 'lamp_il_look@'+(pid||pid147()||'device')}
-function lookNorm147(id){return (id==='glass'||id==='constellation'||id==='inner')?id:'inner'}
+function lookNorm147(id){return 'inner'}
 function lookLoad147(pid){
 try{
 if(typeof RAW==='object'&&typeof RAW.get==='function'){
