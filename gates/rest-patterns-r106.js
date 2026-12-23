@@ -36,7 +36,7 @@ function statics() {
   check('index.html loads module after luminous-companions-v225.js', html.indexOf('<script src="luminous-companions-v225.js">') > 0 && html.indexOf('<script src="' + MOD + '">') > html.indexOf('<script src="luminous-companions-v225.js">'));
   const sw = rd('sw.js').toString();
   try { const c = vm.runInNewContext(sw + ';({C:C,F:F})', { self: { addEventListener() {}, skipWaiting() {} }, caches: {} });
-    check('sw cache lamplight-v204r106', c.C === 'lamplight-v204r106', c.C);
+    check('sw cache lamplight-v204r107', c.C === 'lamplight-v204r107', c.C);
     check('sw precache 514 entries incl module', c.F.length === 514 && c.F.indexOf(MOD) >= 0, c.F.length);
     check('SW_EVAL_OK', true);
   } catch (e) { check('sw vm eval', false, String(e)); }
@@ -66,12 +66,37 @@ const cvFill = p => p.evaluate(() => { const cv = document.getElementById('patGr
 async function shotEl(p, name, sel) { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); const el = await p.$(sel); if (el) { await el.scrollIntoViewIfNeeded(); await p.waitForTimeout(250); await el.screenshot({ path: path.join(SHOTS, name + '.png') }); } }
 async function shotView(p, name, sel) { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await p.evaluate(s => { const e = document.querySelector(s); if (e) e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -60); }, sel); await p.waitForTimeout(250); await p.screenshot({ path: path.join(SHOTS, name + '.png') }); }
 
+
+/* r107 regression (QA de92207): depth 0 / n = 1 sunflower must be one neat centred seed, never a giant clipped circle */
+const seedBox = p => p.evaluate(() => { const cv = document.getElementById('patGrowCv'), W = cv.width, H = cv.height, d = HTMLCanvasElement.prototype.getContext.call(cv, '2d').getImageData(0, 0, W, H).data; const bg = [d[0], d[1], d[2]]; let ink = 0, edge = 0, x0 = W, y0 = H, x1 = -1, y1 = -1; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = 4 * (y * W + x); if (Math.abs(d[i] - bg[0]) + Math.abs(d[i + 1] - bg[1]) + Math.abs(d[i + 2] - bg[2]) > 40) { ink++; if (x === 0 || y === 0 || x === W - 1 || y === H - 1) edge++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } } return { W, H, ink, fill: ink / (W * H), edge, box: ink ? [x0 / W, y0 / H, (x1 + 1) / W, (y1 + 1) / H].map(v => +v.toFixed(3)) : null, depth: PAT106.grow.depth, shape: PAT106.grow.shape, seeds: cv.getAttribute('data-rp226-seeds') }; });
+function checkSeedBox(name, b) {
+  check(name + ': sunflower at depth 0 (n = 1)', b.shape === 'sunflower' && (b.depth | 0) === 0 && b.seeds === '1', b);
+  check(name + ': single seed drawn, neat (0.0005 < fill < 0.05)', b.fill > 0.0005 && b.fill < 0.05, b);
+  check(name + ': bounding box inside 15%..85% of canvas', !!b.box && b.box[0] >= 0.15 && b.box[1] >= 0.15 && b.box[2] <= 0.85 && b.box[3] <= 0.85, b);
+  check(name + ': centred', !!b.box && Math.abs((b.box[0] + b.box[2]) / 2 - 0.5) < 0.03 && Math.abs((b.box[1] + b.box[3]) / 2 - 0.5) < 0.03, b);
+  check(name + ': no seed pixels touch canvas edges', b.edge === 0, b);
+}
+async function clickSeed(p, shape) {
+  const sel = '#patterns button[onclick*="patGrowSet106(\'shape\',\'' + shape + '\')"], #patterns [data-v198pick="' + shape + '"], #patterns button[data-shape="' + shape + '"]';
+  const btns = await p.$$(sel);
+  for (const b of btns) { if (await b.isVisible().catch(() => false)) { await b.click(); return 'click'; } }
+  const all = await p.$$('#patterns button');
+  for (const b of all) { const t = (await b.textContent().catch(() => '')).trim(); if ((shape === 'sunflower' ? /^(Sunflower|Girasol)$/i : /^(Tree|\u00c1rbol)$/i).test(t) && await b.isVisible().catch(() => false)) { await b.click(); return 'click-label'; } }
+  await p.evaluate(s => patGrowSet106('shape', s), shape); return 'call';
+}
 async function cell(b, base, W, look) {
   const tag = W + '-' + look, c = await open(b, base, W, look, false), p = c.p;
   const night = look === 'dark';
   const preview = (W === 390 && look === 'warm') || (W === 1280 && look === 'dark');
   /* ---------- 1 seed head ---------- */
-  await p.evaluate(() => { patOpen106('grow'); patGrowSet106('shape', 'sunflower'); }); await p.waitForTimeout(1800);
+  /* r107: exact QA repro - reload, open Grow a Fractal (starts on Tree), select Sunflower at depth 0 */
+  await p.reload(); await p.waitForTimeout(2500);
+  await p.evaluate(() => show('patterns')); await p.waitForTimeout(800);
+  await p.evaluate(() => patOpen106('grow')); await p.waitForTimeout(1500);
+  const how = await clickSeed(p, 'sunflower'); await p.waitForTimeout(1800);
+  const sb1 = await seedBox(p); sb1.how = how;
+  checkSeedBox(tag + ' repro reload->Grow->Sunflower', sb1);
+  if (preview) { await shotEl(p, tag + '-0-seed-depth0-canvas', '#patGrowCv'); await shotView(p, tag + '-0-seed-depth0', '#patGrowCv'); }
   check(tag + ' seed UI present', await p.$('#patterns [data-rp226-seed]') !== null);
   for (let i = 0; i < 4; i++) { await p.evaluate(() => patGrowStep106()); await p.waitForTimeout(900); }
   await p.waitForTimeout(600);
@@ -114,6 +139,14 @@ async function cell(b, base, W, look) {
   check(tag + ' seed head still filled at cap', (await cvFill(p)).fill > 0.35);
   await p.evaluate(() => patGrowSet106('shape', 'tree')); await p.waitForTimeout(900);
   check(tag + ' seed UI hidden for Tree', await p.$('#patterns [data-rp226-seed]') === null);
+  /* r107: after the seed cap, switch Tree -> Sunflower (sunflower comes back at depth 0) */
+  await clickSeed(p, 'sunflower'); await p.waitForTimeout(1500);
+  const sb2 = await seedBox(p);
+  if ((sb2.depth | 0) === 0) checkSeedBox(tag + ' after cap: Tree->Sunflower', sb2);
+  else { check(tag + ' after cap: Tree->Sunflower back at depth 0', false, sb2); }
+  await clickSeed(p, 'tree'); await p.waitForTimeout(800);
+  await clickSeed(p, 'sunflower'); await p.waitForTimeout(400);
+  checkSeedBox(tag + ' after cap: Tree->Sunflower straight after switch (400 ms)', await seedBox(p));
 
   /* ---------- 2 moon month ---------- */
   await p.evaluate(() => patOpen106('moon')); await p.waitForTimeout(1600);

@@ -310,7 +310,11 @@ function view(g, W, H) { g = g || {}; return { vs: g._vs != null ? g._vs : 1, vx
 /* draw the seed head into ctx (already in canvas pixels). lit = number of first seeds to glow, or -1 */
 function paintSeeds(ctx, W, H, g, n, litOnly, lit) {
   var t = K.theme(th()), a = +g.angle || GOLD, R = Math.min(W, H) / 2 * 0.94, c = K.Seeds.scale(n, R), p = K.Seeds.points(n, a, c),
-      rays = K.Seeds.rays(a), k = rays ? 0 : families(n, a)[0], V = view(g, W, H), i, col, rad = Math.max(0.6, 0.8 * c), X, Y;
+      rays = K.Seeds.rays(a), k = rays ? 0 : families(n, a)[0], V = view(g, W, H), i, col, rad = Math.max(0.6, 0.8 * c), X, Y, m = Math.min(W, H);
+  /* r107 (QA de92207): n = 1 (depth 0) put the single seed off-centre at r = c*sqrt(0.5) with c = R, a giant clipped circle.
+     n = 1: one gentle seed at the centre. 2..12 (not reachable today, SUN starts 1, 13): spacing/size as for 13 seeds. n >= 13: unchanged. */
+  if (n < 13) { c = K.Seeds.scale(13, R); p = K.Seeds.points(n, a, c); rad = Math.max(0.6, 0.8 * c); }
+  var one = Math.max(4, Math.min(10, m * 0.03));
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (!litOnly) { ctx.globalAlpha = 1; ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H); }
@@ -320,8 +324,8 @@ function paintSeeds(ctx, W, H, g, n, litOnly, lit) {
   for (i = 0; i < count; i++) {
     if (litOnly) col = "#ffe7a6";
     else col = k ? t.c[(i % k) & 1 ? 2 : 0] : t.c[i % 3 === 0 ? 0 : 1 + (i & 1)];
-    X = W / 2 + p[i].x; Y = H / 2 + p[i].y;
-    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X, Y, litOnly ? Math.max(1, rad) * 1.15 : Math.max(1 / V.vs * 0.8, rad), 0, Math.PI * 2); ctx.fill();
+    if (n <= 1) { X = W / 2; Y = H / 2; } else { X = W / 2 + p[i].x; Y = H / 2 + p[i].y; }
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X, Y, n <= 1 ? (litOnly ? one * 1.15 : one) : litOnly ? Math.max(1, rad) * 1.15 : Math.max(1 / V.vs * 0.8, rad), 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
 }
