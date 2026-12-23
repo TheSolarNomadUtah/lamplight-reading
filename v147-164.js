@@ -747,6 +747,7 @@ if(b.getAttribute('data-tour-go'))finishTour148();
 d.addEventListener('cancel',function(ev){ev.preventDefault();});
 }
 function maybeTour148(){
+return;/* r118: the 'A first look' first-visit popup is removed for now (Ignacio, 2026-12-23). lamp_tour148 is left unset, so the v148 friend-offer hold behaves as before. */
 if(!tourFresh148())return;
 if(document.querySelector('dialog.tour148, dialog.lamp73-dialog, dialog.friendOffer101'))return;
 tourStep148(1);
