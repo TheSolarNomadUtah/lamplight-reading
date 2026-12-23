@@ -1362,13 +1362,13 @@ st.textContent=
 'html[data-look-theme="dark"] #cbn224 .cbn-btn.on,html[data-look-theme="contrast"] #cbn224 .cbn-btn.on,body.night76 #cbn224 .cbn-btn.on{background:#e8a938;color:#1a1528;border-color:#ffd778}'+
 '#cbn224 .cbn-stage{position:relative;width:100%;height:clamp(320px,56vh,540px);border-radius:14px;overflow:hidden;border:2px solid rgba(120,90,50,.28);touch-action:none;user-select:none;-webkit-user-select:none}'+
 '#cbn224 canvas.cbn-cv{display:block;width:100%;height:100%;touch-action:none}'+
-'#cbn224 .cbn-banner{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(28,24,48,.94);color:#fff6dc;padding:12px 16px;border-radius:16px;border:2px solid #ffd166;box-shadow:0 8px 28px rgba(0,0,0,.38);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;max-width:92%;z-index:4}'+
+'#cbn224 .cbn-banner{box-sizing:border-box;position:static;width:100%;margin:10px 0 0;background:linear-gradient(180deg,#fff4d2,#ffe3a0);color:#3a2610;padding:10px 14px;border-radius:16px;border:2px solid #e0a93a;box-shadow:0 3px 14px rgba(140,90,20,.18);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px}'+'html[data-look-theme="dark"] #cbn224 .cbn-banner,html[data-look-theme="contrast"] #cbn224 .cbn-banner,body.night76 #cbn224 .cbn-banner{background:linear-gradient(180deg,#262a52,#1d2040);color:#fff6dc;border-color:#ffd166;box-shadow:0 4px 18px rgba(0,0,0,.3)}'+'#cbn224 .cbn-banner strong{font-size:1.02rem;text-align:center}'+'#cbn224 .cbn-chips.cbn-fin,#cbn224 .cbn-tip.cbn-fin,#cbn224 .cbn-zoomcue.cbn-fin{display:none}'+
 '#cbn224 .cbn-banner.hidden{display:none}'+
 '#cbn224 .cbn-zoomcue{box-sizing:border-box;display:block;width:fit-content;max-width:100%;min-height:32px;margin:8px auto 0;padding:6px 14px;border-radius:999px;font-size:.84rem;font-weight:700;line-height:1.25;text-align:center;pointer-events:none;background:#2b2015;color:#fff9ec;box-shadow:0 2px 8px rgba(0,0,0,.18);border:1px solid rgba(255,214,120,.55)}'+
 'html[data-look-theme="dark"] #cbn224 .cbn-zoomcue,html[data-look-theme="contrast"] #cbn224 .cbn-zoomcue,body.night76 #cbn224 .cbn-zoomcue{background:rgba(24,26,56,.94);color:#fff6dc;border-color:#ffd166}'+
 '#cbn224 .cbn-zoomcue.hidden{visibility:hidden}'+
 '#cbn224 .cbn-chips{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px;margin-top:10px}'+
-'@media (max-width:600px){#cbn224{padding:6px 6px 20px}#cbn224 .cbn-shell{padding:8px 9px}#cbn224 .cbn-row{flex-wrap:wrap;gap:5px;margin-bottom:6px}#cbn224 .cbn-btn{padding:6px 9px;font-size:.84rem;min-height:44px;min-width:44px}#cbn224 .cbn-stage{height:min(360px,50vh)}#cbn224 .cbn-chips{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:8px}#cbn224 .cbn-chip{min-height:44px;font-size:.88rem}}'+
+'@media (max-width:600px){#cbn224 .cbn-banner{margin-top:8px;padding:8px 10px;gap:6px 8px}#cbn224 .cbn-banner strong{flex:1 0 100%}#cbn224{padding:6px 6px 20px}#cbn224 .cbn-shell{padding:8px 9px}#cbn224 .cbn-row{flex-wrap:wrap;gap:5px;margin-bottom:6px}#cbn224 .cbn-btn{padding:6px 9px;font-size:.84rem;min-height:44px;min-width:44px}#cbn224 .cbn-stage{height:min(360px,50vh)}#cbn224 .cbn-chips{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:8px}#cbn224 .cbn-chip{min-height:44px;font-size:.88rem}}'+
 '#cbn224 .cbn-chip{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:48px;border-radius:12px;border:3px solid rgba(0,0,0,.22);font-weight:800;font-size:.95rem;cursor:pointer;padding:4px 2px;transition:transform .12s,box-shadow .12s}'+
 '#cbn224 .cbn-chip.on{transform:translateY(-2px);box-shadow:0 0 0 3px #ffb703,0 4px 12px rgba(0,0,0,.25);border-color:#ffffff}'+
 '#cbn224 .cbn-chip.done{opacity:.68}'+
@@ -1452,15 +1452,15 @@ sec.innerHTML=
 '<div class="cbn-row" id="cbn224Tools">'+toolsHtml+'</div>'+
 '<div class="cbn-stage" id="cbn224Stage">'+
 '<canvas class="cbn-cv" id="cbn224Cv"></canvas>'+
+'</div>'+
+((b.kind==='grid'||b.big)?'<div class="cbn-zoomcue hidden" id="cbn224ZoomCue" role="status">'+esc(tr('Pinch or tap + to zoom in'))+'</div>':'')+
 '<div class="cbn-banner'+(b.doneAt?'':' hidden')+'" id="cbn224Banner">'+
 '<strong>'+esc(tr('Completed!'))+' '+esc(tr('Your picture is glowing!'))+'</strong>'+
 '<button type="button" class="cbn-btn on" data-cbn-act="next">'+esc(tr('Next Board'))+'</button>'+
 '<button type="button" class="cbn-btn" data-cbn-act="reset">'+esc(tr('Play Again'))+'</button>'+
 '</div>'+
-'</div>'+
-((b.kind==='grid'||b.big)?'<div class="cbn-zoomcue hidden" id="cbn224ZoomCue" role="status">'+esc(tr('Pinch or tap + to zoom in'))+'</div>':'')+
-'<div class="cbn-chips" id="cbn224Chips">'+chipsHtml+'</div>'+
-'<p class="cbn-tip">'+esc(tr('Pick a color chip, then tap or drag across matching pieces.'))+'</p>'+
+'<div class="cbn-chips'+(b.doneAt?' cbn-fin':'')+'" id="cbn224Chips">'+chipsHtml+'</div>'+
+'<p class="cbn-tip'+(b.doneAt?' cbn-fin':'')+'">'+esc(tr('Pick a color chip, then tap or drag across matching pieces.'))+'</p>'+
 '</div>';
 bindScreenEvents(sec);
 setupCanvas();
@@ -1486,6 +1486,10 @@ var prog=$('cbn224Prog');
 if(prog)prog.textContent=st.done+' / '+st.total+' ('+st.pct+'%)';
 var ban=$('cbn224Banner');
 if(ban)ban.classList.toggle('hidden',!b.doneAt);
+var chipsBox=$('cbn224Chips'),tipBox=sec.querySelector('.cbn-tip'),cueBox=$('cbn224ZoomCue');
+if(chipsBox)chipsBox.classList.toggle('cbn-fin',!!b.doneAt);
+if(tipBox)tipBox.classList.toggle('cbn-fin',!!b.doneAt);
+if(cueBox)cueBox.classList.toggle('cbn-fin',!!b.doneAt);
 var chips=$('cbn224Chips');
 if(chips){
 var html='',i;
