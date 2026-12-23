@@ -2,6 +2,8 @@
 (function(){
 'use strict';
 var TEXT='Nothing about your child is collected or sent anywhere.';
+var QUIET='Quiet by default: no ads, feeds, or pushes.';
+function langNow(){var l='';try{if(typeof LANG==='string')l=LANG}catch(e){}if(!l)l=document.documentElement.lang||'en';return String(l).slice(0,2).toLowerCase()}
 var OLD=['scout.nomad','seedfeedback@mail.grokbot.com'].join('+'), NEW='Lamplightlearn@protonmail.com';
 function tr(s){try{if(typeof gT==='function'){var o=gT(s);if(typeof o==='string'&&o)return o}}catch(e){}return s}
 function fixMail(root){
@@ -29,6 +31,23 @@ if(tell.nextSibling!==note){
 if(tell.nextSibling)tell.parentNode.insertBefore(note,tell.nextSibling);
 else tell.parentNode.appendChild(note);
 }
+quietAfter(root,note);
+}
+function quietAfter(root,note){
+// English line for grown-ups (Spanish content is frozen, so it is not shown in Spanish).
+var qs=root.querySelectorAll('[data-quiet114]'),q=qs.length?qs[0]:null,k;
+for(k=1;k<qs.length;k++){qs[k].parentNode.removeChild(qs[k])}
+if(langNow()==='es'){if(q&&q.parentNode)q.parentNode.removeChild(q);return}
+if(!q){
+q=document.createElement('p');
+q.className=note.className||'soft card';
+q.setAttribute('data-quiet114','1');
+}
+if(q.textContent!==QUIET)q.textContent=QUIET;
+if(note.nextSibling!==q){
+if(note.nextSibling)note.parentNode.insertBefore(q,note.nextSibling);
+else note.parentNode.appendChild(q);
+}
 }
 function wrapAll(){
 var prev;
@@ -53,5 +72,5 @@ var busy=false;
 new MutationObserver(function(){if(busy)return;busy=true;try{place()}catch(e){}busy=false}).observe(root,{childList:true,subtree:true});
 }
 }catch(e){}
-window.LPPRIVACY211={place:place,TEXT:TEXT};
+window.LPPRIVACY211={place:place,TEXT:TEXT,QUIET:QUIET};
 })();
