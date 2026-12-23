@@ -57,7 +57,7 @@ function statics() {
   check('index.html loads module right after printables-craft-v228.js', html.indexOf('<script src="' + MOD + '">') > html.indexOf('<script src="printables-craft-v228.js">') && html.indexOf('<script src="printables-craft-v228.js">') > 0);
   const sw = rd('sw.js').toString();
   try { const c = vm.runInNewContext(sw + ';({C:C,F:F})', { self: { addEventListener() {}, skipWaiting() {} }, caches: {} });
-    check('sw cache lamplight-v204r112', c.C === 'lamplight-v204r112', c.C);
+    check('sw cache lamplight-v204r113', c.C === 'lamplight-v204r113', c.C);
     check('sw precache 517 entries incl module', c.F.length === 517 && c.F.indexOf(MOD) >= 0, c.F.length);
     check('SW_EVAL_OK', true);
   } catch (e) { check('sw vm eval', false, String(e)); }
@@ -163,6 +163,8 @@ async function cell(b, base, W, look) {
   await tap(p, 't', 3); await tap(p, 't', 4);
   s = await state(p);
   check(tag + ': left side 3 + 4 reads "3 + 4 = 7"', s.L[0].join() === '3,4' && (await txt(p, '#math .msk .eq')) === '3 + 4 = 7', { s, eq: await txt(p, '#math .msk .eq') });
+  const rotL = await p.evaluate(() => (document.querySelector('#math .msk g[transform]') || { getAttribute: () => '' }).getAttribute('transform'));
+  check(tag + ': heavier left side (7 > 0) tilts left down (negative rotate)', /rotate\(-[0-9.]+ /.test(rotL), rotL);
   await tap(p, 'l', 1); await tap(p, 't', 7);
   s = await state(p);
   check(tag + ': right side one 7-rod balances (equal sides, halo)', s.act === 1 && s.L[1].join() === '7' && (await p.locator('#math .msk rect.hl').count()) === 1, s);
@@ -175,6 +177,8 @@ async function cell(b, base, W, look) {
   await tap(p, 'x', '0:0');
   s = await state(p);
   check(tag + ': tapping a placed rod takes it off', s.L[0].join() === '4', s);
+  const rotR = await p.evaluate(() => (document.querySelector('#math .msk g[transform]') || { getAttribute: () => '' }).getAttribute('transform'));
+  check(tag + ': heavier right side (4 < 7) tilts right down (positive rotate)', /rotate\([1-9][0-9.]* /.test(rotR), rotR);
   await tap(p, 'clr', 0);
   s = await state(p);
   check(tag + ': Clear empties both sides', s.L[0].length === 0 && s.L[1].length === 0, s);

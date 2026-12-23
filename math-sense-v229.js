@@ -169,6 +169,10 @@ K.regText = function (a, b, mv) {
   return regPrev.call(K, a, b, mv);
 };
 K.regText._lpMS229RegText = 1; K.regText._lpPrev = regPrev;
+/* SVG y-down: heavier side sinks down (r > l => positive/clockwise, l > r => negative/counter-clockwise). */
+var tiltPrev = K.tilt;
+K.tilt = function (l, r) { return tiltPrev.call(K, r, l); };
+K.tilt._lpMS229Tilt = 1; K.tilt._lpPrev = tiltPrev;
 
 /* ignore the tap that opened a screen (LESSONS) */
 var openedAt = 0;
