@@ -1,10 +1,3 @@
-/* v199 companion eggs. Packed from Art Director eggs-cleanup v3 (29 Nov 2026).
-   Dragon + Moss Hedgehog marks are the v3 redraw; the other 14 eggs are unchanged from v2 (Council pass, 25 Nov).
-   Official companions-v167.js, engine, and older vNN.js are not edited.
-   Each value is the inside of svg/<friend>-egg.svg (defs, style, shadow, glow, body, mark, rims).
-   Root classes day|night, s0|s1|s2|s3, and il-xs are applied by v199.js.
-   Dragon fill steps (already in the SVG as L1/L2/L3): s1 lights the first 4 segments (paper-folding level 2),
-   s2 the first 8 (level 3), s3 all 16 (level 4). The chip-size mark is the level-3 hook (first 8 segments). */
 (function(root){
 'use strict';
 root.IL199EGGS={

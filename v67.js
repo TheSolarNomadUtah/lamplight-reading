@@ -1,4 +1,3 @@
-// v67 QA: real unlocks, not every game star; daily reading keeps its single glow chime.
 function rewardCheck67(quiet=false){try{const st=lightStats(),lv=lightLevel(st),seen=+(LS.get('lamp_lightseen')||0);if(lv<=seen)return false;LS.set('lamp_lightseen',String(lv));if(quiet)rewardOpen66(LAYERS.filter(l=>st.n>=l[0]).pop());else lightCelebrate(st);return true}catch(e){return false}}
 lightCheck=rewardCheck67;
 document.head.insertAdjacentHTML('beforeend',`<style>

@@ -1,5 +1,3 @@
-// v13: Spanish phase one. Original Spanish stories (adapted, not literal), Spanish letters (with Ñ, CH, LL), card words.
-// Loaded only when the language is Spanish. Same story format as stories.js.
 const ES_STORIES=[
 {id:'es_p1',lvl:'Pre-K · Eco · mirar y decir',g:0.1,t:'Veo, veo',focus:'señalar palabras',text:`Veo, veo, veo el sol. ☀️
 Veo, veo, un caracol. 🐌
@@ -105,8 +103,6 @@ const ES_ECHO=[
 {id:'es_e3',t:'Pon, pon',kind:'Palmas',lines:['Pon, pon, pon,','el de-di-to en el bo-tón.','Tor-ti-tas, tor-ti-tas,','pa-ra ma-má que es bo-ni-ta.'],tip:'Toquen la palma con el dedito y luego hagan tortitas con las manos.'},
 {id:'es_e4',t:'Duérmete, lunita',kind:'Arrullo',lines:['Duér-me-te, lu-ni-ta,','duér-me-te ya,','que las es-tre-lli-tas','te cui-da-rán.'],tip:'Voz baja y lenta para calmarse antes de dormir.'},
 ];
-// [Letter, syllable sound, word, word]
 const ES_LETTERS=[['A','a','abeja','árbol'],['B','ba','ballena','barco'],['C','ca','casa','conejo'],['CH','cha','chocolate','chile'],['D','da','dedo','dado'],['E','e','elefante','estrella'],['F','fa','foca','flor'],['G','ga','gato','gusano'],['H','','hilo','helado'],['I','i','iglú','isla'],['J','ja','jirafa','jugo'],['K','ka','koala','kiwi'],['L','la','luna','león'],['LL','lla','llave','lluvia'],['M','ma','mamá','mano'],['N','na','nube','nido'],['Ñ','ña','ñandú','piña'],['O','o','oso','ojo'],['P','pa','pato','pera'],['Q','que','queso','quince'],['R','rra','ratón','rosa'],['S','sa','sol','sapo'],['T','ta','tortuga','taza'],['U','u','uva','uno'],['V','va','vaca','vela'],['W','ua','wafle','kiwi'],['X','ks','xilófono','taxi'],['Y','ya','yoyó','yema'],['Z','za','zapato','zorro']];
 const ES_CARDS={cat:'gato',dog:'perro',fish:'pez',bee:'abeja',owl:'búho',duck:'pato',bed:'cama',cup:'taza',lamp:'lámpara',door:'puerta',book:'libro',moon:'luna',sun:'sol',star:'estrella',cloud:'nube',rain:'lluvia',apple:'manzana',egg:'huevo',milk:'leche',bread:'pan',pear:'pera',hand:'mano',foot:'pie',eye:'ojo',nose:'nariz',ear:'oreja',happy:'feliz',sad:'triste',calm:'tranquilo',mad:'enojado',love:'amor'};
-// Spanish Picture-word cards: syllable breakdowns, said the way a teacher claps them. Replaces the old letter-by-letter split.
 const ES_CARD_SYL={gato:'ga-to',perro:'pe-rro',pez:'pez',abeja:'a-be-ja',búho:'bú-ho',pato:'pa-to',cama:'ca-ma',taza:'ta-za',lámpara:'lám-pa-ra',puerta:'puer-ta',libro:'li-bro',luna:'lu-na',sol:'sol',estrella:'es-tre-lla',nube:'nu-be',lluvia:'llu-via',manzana:'man-za-na',huevo:'hue-vo',leche:'le-che',pan:'pan',pera:'pe-ra',mano:'ma-no',pie:'pie',ojo:'o-jo',nariz:'na-riz',oreja:'o-re-ja',feliz:'fe-liz',triste:'tris-te',tranquilo:'tran-qui-lo',enojado:'e-no-ja-do',amor:'a-mor'};

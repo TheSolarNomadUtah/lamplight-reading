@@ -1,46 +1,34 @@
-// v94: Hearth Amber and Ember Coral are both open from stage 1; the other
-// glows unlock one per stage (Teal 2, Lilac 3, Moss 4, Starfire 5) and stage 6
-// gathers all six glows into the ring. Locked glows are not shown at all.
-// No color is ever taken away: every stage shows at least as many glows as
-// before, an unpicked lamp stays Hearth Amber, and unlocks never auto-switch.
-// Comb-jelly bands use the pastel rainbow of their card icon.
-// The story-reader current-word caret (a gold play triangle) is removed; the
-// gold highlight stays. Look Up "Hear it" is hidden: speak() has no clip for
-// those sentences and no device-voice fallback.
 (function(){
- // glow-teal r58 (TEST COPY, NOT FOR SHIP): Ignacio approved 3 glows open at Stage 1 (Council chat t387u, 2026-12-18 7:31 PM MT).
- // Hearth Amber, Ember Coral and Copper Teal open from stage 1; Lilac 3, Moss 4, Starfire 5 stay as before; stage 6 gathers the ring.
- const ST={amber:1,coral:1,teal:1,lilac:3,moss:4,starfire:5};
- FLAME81.forEach(f=>{if(ST[f.id])f.stage=ST[f.id]});
+const ST={amber:1,coral:1,teal:1,lilac:3,moss:4,starfire:5};
+FLAME81.forEach(f=>{if(ST[f.id])f.stage=ST[f.id]});
 })();
 function lampFlameOpen94(max){return FLAME81.filter(f=>f.stage<=max)}
 function lampPickerHTML81(pid){
- const s=lampLoad73(pid),max=lampFlameMax81(s),rec=lampFlameLoad81(pid),ring=max>=6,reduce=typeof lampReduced73==='function'&&lampReduced73();
- const intro=`<p class="soft">${esc(gT('People learned to keep fire long ago. It kept families warm and lit their stories.'))}</p><p class="soft">${esc(gT("Colors are made by light. Each element's fire plays its own chord of light."))}</p>`;
- const open=lampFlameOpen94(max),n=open.length;
- const buttons=open.map((f,i)=>{
-  const on=f.id===rec.id,cols=n<=3?n:n===4?2:3;
-  const sx=((i%cols)-(cols-1)/2)*86,sy=(Math.floor(i/cols)-0.5)*100;
-  return `<button type="button" class="lamp81-swatch${on?' on':''}" data-flame-id="${f.id}" style="--a:${i*(360/n)}deg;--sx:${sx}px;--sy:${sy}px;${lampCssVars81(f)}" aria-pressed="${on?'true':'false'}" aria-label="${esc(gT(f.name))}" role="listitem"><span class="lamp81-bloom" data-shape="${f.shape}"></span><span class="lamp81-name">${esc(gT(f.name))}</span></button>`
- }).join('');
- const fact=lampFlameById81(rec.id).fact;
- return `<div class="lamp81-picker${ring?' ring':''}${ring&&!reduce?' curl':''}" data-flame81-picker data-pid="${esc(pid||'')}" data-sel="${rec.id}" data-count94="${n}"><h3>${esc(gT('Lamp glow'))}</h3>${intro}<div class="lamp81-tray" role="list" data-count94="${n}"><span class="lamp81-center" aria-hidden="true"></span>${buttons}</div><p class="lamp81-fact" data-flame81-fact>${esc(gT(fact))}</p></div>`
+const s=lampLoad73(pid),max=lampFlameMax81(s),rec=lampFlameLoad81(pid),ring=max>=6,reduce=typeof lampReduced73==='function'&&lampReduced73();
+const intro=`<p class="soft">${esc(gT('People learned to keep fire long ago. It kept families warm and lit their stories.'))}</p><p class="soft">${esc(gT("Colors are made by light. Each element's fire plays its own chord of light."))}</p>`;
+const open=lampFlameOpen94(max),n=open.length;
+const buttons=open.map((f,i)=>{
+const on=f.id===rec.id,cols=n<=3?n:n===4?2:3;
+const sx=((i%cols)-(cols-1)/2)*86,sy=(Math.floor(i/cols)-0.5)*100;
+return `<button type="button" class="lamp81-swatch${on?' on':''}" data-flame-id="${f.id}" style="--a:${i*(360/n)}deg;--sx:${sx}px;--sy:${sy}px;${lampCssVars81(f)}" aria-pressed="${on?'true':'false'}" aria-label="${esc(gT(f.name))}" role="listitem"><span class="lamp81-bloom" data-shape="${f.shape}"></span><span class="lamp81-name">${esc(gT(f.name))}</span></button>`
+}).join('');
+const fact=lampFlameById81(rec.id).fact;
+return `<div class="lamp81-picker${ring?' ring':''}${ring&&!reduce?' curl':''}" data-flame81-picker data-pid="${esc(pid||'')}" data-sel="${rec.id}" data-count94="${n}"><h3>${esc(gT('Lamp glow'))}</h3>${intro}<div class="lamp81-tray" role="list" data-count94="${n}"><span class="lamp81-center" aria-hidden="true"></span>${buttons}</div><p class="lamp81-fact" data-flame81-fact>${esc(gT(fact))}</p></div>`
 }
-// The stage-up dialog names only glows that really just opened.
 {const prev=lampPresent73;lampPresent73=function(item){
- const r=prev.apply(this,arguments);
- const d=document.querySelector('dialog.lamp73-dialog');if(!d||!item)return r;
- const to=Math.max(1,Math.min(6,item.stage||1)),from=Math.max(0,Math.min(to-1,item.from||to-1));
- const fresh=to<=1?[]:FLAME81.filter(f=>f.stage>Math.max(1,from)&&f.stage<=to);
- const line=d.querySelector('.lamp81-unlock');
- const pal=fresh.length?fresh[fresh.length-1]:lampFlamePal81(curPid());
- lampSetVars81(d,pal);d.querySelectorAll('.lamp76-spark').forEach(el=>el.dataset.shape=pal.shape);
- let txt='';
- if(fresh.length)txt=gT('A new glow is ready: {name}.',{name:fresh.map(f=>gT(f.name)).join(', ')});
- else if(to>=6&&from<6)txt=gT('All six glows now make a ring around your Lamp.');
- if(line){if(txt)line.textContent=txt;else line.remove()}
- else if(txt){const l=d.querySelector('#lamp73-line');if(l)l.insertAdjacentHTML('afterend',`<p class="lamp81-unlock">${esc(txt)}</p>`)}
- return r
+const r=prev.apply(this,arguments);
+const d=document.querySelector('dialog.lamp73-dialog');if(!d||!item)return r;
+const to=Math.max(1,Math.min(6,item.stage||1)),from=Math.max(0,Math.min(to-1,item.from||to-1));
+const fresh=to<=1?[]:FLAME81.filter(f=>f.stage>Math.max(1,from)&&f.stage<=to);
+const line=d.querySelector('.lamp81-unlock');
+const pal=fresh.length?fresh[fresh.length-1]:lampFlamePal81(curPid());
+lampSetVars81(d,pal);d.querySelectorAll('.lamp76-spark').forEach(el=>el.dataset.shape=pal.shape);
+let txt='';
+if(fresh.length)txt=gT('A new glow is ready: {name}.',{name:fresh.map(f=>gT(f.name)).join(', ')});
+else if(to>=6&&from<6)txt=gT('All six glows now make a ring around your Lamp.');
+if(line){if(txt)line.textContent=txt;else line.remove()}
+else if(txt){const l=d.querySelector('#lamp73-line');if(l)l.insertAdjacentHTML('afterend',`<p class="lamp81-unlock">${esc(txt)}</p>`)}
+return r
 }}
 if(typeof RENDER!=='undefined'&&RENDER.look&&$('look')&&!$('look').classList.contains('hidden'))RENDER.look();
 document.head.insertAdjacentHTML('beforeend',`<style id="v94css">

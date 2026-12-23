@@ -1,27 +1,20 @@
-// v90: the Lamp-glow color ring must stay an even ring at rest and
-// while it settles — the old curl interpolated from a 3×2 grid onto
-// ring angles, so swatches crossed and piled mid-animation. The
-// effect-fact line gets the same Home-button start-edge clearance as
-// the Look Up cards. Comb-jelly bands are made clearly visible, still
-// soft, especially on the Night hero.
 function boot90(){
- if(boot90._on)return;boot90._on=1;
- if(typeof show==='function'&&!show._v90&&!show._v97){
-  const prev=show;
-  show=function(id){
-   const r=prev.apply(this,arguments);
-   document.body.classList.toggle('onlook',id==='look');
-   return r;
-  };
-  show._v90=1;
- }
- const look=$('look');
- if(look&&!look.classList.contains('hidden'))document.body.classList.add('onlook');
+if(boot90._on)return;boot90._on=1;
+if(typeof show==='function'&&!show._v90&&!show._v97){
+const prev=show;
+show=function(id){
+const r=prev.apply(this,arguments);
+document.body.classList.toggle('onlook',id==='look');
+return r;
+};
+show._v90=1;
+}
+const look=$('look');
+if(look&&!look.classList.contains('hidden'))document.body.classList.add('onlook');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot90);
 else boot90();
 setTimeout(boot90,0);
-
 if(document.head&&!document.getElementById('v90css'))document.head.insertAdjacentHTML('beforeend',`<style id="v90css">
 @keyframes lamp81-curl{
  from{transform:translate(-50%,-50%) translate(calc(cos(var(--a)) * var(--rr) * .78),calc(sin(var(--a)) * var(--rr) * .78))}

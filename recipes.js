@@ -1,4 +1,3 @@
-/* Pattern Quilt. square(id,level 1-4) / quilt([{id,level}]). Offline, no locks. */
 (function(R,F){typeof module==="object"&&module.exports?module.exports=F():R.PatternQuilt=F()})(typeof self!=="undefined"?self:this,function(){
 var N="#120E18",K="#72583F",A="#E6B454",D="#855A00",C=["#FFF2D8","#F6EFE0","#F0D8B0"],G=137.508*Math.PI/180;
 var NS="http://www.w3.org/2000/svg",ST=' stroke="'+D+'" stroke-width="',LJ='" stroke-linejoin="round"';
