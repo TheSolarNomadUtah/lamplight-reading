@@ -46,7 +46,7 @@ function statics() {
   check('index.html loads module after council-print.js and reading-craft-v227.js', html.indexOf('<script src="' + MOD + '">') > html.indexOf('<script src="reading-craft-v227.js">') && html.indexOf('<script src="reading-craft-v227.js">') > html.indexOf('<script src="council-print.js">'));
   const sw = rd('sw.js').toString();
   try { const c = vm.runInNewContext(sw + ';({C:C,F:F})', { self: { addEventListener() {}, skipWaiting() {} }, caches: {} });
-    check('sw cache lamplight-v204r109', c.C === 'lamplight-v204r109', c.C);
+    check('sw cache lamplight-v204r110', c.C === 'lamplight-v204r110', c.C);
     check('sw precache 516 entries incl module', c.F.length === 516 && c.F.indexOf(MOD) >= 0, c.F.length);
     check('SW_EVAL_OK', true);
   } catch (e) { check('sw vm eval', false, String(e)); }
