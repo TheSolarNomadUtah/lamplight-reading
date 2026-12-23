@@ -456,7 +456,7 @@ These keep their own licenses. Credits already shown in the app stay as they are
 - Perspectiva Corporum Regularium, plates F.III and F.VI. Wenzel Jamnitzer (design) and Jost Amman (etchings), 1568. Public domain. Scan: The Metropolitan Museum of Art, Open Access (CC0).
 - Harmonices Mundi, platonic solids plate. Johannes Kepler, 1619. Public domain. Scan: Internet Archive / Wikimedia Commons.
 - Entdeckungen über die Theorie des Klanges, Tab. VIII, IX, and X. Ernst Florens Friedrich Chladni, 1787. Public domain. Scan: e-rara / Wikimedia Commons.
-- Bark 014. ambientCG (Lennart Demes / ambientCG.com), 2024. CC0 — credit appreciated, not required.
+- Urania's Mirror, Plate 9 (Ursa Major). Sidney Hall, 1824. Public domain. Scan: Library of Congress / Wikimedia Commons.
 - Rogland Clear Night. Greg Zaal (Poly Haven), 2024. CC0, credit appreciated, not required. Tone-mapped from the CC0 HDRI; the site's example-render preview is not used.
 - Metamorphosis insectorum Surinamensium, Plate 11 (moth life cycle). Maria Sibylla Merian, 1705. Public domain. Scan: Minneapolis Institute of Art / Wikimedia Commons.
 
@@ -585,7 +585,7 @@ The Cat, Dog, Cow and Duck Sound Cards now play real recordings (before, they ma
 
 ### Quiet Gallery pictures resized in v205a
 
-Eight of the eleven Quiet Gallery pictures listed above (core and app pack) are shown at the same look but resized so the longest side is at most 800 px (WebP, quality 75), to save space. The two Jamnitzer engravings and the bark picture stay at their previous 1024 px size, so they stay crisp on a high-density phone. The works, scans, credits and licences are unchanged.
+Eight of the eleven Quiet Gallery pictures listed above (core and app pack) are shown at the same look but resized so the longest side is at most 800 px (WebP, quality 75), to save space. The two Jamnitzer engravings and the Urania's Mirror plate stay at their previous 1024 px size, so they stay crisp on a high-density phone. The works, scans, credits and licences are unchanged.
 
 ### Pictures inspired by public-domain works
 
