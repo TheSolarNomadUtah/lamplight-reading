@@ -468,3 +468,57 @@ root.LAMP_PCBN232 = {
  state: function () { var g = pc && pc.game(); return { open: open, board: cur, look: lookKind(), remaining: g ? g.remaining() : null, sel: g ? g.sel : null, w: g ? g.w : null }; }
 };
 })(typeof window !== "undefined" ? window : this);
+
+/* qa-bugs: reloading, bookmarking or restoring #print (the story Printed Page) left the #print section empty,
+   because the sheet is drawn by printPage()/printSheet()/dailyOpen64() and nothing redraws it on load.
+   Remember which sheet was open (sessionStorage, plus localStorage for bookmarks) and redraw it when #print is shown empty. */
+(function (root) {
+  "use strict";
+  var KEY = "lamp_print112", restoring = false;
+  function save(rec) { var v = JSON.stringify(rec); try { sessionStorage.setItem(KEY, v); } catch (e) {} try { localStorage.setItem(KEY, v); } catch (e2) {} }
+  function load() { var v = null; try { v = sessionStorage.getItem(KEY); } catch (e) {} if (!v) { try { v = localStorage.getItem(KEY); } catch (e2) {} } try { return v ? JSON.parse(v) : null; } catch (e3) { return null; } }
+  function hasStory(id) { try { return typeof S !== "undefined" && !!S.filter(function (s) { return s.id === id; }).length; } catch (e) { return false; } }
+  function mark(name, kind) {
+    var fn;
+    try { fn = root[name]; } catch (e) { return; }
+    if (typeof fn !== "function" || fn._lpPrint112) return;
+    var w = function (id) {
+      var r = fn.apply(this, arguments);
+      if (!restoring) { try { if (hasStory(id) && !(kind === "daily" && arguments[1] !== "print")) save({ id: id, kind: kind === "sheet" ? "sheet" : (typeof DA64 !== "undefined" && DA64 && DA64.mode === "print" ? "daily" : "page") }); } catch (e2) {} }
+      return r;
+    };
+    w._lpPrint112 = 1; w._lpPrev = fn;
+    try { root[name] = w; } catch (e3) {}
+    try { if (name === "printPage") printPage = w; if (name === "printSheet") printSheet = w; } catch (e4) {}
+  }
+  function empty() {
+    var el = document.getElementById("print");
+    if (!el || el.classList.contains("hidden")) return false;
+    return !el.querySelector(".ppage") && !(el.textContent || "").replace(/\s+/g, "");
+  }
+  function restore() {
+    if ((location.hash || "") !== "#print" || !empty()) return;
+    var rec = load(), id = rec && rec.id;
+    restoring = true;
+    try {
+      if (id && hasStory(id)) {
+        if (rec.kind === "sheet" && typeof root.printSheet === "function") root.printSheet(id);
+        else if (typeof root.printPage === "function") root.printPage(id);
+      } else if (typeof dailyChoice64 === "function" && typeof root.printPage === "function") {
+        var s = dailyChoice64();
+        if (s && hasStory(s.id)) root.printPage(s.id);
+      }
+    } catch (e) {}
+    restoring = false;
+    if (empty()) { try { root.show("hub"); } catch (e2) {} }
+  }
+  function install() {
+    mark("printPage", "page"); mark("printSheet", "sheet"); mark("dailyOpen64", "daily"); /* Home's Printed Page calls dailyOpen64(id, 'print') directly */
+    restore();
+    setTimeout(restore, 400);
+  }
+  root.addEventListener("hashchange", function () { setTimeout(restore, 0); });
+  root.addEventListener("popstate", function () { setTimeout(restore, 0); });
+  if (document.readyState === "complete") setTimeout(install, 0);
+  else root.addEventListener("load", function () { setTimeout(install, 0); });
+})(typeof window !== "undefined" ? window : this);

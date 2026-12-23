@@ -2,8 +2,15 @@
 'use strict';
 var D = document;
 function $i(id){ return D.getElementById(id); }
+/* qa-bugs: "Grown-ups / Help" has no key of its own; when the dictionary has no entry, join the existing
+   "Grown-ups" and "Help" entries (lang/es.json: Adultos / Ayuda). English and any language missing either part stay as before. */
+function ghLabel217(v){
+if (v !== 'Grown-ups / Help' || typeof gT !== 'function') return v;
+try { var a = gT('Grown-ups'), b = gT('Help'); if (a && b && a !== 'Grown-ups' && b !== 'Help') return a + ' / ' + b; } catch (e) {}
+return v;
+}
 function T(k, o){
-try{ return typeof gT === 'function' ? gT(k, o) : String(k || ''); }
+try{ return ghLabel217(typeof gT === 'function' ? gT(k, o) : String(k || '')); }
 catch(e){ return String(k || ''); }
 }
 function E(s){

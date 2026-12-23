@@ -61,6 +61,7 @@ s.textContent=
 '.lw216h::before{content:\"\\00AD\"}'+ /*_lpDC216b soft hyphen shown only at a line break*/
 '.lt-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}'+
 '.w.is-drop.lt-one216{margin-right:-6px}.w.is-drop.lt-one216 .lt-drop{margin-right:0}'+ /*_lpDC216: one-letter first word: gap to the next word = a normal word space*/
+'#session .story .w.cur.is-drop:not(.lt-one216) .lt-drop{margin-right:.42em}'+ /*qa-bugs: Read Together current-word highlight pads the rest of the first word (e.g. Spanish "eo,") 4px left; keep it clear of the lantern tile*/
 'html.lt-noanim .lt .lt-gl,html.lt-noanim .lt .lt-vc,html.lt-noanim .lt .lt-v,'+
 'html.lt-noanim .lt .lt-f,html.lt-noanim .lt .lt-sd,html.lt-noanim .lt .lt-fl{'+
 'animation:none!important;opacity:1;stroke-dashoffset:0;transform:none}'+
