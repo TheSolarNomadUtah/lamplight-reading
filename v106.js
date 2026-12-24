@@ -797,10 +797,10 @@ return false;
 }
 function patExMaybeTurtle106(x,cv,rec,zoom){
 const ex=PAT106.ex;
-if(zoom<80){ex.turtle=null;return}
-const q=8,qx=rec.cx.toFixed(q),qy=rec.cy.toFixed(q),qz=Math.round(Math.log10(zoom)*10);
+if(zoom<300){ex.turtle=null;return}
+const span=rec.span>0?rec.span:1,cell=span*0.5,qx=Math.round(rec.cx/cell),qy=Math.round(rec.cy/cell),qz=Math.floor(Math.log(patExZoomOf106(span))/Math.log(2.2));
 const seed=patExHash106((rec.kind||'mandel')+'|'+qx+'|'+qy+'|'+qz);
-if((seed%15)!==0){ex.turtle=null;return}
+if((seed%150)!==0){ex.turtle=null;return}
 const u=((seed>>>8)&1023)/1023,v=((seed>>>18)&1023)/1023;
 const tx=0.12+u*0.76,ty=0.12+v*0.76,W=cv.width,H=cv.height;
 ex.turtle={x:tx,y:ty};
