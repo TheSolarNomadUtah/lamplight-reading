@@ -786,3 +786,83 @@ root.RP226 = { S: RP226_S, seedSentence: seedSentence, gearsLoopText: gearsLoopT
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", install); else install();
 root.addEventListener("load", function () { install(); });
 })(typeof window !== "undefined" ? window : this);
+
+/* ======================= Grow a Fractal: max-step zoom hint (r127) =======================
+   When a seed reaches its last step, show a small friendly note under #patGrowMsg that
+   points to the look-closer gestures on this canvas (pinch / drag, scroll wheel on a computer)
+   and to the Zoom a Fractal card on the Patterns hub. The note is a separate element, so the
+   existing cap line (and numbers-fix sunflower text) stays as it is. It follows the cap line:
+   shown only on the Grow screen while #patGrowMsg shows "That is as far as this seed grows."
+   (EN or ES), hidden again on Reset, shape switch, or when zooming lets the seed grow on.
+   EN/ES inline only; lang/es.json untouched. */
+(function (root) {
+  "use strict";
+  var MARK = "_lpGrowMaxHint127";
+  if (root[MARK]) return;
+  root[MARK] = 1;
+  var CAPS = ["That is as far as this seed grows.", "Hasta aquí llega esta semilla."];
+  var TXT = {
+    en: "All grown for now! Pinch or drag the picture to look closer, or try Zoom a Fractal on the Patterns page.",
+    es: "¡Ya creció todo por ahora! Pellizca o arrastra el dibujo para mirar más de cerca, o prueba Zoom a Fractal en la página de Patrones."
+  };
+  function $(id) { return document.getElementById(id); }
+  function isES() { try { if (typeof LANG === "string" && LANG === "es") return true; } catch (e) {} try { return /^es/i.test(document.documentElement.lang || ""); } catch (e2) { return false; } }
+  function inGrow() { try { return typeof PAT106 === "object" && PAT106 && PAT106.unit === "grow"; } catch (e) { return false; } }
+  function css() {
+    if ($("rp226MaxHintCss")) return;
+    var s = document.createElement("style"); s.id = "rp226MaxHintCss";
+    s.textContent =
+      "#patterns .rp226-maxhint{max-width:30rem;margin:6px auto 8px;padding:8px 14px;border-radius:16px;border:2px solid rgba(230,180,84,.75);background:var(--card,#fffdf8);color:var(--ink,#2f2a24);font-size:.92rem;line-height:1.35;text-align:center;box-sizing:border-box;overflow-wrap:anywhere}" +
+      "#patterns .rp226-maxhint[hidden]{display:none!important}" +
+      "html[data-look-theme=contrast] #patterns .rp226-maxhint{border-color:var(--ink,#000);border-width:3px}";
+    (document.head || document.documentElement).appendChild(s);
+  }
+  function note() {
+    var msg = $("patGrowMsg"); if (!msg || !msg.parentNode) return null;
+    var el = document.getElementById("rp226MaxHint");
+    if (!el) {
+      el = document.createElement("p"); el.id = "rp226MaxHint"; el.className = "rp226-maxhint";
+      el.setAttribute("data-rp226-maxhint", "1"); el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite");
+      el.hidden = true;
+    }
+    var anchor = msg.nextSibling;
+    if (el.parentNode !== msg.parentNode || msg.nextSibling !== el) msg.parentNode.insertBefore(el, anchor === el ? el.nextSibling : anchor);
+    return el;
+  }
+  function atMax() {
+    if (!inGrow()) return false;
+    var host = $("patterns"); if (!host || host.classList.contains("gm-mode-on")) return false;
+    var msg = $("patGrowMsg"); if (!msg) return false;
+    var tx = String(msg.textContent || ""), i;
+    for (i = 0; i < CAPS.length; i++) if (tx.indexOf(CAPS[i]) >= 0) return true;
+    return false;
+  }
+  var busy = 0;
+  function sync() {
+    if (busy) return; busy = 1;
+    try {
+      var on = atMax();
+      var el = on ? note() : document.getElementById("rp226MaxHint");
+      if (!el) return;
+      if (on) {
+        css();
+        var want = isES() ? TXT.es : TXT.en;
+        if (el.textContent !== want) el.textContent = want;
+        if (el.hidden) el.hidden = false;
+      } else if (!el.hidden) el.hidden = true;
+    } catch (e) {} finally { busy = 0; }
+  }
+  var queued = 0;
+  function later() { if (queued) return; queued = 1; setTimeout(function () { queued = 0; sync(); }, 0); }
+  function install() {
+    var host = $("patterns");
+    if (host && !host._rp226MaxHintObs && typeof MutationObserver === "function") {
+      host._rp226MaxHintObs = new MutationObserver(later);
+      host._rp226MaxHintObs.observe(host, { childList: true, subtree: true, characterData: true });
+    }
+    sync();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", install); else install();
+  root.addEventListener("load", function () { install(); setTimeout(install, 800); });
+  root.RP226MaxHint = { sync: sync, text: TXT };
+})(typeof window !== "undefined" ? window : this);
