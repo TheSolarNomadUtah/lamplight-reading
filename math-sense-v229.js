@@ -312,7 +312,7 @@ function addPatTile() {
   css();
   var t = tile("msfrac");
   f = grid.querySelector('[data-pat="frac"]');
-  if (f) grid.insertBefore(t, f.nextSibling); else grid.appendChild(t);
+  if (f) grid.insertBefore(t, f.nextSibling); else { var z = grid.querySelector('[data-pat="zoom"]'); if (z) grid.insertBefore(t, z); else grid.appendChild(t); } /* Half and Quarter tile removed: keep Fraction wall in its old slot, just before Zoom a Fractal */
 }
 function sync() {
   try {

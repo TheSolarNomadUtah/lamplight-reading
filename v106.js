@@ -116,7 +116,7 @@ if(!unit)return renderPatterns106();
 if(unit==='grow')return patGrowNew106();
 if(unit==='same')return patSameDraw106();
 if(unit==='sound')return patSoundDraw106();
-if(unit==='frac')return patFracHome106();
+if(unit==='frac'){PAT106.unit=null;return renderPatterns106()} /* Half and Quarter removed (Ignacio 2026-12-23): old 'frac' route -> Patterns hub */
 if(unit==='zoom')return patExNew106();
 if(unit==='wind')return patWindDraw106();
 return renderPatterns106();
@@ -127,7 +127,6 @@ const units=[
 ['grow',patT('Grow a Fractal'),patT('A shape that grows by the same rule.')],
 ['same',patT('Same Shape, Big and Small'),patT('One pattern at two scales.')],
 ['sound',patT('Sound Draws Shapes'),patT('A tone settles sand into a pattern.')],
-['frac',patT('Half and Quarter'),patT('Share, fill, and fold, with pictures.')],
 ['zoom',patT('Zoom a Fractal'),patT('A slow, close look.')],
 ['wind',patT('Wind-down Gallery'),patT('A quiet look at real pictures, one at a time.')]
 ];
@@ -509,6 +508,8 @@ if(k<1)st.raf=requestAnimationFrame(tick);
 tick(start);
 }
 function patFracHome106(){
+/* Half and Quarter removed (Ignacio 2026-12-23): any direct call lands on the Patterns hub, never a blank screen. */
+PAT106.unit=null;return renderPatterns106();
 const el=$('patterns');if(!el)return;
 el.innerHTML=patShell(patT('Half and Quarter'),`
   <p class="soft">${patT('You can share, fill, and fold. The words are half and quarter. There are no fraction marks.')}</p>
