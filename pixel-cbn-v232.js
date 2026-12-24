@@ -139,9 +139,10 @@ if(typeof module!=="undefined"&&module.exports)module.exports=B;else r.PixelColo
    if (!(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches)) raf = root.requestAnimationFrame(step);
   }
   function paintList(list) {
-   var hit = false, i;
+   var hit = false, i, paintedColor = g.sel; /* r123: the colour actually painted, before the auto-advance */
    for (i = 0; i < list.length; i++) if (g.paint(list[i])) hit = true;
    if (!hit) return false;
+   if (o.onPaint) { try { o.onPaint(paintedColor - 1, g.remaining() === 0); } catch (eP) {} }
    if (!g.left[g.sel]) g.next();
    ui(); if (o.save) o.save(g.id, g.save());
    if (!g.remaining()) finish();
@@ -230,6 +231,90 @@ function engineTheme() { return lookKind() === "warm" ? "day" : "night"; }
 function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 
 /* progress: one key, only short board strings */
+/* r123: Bedtime Glow tones, copied from Color by Number (color-by-number-v224.js): soft pentatonic sine chime
+   per filled square (65 ms throttle, quieter at night) and a warm 5-note chord when the picture is finished. */
+function isNight(){
+try{
+var de=doc.documentElement,b=doc.body;
+var th=de&&de.getAttribute('data-look-theme');
+if(th==='dark'||th==='contrast')return true;
+if(b&&(b.classList.contains('night76')||b.classList.contains('bedtime')))return true;
+if(doc.querySelector('.lamp76-night'))return true;
+}catch(e){}
+return false;
+}
+function sfxEnabled(){
+try{return typeof lampSfxOn73==='function'?!!lampSfxOn73():true;}catch(e){return true;}
+}
+var _actx=null;
+var PENT=[261.63,293.66,329.63,392.00,440.00,523.25,587.33,659.25,783.99];
+var _lastChime=0;
+function getAudio(){
+try{
+if(typeof ac==='function'){
+var a=ac();
+if(a)return a;
+}
+}catch(e){}
+try{
+var C=root.AudioContext||root.webkitAudioContext;
+if(!C)return null;
+if(!_actx)_actx=new C();
+if(_actx.state==='suspended')_actx.resume();
+return _actx;
+}catch(e2){return null;}
+}
+function playChime(colorIdx){
+if(!sfxEnabled())return;
+var now=Date.now();
+if(now-_lastChime<65)return;
+_lastChime=now;
+var ctx=getAudio();
+if(!ctx)return;
+try{
+var t=ctx.currentTime;
+var osc=ctx.createOscillator();
+var g=ctx.createGain();
+osc.type='sine';
+var freq=PENT[colorIdx%PENT.length]||392;
+osc.frequency.setValueAtTime(freq,t);
+var peak=isNight()?0.025:0.045;
+g.gain.setValueAtTime(0.0001,t);
+g.gain.exponentialRampToValueAtTime(peak,t+0.015);
+g.gain.exponentialRampToValueAtTime(0.0001,t+0.28);
+osc.connect(g);
+g.connect(ctx.destination);
+osc.start(t);
+osc.stop(t+0.3);
+}catch(e){}
+}
+function playCompleteChord(){
+if(!sfxEnabled())return;
+var ctx=getAudio();
+if(!ctx)return;
+var notes=[261.63,329.63,392.00,523.25,659.25];
+var peak=isNight()?0.022:0.038;
+var i;
+for(i=0;i<notes.length;i++){
+(function(idx,f){
+try{
+var t=ctx.currentTime+idx*0.09;
+var osc=ctx.createOscillator();
+var g=ctx.createGain();
+osc.type='triangle';
+osc.frequency.setValueAtTime(f,t);
+g.gain.setValueAtTime(0.0001,t);
+g.gain.exponentialRampToValueAtTime(peak,t+0.03);
+g.gain.exponentialRampToValueAtTime(0.0001,t+0.95);
+osc.connect(g);
+g.connect(ctx.destination);
+osc.start(t);
+osc.stop(t+1.0);
+}catch(e){}
+})(i,notes[i]);
+}
+}
+
 function store() { try { var o = JSON.parse(localStorage.getItem(KEY) || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
 function saveOne(id, s) { try { var o = store(); if (s) o[id] = String(s); else delete o[id]; localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
 function boardDone(id) {
@@ -377,7 +462,8 @@ function mountEngine() {
   mode: "numbers", theme: engineTheme(),
   save: function (id, s) { saveOne(id, s); setTimeout(function () { syncDone(); refreshBoards(); }, 0); },
   load: function (id) { return store()[id] || null; },
-  onDone: function () { setTimeout(function () { syncDone(); refreshBoards(); }, 0); }
+  onDone: function () { setTimeout(function () { syncDone(); refreshBoards(); }, 0); },
+  onPaint: function (ci, done) { playChime(ci); if (done) playCompleteChord(); } /* r123: Bedtime Glow tones, same as Color by Number */
  });
  /* the engine's hidden Day/Bedtime button must not be reachable by keyboard */
  var tb = host.querySelectorAll(".pc-bar .pc-b")[1]; if (tb) { tb.setAttribute("tabindex", "-1"); tb.setAttribute("aria-hidden", "true"); }
