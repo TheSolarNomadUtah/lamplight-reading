@@ -228,6 +228,13 @@ var RP226_S = {
   quiltTitle: "Try a block",
   quiltHint: "Tap a block to turn it. Four blocks together make a new picture.",
   quiltReset: "Start again",
+  quiltSize: "Quilt size", quiltSym: "Symmetry", quiltFree: "Free", quiltMirror: "Mirror", quiltSpin: "Spin", quiltShuffle: "Shuffle",
+  quiltFabric: "Fabric", quiltSwap: "Swap", quiltSwapped: "Swap the two fabrics",
+  qpal_lantern: "Lantern", qpal_sage: "Sage", qpal_berry: "Berry", qpal_ocean: "Ocean",
+  quiltCell: "row {r}, column {c}",
+  quiltHintN: "Tap a block to turn it. {n} blocks together make a new picture.",
+  quiltHintEs2: "Toca un bloque para girarlo. Cuatro bloques juntos forman una imagen nueva.",
+  quiltHintEsN: "Toca un bloque para girarlo. {n} bloques juntos forman una imagen nueva.",
   b_ninepatch: "Nine patch", b_pinwheel: "Pinwheel", b_geese: "Flying geese", b_logcabin: "Log cabin", b_path: "Winding path",
   gearsTitle: "Gears",
   gearsHint: "Pick the ring and the gear. The pen draws until the line meets itself.",
@@ -284,9 +291,19 @@ function css() {
     ".rp226-qpick button{width:76px;padding:4px 4px 6px;line-height:1.15;display:flex;flex-direction:column;align-items:center;gap:3px}" +
     ".rp226-qpick svg{width:100%;height:auto;display:block;border-radius:8px}" +
     ".rp226-qpick small{font-size:.78rem}" +
-    ".rp226-q2{display:grid;grid-template-columns:1fr 1fr;gap:0;width:min(78vw,300px);margin:10px auto;border-radius:12px;overflow:hidden}" +
+    ".rp226-q2{display:grid;grid-template-columns:1fr 1fr;gap:0;width:min(100%,300px);max-width:100%;margin:10px auto;border-radius:12px;overflow:hidden}" +
     ".rp226-q2 button{border:0;border-radius:0;padding:0;line-height:0;min-height:0;background:transparent}" +
     ".rp226-q2 svg{width:100%;height:auto;display:block}" +
+    ".rp226-q2 button{min-width:0}" +
+    ".rp226-qn3{width:min(100%,330px)}.rp226-qn4{width:min(100%,360px)}" +
+    ".rp226-qtools{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:6px 0}" +
+    ".rp226-qtools button{min-height:44px;padding:6px 12px;font-size:.92rem}" +
+    ".rp226-sw{display:inline-flex;align-items:center;gap:6px;padding:6px 10px 6px 7px!important}" +
+    ".rp226-sw i{display:inline-block;width:26px;height:26px;border-radius:50%;border:2px solid rgba(114,88,63,.55);background:linear-gradient(135deg,var(--a) 0 50%,var(--b) 50% 100%)}" +
+    ".rp226-sw small{font-size:.82rem}" +
+    /* r125 polish: bottom clearance under the Quilt Blocks card; on phones the control rows get equal side insets (stay centred) so the floating Home button (#fhome, x 10..54) never covers the left edge of Free / Lantern etc. at any scroll position */
+    ".rp226[data-rp226-quilt]{padding-bottom:72px}" +
+    "@media (max-width:700px){.rp226[data-rp226-quilt] .rp226-qtools{padding-left:44px;padding-right:44px;box-sizing:border-box}}" +
     ".rp226-twin{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}" +
     ".rp226-twin>div{flex:1 1 240px;max-width:320px}" +
     ".rp226-twin canvas{width:100%;height:auto;display:block;border-radius:14px}" +
@@ -486,11 +503,111 @@ function moonPaint(host) {
   }
 }
 
-/* ======================= 3. Try a block (My patterns) ======================= */
-var qid = "pinwheel", qturns = [0, 0, 0, 0];
-function blockPic(id, q, size) {
-  var t = K.theme(th());
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + size + " " + size + '" aria-hidden="true"><rect width="' + size + '" height="' + size + '" rx="8" fill="' + t.bg + '"/>' + K.Quilt.g(id, q, th(), 0, 0, size) + "</svg>";
+/* ======================= 3. Try a block (My patterns) =======================
+   Quilt Blocks upgrade preview: grid sizes 2x2 / 3x3 / 4x4, Free / Mirror / Spin symmetry + Shuffle,
+   four fabric palettes + Swap, soft Bedtime Glow tick. Each square keeps a rotation q (quarter turns clockwise)
+   and a mirror flag f (1 = the block drawn flipped left-right), so mirrored copies are true reflections. */
+var qid = "pinwheel", qn = 2, qturns = [0, 0, 0, 0], qflip = [0, 0, 0, 0], qsym = "free", qpal = "lantern", qswap = false;
+var QPAL = {
+  lantern: null,
+  sage: { a: "#6E8B74", b: "#F7EFE0", c: "#D9A760" },
+  berry: { a: "#9E4A5A", b: "#F6EBDC", c: "#E3B26B" },
+  ocean: { a: "#2E5D6B", b: "#F2E4C8", c: "#D98C5F" }
+};
+var QPALS = ["lantern", "sage", "berry", "ocean"];
+function quiltCols() {   /* [primary fabric, background fabric, log-cabin centre] */
+  var t = K.theme(th()), p = QPAL[qpal], cols = p ? [p.a, p.b, p.c] : [t.c[0], t.bg === K.TH.night.bg ? "#2A2233" : "#FFF2D8", t.c[1]], x;
+  if (qswap) { x = cols[0]; cols[0] = cols[1]; cols[1] = x; }
+  return cols;
+}
+function quiltPieces(id, q, cols, flip) {
+  var out = "";
+  K.Quilt.pieces(id, q).forEach(function (pc) {
+    if (pc.arc) out += '<path d="' + K.Quilt.arcPath(pc.arc[0], pc.arc[1], pc.arc[2]) + '" fill="' + cols[pc.c] + '" stroke="' + cols[pc.c] + '" stroke-width=".006"/>';
+    else out += '<path d="M' + pc.p.map(function (v) { return (Math.round(v[0] * 100) / 100) + " " + (Math.round(v[1] * 100) / 100); }).join("L") + 'Z" fill="' + cols[pc.c] + '" stroke="' + cols[pc.c] + '" stroke-width=".006"/>';
+  });
+  return flip ? '<g transform="translate(1 0) scale(-1 1)">' + out + "</g>" : out;
+}
+function blockPic(id, q, size, flip) {
+  var cols = quiltCols();
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + size + " " + size + '" aria-hidden="true"><rect width="' + size + '" height="' + size + '" rx="8" fill="' + cols[1] + '"/><g transform="scale(' + size + ')">' + quiltPieces(id, q, cols, flip) + "</g></svg>";
+}
+function qIdx(r, c) { return r * qn + c; }
+function qSet(i, q, f) { qturns[i] = q & 3; qflip[i] = f ? 1 : 0; }
+function qResetTurns() { var i; qturns = []; qflip = []; for (i = 0; i < qn * qn; i++) { qturns.push(0); qflip.push(0); } }
+/* orientation maps on (q, f). Drawing = flip left-right if f, then turn q quarter turns clockwise. */
+function oMh(q, f) { return [q & 3, f ? 0 : 1]; }                 /* mirror left-right: same turn, flip toggled (flip is drawn after the turn) */
+function oR2(q, f) { return [(q + 2) & 3, f & 1]; }               /* half turn */
+function oMv(q, f) { return [(q + 2) & 3, f ? 0 : 1]; }           /* mirror top-bottom */
+function oCW(q, f) { return f ? (q + 3) & 3 : (q + 1) & 3; }      /* one visual quarter turn clockwise */
+function qOrbit(k) {
+  var r = Math.floor(k / qn), c = k % qn;
+  return { k: k, h: qIdx(r, qn - 1 - c), v: qIdx(qn - 1 - r, c), d: qIdx(qn - 1 - r, qn - 1 - c), s1: qIdx(c, qn - 1 - r), s3: qIdx(qn - 1 - c, r) };
+}
+function qMirrorFrom(k) {   /* make the quilt mirror-symmetric (left-right and top-bottom) from square k */
+  var o = qOrbit(k), q = qturns[k], f = qflip[k], t;
+  if (o.h === k || o.v === k) {            /* square on a mirror line (odd grids): only turns; snap to a symmetric turn when the block has one */
+    f = 0;
+    if (o.h === k && o.v === k) f = 0;                                     /* centre square of an odd grid: turns freely (no block but Nine patch suits both mirrors) */
+    else if (qid === "geese") { if (o.h === k && (q & 1)) q = (q + 1) & 3; if (o.v === k && !(q & 1)) q = (q + 1) & 3; }
+    qSet(k, q, f);
+  }
+  q = qturns[k]; f = qflip[k];
+  t = oMh(q, f); if (o.h !== k) qSet(o.h, t[0], t[1]);
+  t = oMv(q, f); if (o.v !== k) qSet(o.v, t[0], t[1]);
+  t = oR2(q, f); if (o.d !== k && o.d !== o.h && o.d !== o.v) qSet(o.d, t[0], t[1]);
+}
+function qSpinFrom(k) {   /* 4-way rotational symmetry from square k: (r,c)->t, (c,N-1-r)->t+1, (N-1-r,N-1-c)->t+2, (N-1-c,r)->t+3 */
+  var o = qOrbit(k), q = qturns[k], f = qflip[k];
+  if (o.s1 === k) return;   /* centre square of an odd grid stays as it is */
+  qSet(o.s1, q + 1, f); qSet(o.d, q + 2, f); qSet(o.s3, q + 3, f);
+}
+function qSymmetrize() {
+  var seen = {}, k, o, i, reps = [];
+  if (qsym === "free") { for (k = 0; k < qturns.length; k++) qflip[k] = 0; return; }
+  for (k = 0; k < qturns.length; k++) {
+    if (seen[k]) continue;
+    o = qOrbit(k);
+    (qsym === "mirror" ? [o.k, o.h, o.v, o.d] : [o.k, o.s1, o.d, o.s3]).forEach(function (j) { seen[j] = 1; });
+    reps.push(k);
+  }
+  for (i = 0; i < reps.length; i++) { qflip[reps[i]] = 0; if (qsym === "mirror") qMirrorFrom(reps[i]); else qSpinFrom(reps[i]); }
+}
+function qTap(k) {
+  qturns[k] = oCW(qturns[k], qflip[k]);
+  if (qsym === "mirror") qMirrorFrom(k); else if (qsym === "spin") qSpinFrom(k);
+}
+function qShuffle() {
+  var k, o, seen = {}, reps = [];
+  if (qsym === "free") { for (k = 0; k < qturns.length; k++) { qturns[k] = Math.floor(Math.random() * 4); qflip[k] = 0; } return; }
+  for (k = 0; k < qturns.length; k++) {
+    if (seen[k]) continue;
+    o = qOrbit(k);
+    (qsym === "mirror" ? [o.k, o.h, o.v, o.d] : [o.k, o.s1, o.d, o.s3]).forEach(function (j) { seen[j] = 1; });
+    reps.push(k);
+  }
+  qResetTurns();
+  for (k = 0; k < reps.length; k++) { qturns[reps[k]] = Math.floor(Math.random() * 4); if (qsym === "mirror") qMirrorFrom(reps[k]); else qSpinFrom(reps[k]); }
+}
+/* soft Bedtime Glow tick: a low-mid triangle pluck that drops in pitch, quieter at night, silent when sounds are off */
+var qAC = null, qLastTick = 0;
+function qSfxOn() { try { return typeof root.lampSfxOn73 === "function" ? !!root.lampSfxOn73() : true; } catch (e) { return true; } }
+function qTick(soft) {
+  if (!qSfxOn()) return;
+  var now = Date.now(); if (now - qLastTick < 55) return; qLastTick = now;
+  try {
+    var C = root.AudioContext || root.webkitAudioContext, ctx = null;
+    try { if (typeof root.ac === "function") ctx = root.ac(); } catch (e0) {}
+    if (!ctx) { if (!C) return; if (!qAC) qAC = new C(); ctx = qAC; }
+    if (ctx.state === "suspended") ctx.resume();
+    var t = ctx.currentTime, nt = night(), peak = (nt ? 0.05 : 0.085) * (soft ? 0.7 : 1);
+    var o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
+    o.type = "triangle"; o.frequency.setValueAtTime(soft ? 300 : 392, t); o.frequency.exponentialRampToValueAtTime(soft ? 220 : 262, t + 0.07);
+    lp.type = "lowpass"; lp.frequency.setValueAtTime(nt ? 1100 : 1500, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+    o.connect(lp); lp.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.15);
+    root.__rp226ticks = (root.__rp226ticks || 0) + 1;
+  } catch (e) {}
 }
 function quiltBlock() {
   var el = $("patterns"); if (!el || unit() !== "quilt") return;
@@ -501,18 +618,45 @@ function quiltBlock() {
   if (host.previousElementSibling !== anchor) anchor.parentNode.insertBefore(host, anchor.nextSibling);
   quiltPaint(host);
 }
+function qBtn(attr, val, label, on) { return '<button type="button" ' + attr + '="' + val + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(label) + "</button>"; }
+var QCOUNT_EN = { 4: "Four", 9: "Nine", 16: "Sixteen" }, QCOUNT_ES = { 4: "Cuatro", 9: "Nueve", 16: "Diecis\u00e9is" };
+function qHint() {   /* r125 polish: the subtitle names how many blocks the chosen grid holds (2x2 four, 3x3 nine, 4x4 sixteen) */
+  var n = qn * qn;
+  if (isES()) return n === 4 ? T("quiltHintEs2") : T("quiltHintEsN", { n: QCOUNT_ES[n] || String(n) });
+  return n === 4 ? T("quiltHint") : T("quiltHintN", { n: QCOUNT_EN[n] || String(n) });
+}
 function quiltPaint(host) {
-  var ids = K.Quilt.IDS, j, t = K.theme(th()), h;
-  h = "<h3>" + esc(T("quiltTitle")) + '</h3><p class="soft">' + esc(T("quiltHint")) + '</p><div class="rp226-qpick" role="group" aria-label="' + esc(T("quiltTitle")) + '">';
+  var ids = K.Quilt.IDS, j, h, cols = quiltCols(), r, c, sw, pc, t;
+  h = "<h3>" + esc(T("quiltTitle")) + '</h3><p class="soft">' + esc(qHint()) + '</p><div class="rp226-qpick" role="group" aria-label="' + esc(T("quiltTitle")) + '">';
   for (j = 0; j < ids.length; j++) h += '<button type="button" data-rp226-block="' + ids[j] + '" aria-pressed="' + (ids[j] === qid ? "true" : "false") + '" aria-label="' + esc(T("b_" + ids[j])) + '">' + blockPic(ids[j], 0, 100) + "<small>" + esc(T("b_" + ids[j])) + "</small></button>";
-  h += '</div><div class="rp226-q2" data-rp226-q2 data-rp226-turns="' + qturns.join(",") + '" data-rp226-qid="' + qid + '">';
-  for (j = 0; j < 4; j++) h += '<button type="button" data-rp226-q="' + j + '" aria-label="' + esc(T("b_" + qid) + " " + (j + 1)) + '">' + blockPic(qid, qturns[j], 100) + "</button>";
-  h += '</div><div class="rp226-row"><button type="button" data-rp226-qreset>' + esc(T("quiltReset")) + "</button></div>";
+  h += '</div><div class="rp226-qtools rp226-qsizes" role="group" aria-label="' + esc(T("quiltSize")) + '">';
+  for (j = 2; j <= 4; j++) h += qBtn("data-rp226-qsize", j, j + "\u00d7" + j, qn === j);
+  h += '</div><div class="rp226-q2 rp226-qn' + qn + '" data-rp226-q2 data-rp226-turns="' + qturns.join(",") + '" data-rp226-flips="' + qflip.join(",") + '" data-rp226-qid="' + qid + '" data-rp226-qn="' + qn + '" data-rp226-sym="' + qsym + '" data-rp226-pal="' + qpal + '" data-rp226-swap="' + (qswap ? 1 : 0) + '" style="grid-template-columns:repeat(' + qn + ',1fr);background:' + cols[1] + '">';
+  for (j = 0; j < qn * qn; j++) {
+    r = Math.floor(j / qn) + 1; c = (j % qn) + 1;
+    h += '<button type="button" data-rp226-q="' + j + '" aria-label="' + esc(T("b_" + qid) + " " + (j + 1) + (qn > 2 ? ", " + T("quiltCell", { r: r, c: c }) : "")) + '">' + blockPic(qid, qturns[j], 100, qflip[j]) + "</button>";
+  }
+  h += '</div><div class="rp226-qtools" role="group" aria-label="' + esc(T("quiltSym")) + '">' +
+    qBtn("data-rp226-qsym", "free", T("quiltFree"), qsym === "free") + qBtn("data-rp226-qsym", "mirror", T("quiltMirror"), qsym === "mirror") + qBtn("data-rp226-qsym", "spin", T("quiltSpin"), qsym === "spin") +
+    '<button type="button" data-rp226-qshuffle>' + esc(T("quiltShuffle")) + '</button><button type="button" data-rp226-qreset>' + esc(T("quiltReset")) + "</button></div>";
+  h += '<div class="rp226-qtools" role="group" aria-label="' + esc(T("quiltFabric")) + '">';
+  for (j = 0; j < QPALS.length; j++) {
+    sw = QPALS[j]; t = K.theme(th());
+    pc = QPAL[sw] ? [QPAL[sw].a, QPAL[sw].b] : [t.c[0], t.bg === K.TH.night.bg ? "#2A2233" : "#FFF2D8"];
+    if (qswap) pc = [pc[1], pc[0]];
+    h += '<button type="button" class="rp226-sw" data-rp226-qpal="' + sw + '" aria-pressed="' + (qpal === sw ? "true" : "false") + '" aria-label="' + esc(T("quiltFabric") + ": " + T("qpal_" + sw)) + '" style="--a:' + pc[0] + ";--b:" + pc[1] + '"><i aria-hidden="true"></i><small>' + esc(T("qpal_" + sw)) + "</small></button>";
+  }
+  h += '<button type="button" data-rp226-qswap aria-pressed="' + (qswap ? "true" : "false") + '" aria-label="' + esc(T("quiltSwapped")) + '">' + esc(T("quiltSwap")) + "</button></div>";
   if (host._h === h + th()) return;
   host._h = h + th(); host.innerHTML = h;
-  Array.prototype.forEach.call(host.querySelectorAll("[data-rp226-block]"), function (b) { b.onclick = function () { if (justOpened("quilt")) return; qid = b.getAttribute("data-rp226-block"); quiltPaint(host); }; });
-  Array.prototype.forEach.call(host.querySelectorAll("[data-rp226-q]"), function (b) { b.onclick = function () { if (justOpened("quilt")) return; var k = +b.getAttribute("data-rp226-q"); qturns[k] = (qturns[k] + 1) & 3; quiltPaint(host); }; });
-  host.querySelector("[data-rp226-qreset]").onclick = function () { if (justOpened("quilt")) return; qturns = [0, 0, 0, 0]; quiltPaint(host); };
+  Array.prototype.forEach.call(host.querySelectorAll("[data-rp226-block]"), function (b) { b.onclick = function () { if (justOpened("quilt")) return; qid = b.getAttribute("data-rp226-block"); qSymmetrize(); qTick(true); quiltPaint(host); }; });
+  Array.prototype.forEach.call(host.querySelectorAll("[data-rp226-q]"), function (b) { b.onclick = function () { if (justOpened("quilt")) return; qTap(+b.getAttribute("data-rp226-q")); qTick(false); quiltPaint(host); }; });
+  Array.prototype.forEach.call(host.querySelectorAll("[data-rp226-qsize]"), function (b) { b.onclick = function () { if (justOpened("quilt")) return; var n = +b.getAttribute("data-rp226-qsize"); if (n !== qn) { qn = n; qResetTurns(); } qTick(true); quiltPaint(host); }; });
+  Array.prototype.forEach.call(host.querySelectorAll("[data-rp226-qsym]"), function (b) { b.onclick = function () { if (justOpened("quilt")) return; qsym = b.getAttribute("data-rp226-qsym"); qSymmetrize(); qTick(true); quiltPaint(host); }; });
+  Array.prototype.forEach.call(host.querySelectorAll("[data-rp226-qpal]"), function (b) { b.onclick = function () { if (justOpened("quilt")) return; qpal = b.getAttribute("data-rp226-qpal"); qTick(true); quiltPaint(host); }; });
+  host.querySelector("[data-rp226-qswap]").onclick = function () { if (justOpened("quilt")) return; qswap = !qswap; qTick(true); quiltPaint(host); };
+  host.querySelector("[data-rp226-qshuffle]").onclick = function () { if (justOpened("quilt")) return; qShuffle(); qTick(false); quiltPaint(host); };
+  host.querySelector("[data-rp226-qreset]").onclick = function () { if (justOpened("quilt")) return; qResetTurns(); qTick(true); quiltPaint(host); };
 }
 
 /* ======================= 4. Gears + Flower curve (Pattern Loom) ======================= */
