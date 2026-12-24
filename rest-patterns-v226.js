@@ -522,12 +522,18 @@ function quiltCols() {   /* [primary fabric, background fabric, log-cabin centre
   if (qswap) { x = cols[0]; cols[0] = cols[1]; cols[1] = x; }
   return cols;
 }
+/* r127 (Ignacio via QA): Nine patch and Pinwheel look the same after every quarter turn, so tapping them changed nothing.
+   On an odd turn q the Nine patch swaps its two fabrics (light-corner <-> dark-corner) and the Pinwheel is mirrored
+   left-right (its swirl reverses). Every tap flips q by one, so every tap now visibly changes the block. */
+function qOdd127(id, q) { return (id === "ninepatch" || id === "pinwheel") && ((q | 0) & 1) === 1; }
 function quiltPieces(id, q, cols, flip) {
-  var out = "";
+  var out = "", odd = qOdd127(id, q), swap = odd && id === "ninepatch", c;
   K.Quilt.pieces(id, q).forEach(function (pc) {
-    if (pc.arc) out += '<path d="' + K.Quilt.arcPath(pc.arc[0], pc.arc[1], pc.arc[2]) + '" fill="' + cols[pc.c] + '" stroke="' + cols[pc.c] + '" stroke-width=".006"/>';
-    else out += '<path d="M' + pc.p.map(function (v) { return (Math.round(v[0] * 100) / 100) + " " + (Math.round(v[1] * 100) / 100); }).join("L") + 'Z" fill="' + cols[pc.c] + '" stroke="' + cols[pc.c] + '" stroke-width=".006"/>';
+    c = swap && pc.c < 2 ? 1 - pc.c : pc.c;
+    if (pc.arc) out += '<path d="' + K.Quilt.arcPath(pc.arc[0], pc.arc[1], pc.arc[2]) + '" fill="' + cols[c] + '" stroke="' + cols[c] + '" stroke-width=".006"/>';
+    else out += '<path d="M' + pc.p.map(function (v) { return (Math.round(v[0] * 100) / 100) + " " + (Math.round(v[1] * 100) / 100); }).join("L") + 'Z" fill="' + cols[c] + '" stroke="' + cols[c] + '" stroke-width=".006"/>';
   });
+  if (odd && id === "pinwheel") flip = !flip;   /* mirror drawn after the turn, same as the mirror flag f */
   return flip ? '<g transform="translate(1 0) scale(-1 1)">' + out + "</g>" : out;
 }
 function blockPic(id, q, size, flip) {
@@ -562,6 +568,9 @@ function qMirrorFrom(k) {   /* make the quilt mirror-symmetric (left-right and t
 function qSpinFrom(k) {   /* 4-way rotational symmetry from square k: (r,c)->t, (c,N-1-r)->t+1, (N-1-r,N-1-c)->t+2, (N-1-c,r)->t+3 */
   var o = qOrbit(k), q = qturns[k], f = qflip[k];
   if (o.s1 === k) return;   /* centre square of an odd grid stays as it is */
+  /* r127: Nine patch and Pinwheel look the same after a quarter turn, but an odd q now swaps fabrics / reverses the swirl,
+     so their quarter-turned copies must keep q's parity (a quarter turn keeps a nine-patch's colours and a pinwheel's swirl) */
+  if (qid === "ninepatch" || qid === "pinwheel") { qSet(o.s1, q, f); qSet(o.d, q + 2, f); qSet(o.s3, q + 2, f); return; }
   qSet(o.s1, q + 1, f); qSet(o.d, q + 2, f); qSet(o.s3, q + 3, f);
 }
 /* r126 (Professor Pi audit of r125): on 3x3 the middle row/column sit on the mirror lines and the centre square on both,
