@@ -424,18 +424,36 @@ if(host)host.querySelectorAll('.lamp81-pop').forEach(n=>{if(!n.closest('[data-sk
 return mount.apply(this,arguments);
 };
 }
+let lampMicStop83=false;
+function lampTogetherMicOn83(){
+try{return typeof rec!=='undefined'&&!!rec&&!lampMicStop83&&window.LAMP_READALOUD_CHECK!==false}catch(e){return false}
+}
 function lampTogetherCur83(){
 const root=$('session');if(!root||root.classList.contains('hidden'))return;
 const spans=[...root.querySelectorAll('#st .w, .story .w')];
 if(!spans.length)return;
 spans.forEach(s=>s.classList.remove('cur'));
+if(!lampTogetherMicOn83())return;
 const next=spans.find(s=>!s.classList.contains('ok'));
 if(next)next.classList.add('cur');
 }
-if(typeof start==='function'){const st=start;start=function(){const r=st.apply(this,arguments);lampTogetherCur83();return r}}
+function lampTogetherDropMic83(){
+try{
+if(typeof rec==='undefined'||!rec)return;
+const old=rec;rec=null;lampMicStop83=false;
+old.onresult=null;
+old.onend=null;
+old.onerror=null;
+try{old.stop()}catch(e){}
+try{old.abort()}catch(e2){}
+const ms=$('ms');if(ms&&/^Listening/.test(ms.textContent||''))ms.textContent='';
+}catch(e){}
+}
+if(typeof start==='function'){const st=start;start=function(){lampTogetherDropMic83();const r=st.apply(this,arguments);lampTogetherCur83();return r}}
 if(typeof dailyOpen64==='function'){
 const open=dailyOpen64;
 dailyOpen64=function(id,mode){
+lampTogetherDropMic83();
 const r=open.apply(this,arguments);
 if(mode==='together'){
 const bar=$('session')&&($('tb')?.parentElement||$('session').querySelector('.noprint'));
@@ -448,9 +466,18 @@ return r
 if(typeof mic==='function'){
 const m=mic;
 mic=function(){
+const was=typeof rec!=='undefined'&&!!rec;
 const r=m.apply(this,arguments);
-if(window.rec&&typeof rec.onresult==='function'&&!rec._lu83){
+const now=typeof rec!=='undefined'&&!!rec;
+if(was)lampMicStop83=true;
+else if(now){
+lampMicStop83=false;
+if(typeof rec.onresult==='function'&&!rec._lu83){
 rec._lu83=1;const orig=rec.onresult;rec.onresult=function(){orig.apply(this,arguments);lampTogetherCur83()}
+}
+if(!rec._rt127end){
+rec._rt127end=1;const end=rec.onend;rec.onend=function(){lampMicStop83=false;if(typeof end==='function')end.apply(this,arguments);lampTogetherCur83()}
+}
 }
 lampTogetherCur83();
 return r
