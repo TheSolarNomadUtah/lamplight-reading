@@ -9,11 +9,6 @@ arr:'Melody as printed on page 17 of The Baby\'s Opera (scan page 21); 3/8 in G;
 src:'https://archive.org/details/babyquotsopera00cran',
 m:'G4:.5 D5 D5 D5 C5:.25 B4 A4 G4 G4:.5 E5 E5 E5:1.5 G4:.5 D5 D5 D5 C5:.25 B4 A4 G4 A4+C5:.5 G4+B4 F#4+A4 D4+G4:1.5 G4:.5 D5 D5 D5 C5:.25 B4 A4 G4 G4:.5 E5 E5 E5:1.5 G4:.5 D5 D5 D5 C5:.25 B4 A4 G4 A4+C5:.5 G4+B4 F#4+A4 D4+G4:1.5',
 parts:[{s:'G3:1.5 G3 G3 G3 G3 G3 F#3 G3 G3:1.5 G3 G3 G3 G3 G3 F#3 G3',v:0.6}]},
-{id:'diddy',g:1.38,t:{en:'Dance a Baby Diddy'},by:'Traditional, from The Baby\'s Opera',yr:'1900',bpm:80,
-arr:'Melody as printed on page 54 of The Baby\'s Opera (scan page 58); 6/8 in F, once through. Checked against the Project Gutenberg volunteer MusicXML of the same book. Bass: the lowest left-hand note at the start of each bar, held for the bar.',
-src:'https://archive.org/details/babyquotsopera00cran',
-m:'F4:1 C5:.5 C5:1 Bb4:.5 A4 C5:2 r:.5 F4:1 C5:.5 C5 C5 Bb4 A4 C5:2 r:.5 A4 G4 A4 F4:1.5 C5:.5 Bb4 C5 A4:1 C5:.5 D5:1 C5:.5 C5:1 Bb4:.5 A4 F4:2 r:.5',
-parts:[{s:'Bb3:3 F3 Bb3 F3 C4 A3 F3 C4',v:0.6}]},
 {id:'avignon',g:0.9,t:{en:'On the Bridge of Avignon'},by:'Traditional, from The Baby\'s Bouquet',yr:'1878',bpm:100,
 arr:'Melody as printed on page 40 of The Baby\'s Bouquet (scan page 44); French dance song (Sur le pont d\'Avignon), 2/4 in G; the top voice only, once through. Checked against the Project Gutenberg volunteer MusicXML of the same book. Bass: the lowest left-hand note at the start of each bar, held for the bar.',
 src:'https://archive.org/details/babyquotsbouque00cran',
@@ -82,5 +77,5 @@ parts:[
 {s:'r:45.95 G5:0.5 D5:0.5 r:0.038 A5:0.5 r:12.917 E5:2.5',v:0.0422},
 {s:'r:45.45 E5:0.5 r:1.575 G5:0.5 r:13.78 G5:2.5',v:0.0316},
 {s:'r:48.093 E5:0.5 r:15.012 C5:2.5',v:0.0237}]});
-D.groups={"lullabies":["brahms","childasleep","nanita","traumerei","reverie","moonlight","prelude","aquarium","schlaf","lavender","diddy","infinity"],"dances":["sugarplum","macabre","hungarian5","cancan","snowdance","anitra","turkish","entertainer","radetzky","avignon","mulberry","ringel"],"folk":["twinkle","clair","korobeiniki","ode","canon","morning","mountain","elise","nacht","toccata","jupiter","sonatafacile","polly","dickory","nuttree","girlsboys"]};
+D.groups={"lullabies":["brahms","childasleep","nanita","traumerei","reverie","moonlight","prelude","aquarium","schlaf","lavender","infinity"],"dances":["sugarplum","macabre","hungarian5","cancan","snowdance","anitra","turkish","entertainer","radetzky","avignon","mulberry","ringel"],"folk":["twinkle","clair","korobeiniki","ode","canon","morning","mountain","elise","nacht","toccata","jupiter","sonatafacile","polly","dickory","nuttree","girlsboys"]};
 })();
