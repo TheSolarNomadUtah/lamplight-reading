@@ -359,3 +359,18 @@ root.MS229 = { S: MS229_S, units: UNITS, sync: sync, api: function () { return m
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", install); else install();
 root.addEventListener("load", function () { install(); });
 })(typeof window !== "undefined" ? window : this);
+
+/* r132: on phones the floating Home button (#fhome, x 10..54, near the bottom) sat on the left side of
+   "Another count" in Counting and on the left edge of the Tangram tile on the Numbers hub, and the zero-data
+   footer ran under it at the bottom of Lamp Math. Phones only: the Numbers screens get a left inset so their
+   content starts right of the button, and the practice screens (Lamp Math) get room under the footer so it can
+   scroll up clear of the button. Desktop is unchanged. */
+(function () {
+  "use strict";
+  if (document.getElementById("ms229HomeClearCss")) return;
+  var s = document.createElement("style");
+  s.id = "ms229HomeClearCss";
+  s.textContent =
+    "@media (max-width:640px){#math{padding-left:44px;box-sizing:border-box}body.practice71>footer.zero{margin-bottom:112px}}";
+  (document.head || document.documentElement).appendChild(s);
+})();

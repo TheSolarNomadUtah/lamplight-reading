@@ -86,7 +86,10 @@ function css(){if($('c2loomcss'))return;var s=document.createElement('style');s.
 '#patterns .c2fade{animation:c2in 1.2s ease both}',
 '#patterns .quilt-facts138{background:#fffdf8;color:#2f2a24;border-radius:14px;padding:10px 14px 10px 30px;max-width:520px;margin:10px auto}',
 '#patterns .quilt-facts138 li,#patterns .quilt-facts138 strong{color:#2f2a24}',
-'#patterns .quilt-facts138 strong{margin-right:.35em}'
+'#patterns .quilt-facts138 strong{margin-right:.35em}',
+/* r132: Pattern Loom prints with crisp dark ink on light paper, even from the Night theme (screen strokes are pale cream on a dark stage) */
+'@media print{#patterns .loom181-stage{background:#fff!important}#patterns .loom181-stage svg circle,#patterns .loom181-stage svg line,#patterns .loom181-stage svg path,#patterns .loom181-stage svg polyline{stroke:#1d1712!important;filter:none!important}#patterns .loom181-stage svg [fill]:not([fill=none]){fill:#1d1712!important}#patterns .loom181-toast{display:none!important}}'
+
 ].join('');document.head.appendChild(s)}
 function mini(kind){var g='',i,a;
 if(kind==='seed'){g='<circle cx="14" cy="14" r="5"/>';for(i=0;i<6;i++){a=(60*i-90)*D2R;g+='<circle cx="'+(14+5*Math.cos(a)).toFixed(1)+'" cy="'+(14+5*Math.sin(a)).toFixed(1)+'" r="5"/>'}}

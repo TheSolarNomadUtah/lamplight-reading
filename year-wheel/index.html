@@ -156,6 +156,14 @@ function ywFactEs(m){
   if(hemi==="S"&&lang==="es"&&Object.prototype.hasOwnProperty.call(YW_SOUTH_ES,m))return YW_SOUTH_ES[m];
   return T().facts[m];
 }
+/* r132: on the southern half of Earth the seasons are swapped, so the English month facts that name a season,
+   solstice or equinox use the southern wording. Northern facts and the Spanish facts stay exactly as they were. */
+var YW_SOUTH_EN={2:"Named after Mars, the Roman god of war. Fall starts around March 20 (the fall equinox), when day and night are about the same length.",5:"Around June 20\u201321 is the winter solstice: the shortest day of the year here.",6:"Named after Julius Caesar. Earth is farthest from the Sun in early July, and it's winter here!",8:"Septem means 7 in Latin. September was the 7th month in the old Roman calendar. Spring starts around September 22.",11:"Decem means 10 in Latin. Around December 21 is the summer solstice: the longest day of the year here."};
+function ywFact(m){
+  if(hemi==="S"&&lang==="en"&&Object.prototype.hasOwnProperty.call(YW_SOUTH_EN,m))return YW_SOUTH_EN[m];
+  return T().facts[m];
+}
+function ywFactBoth(m){return lang==="es"?ywFactEs(m):ywFact(m)}
 function wheel(){
   const s=$("wheel");s.innerHTML="";const R=150,r=58,ang=monthAng(),ink=document.documentElement.classList.contains("dark")?"#120e18":"#2f2a24",yearFill=document.documentElement.classList.contains("dark")?"#f6ecd8":"#2f2a24";
   for(let m=0;m<12;m++){
@@ -170,7 +178,7 @@ function wheel(){
   }
   const c=el("text",{x:0,y:0,"text-anchor":"middle","dominant-baseline":"middle","font-size":15,fill:yearFill},s);c.textContent=Y;
   const note=hemi==="S"?`<p class="soft">${TX("southNote")}</p>`:"";
-  $("info").innerHTML=`<h2>${T().months[sel]}</h2><p>${T().mi(sel+1,DIM(sel),T().seasons[SEA(sel)])}</p><p>${ywFactEs(sel)}</p>${note}`;
+  $("info").innerHTML=`<h2>${T().months[sel]}</h2><p>${T().mi(sel+1,DIM(sel),T().seasons[SEA(sel)])}</p><p>${ywFactBoth(sel)}</p>${note}`;
 }
 function doy(d){return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,0))/864e5)}
 const YD=leap(Y)?366:365,DO=(m,d)=>doy(new Date(Y,m,d)),EQ=[DO(2,20),DO(5,21),DO(8,22),DO(11,21)];

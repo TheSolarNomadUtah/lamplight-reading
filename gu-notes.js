@@ -120,7 +120,11 @@ if(before && before.parentNode) before.parentNode.insertBefore(node, before);
 else host.appendChild(node);
 }
 function placeGaf(){placeInPatterns('[data-gunotes-gaf]', gafHTML(), unit()==='grow'?'gaf':null)}
-function placePi(){placeInPatterns('[data-gunotes-pi]', piHTML(), unit()==='zoom'?'pi':null)}
+/* r132: the "A hidden pi" note is about the Mandelbrot set, so it shows only while Zoom a Fractal shows Mandelbrot (not Julia, Koch or Sierpinski). */
+function piKind(){
+try{var ex=(typeof PAT106==='object'&&PAT106)?PAT106.ex:null;return ex?((ex.kind==='zoom'?ex.fractal:ex.kind)||'mandel'):'mandel'}catch(e){return 'mandel'}
+}
+function placePi(){placeInPatterns('[data-gunotes-pi]', piHTML(), (unit()==='zoom'&&piKind()==='mandel')?'pi':null)}
 var busy=false;
 function tick(){
 if(busy) return;

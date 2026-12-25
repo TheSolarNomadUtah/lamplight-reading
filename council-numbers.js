@@ -152,7 +152,7 @@ function tidyTiles(){
 var grid=document.querySelector('#math .math-units');if(!grid)return;
 var t=grid.querySelector('[data-math="ten"]');if(t)t.remove();
 var f=grid.querySelector('[data-math="fireflies"]');
-if(f&&!f.querySelector('.mt-age')){var sm=f.querySelector('small');var tag='<span class="mt-age">'+esc(tt('Ages 4+'))+'</span>';if(sm)sm.insertAdjacentHTML('afterend',tag);else f.insertAdjacentHTML('beforeend',tag);css()}
+if(f&&!f.querySelector('.mt-age')){var sm=f.querySelector('small');var tag='<span class="mt-age">'+esc(tt('Ages {n}+',{n:num(4)}))+'</span>';if(sm)sm.insertAdjacentHTML('afterend',tag);else f.insertAdjacentHTML('beforeend',tag);css()}
 }
 var GROUPS={dipper:{a:[3,4,5,6],b:[0,1,2]},cas:{a:[0,1],b:[2,3,4]}};
 var scCredited='';
