@@ -88,7 +88,7 @@ function css(){if($('c2loomcss'))return;var s=document.createElement('style');s.
 '#patterns .quilt-facts138 li,#patterns .quilt-facts138 strong{color:#2f2a24}',
 '#patterns .quilt-facts138 strong{margin-right:.35em}',
 /* r132: Pattern Loom prints with crisp dark ink on light paper, even from the Night theme (screen strokes are pale cream on a dark stage) */
-'@media print{#patterns .loom181-stage{background:#fff!important}#patterns .loom181-stage svg circle,#patterns .loom181-stage svg line,#patterns .loom181-stage svg path,#patterns .loom181-stage svg polyline{stroke:#1d1712!important;filter:none!important}#patterns .loom181-stage svg [fill]:not([fill=none]){fill:#1d1712!important}#patterns .loom181-toast{display:none!important}}'
+'@media print{@page{background:#fff}'+'html,body,main,#patterns,html[data-look-theme="dark"],html[data-look-theme="dark"] body{background:#fff!important;background-image:none!important;color:#111!important;color-scheme:light!important}'+'#patterns .card,#patterns .card *,#patterns .rp226,#patterns .rp226 *,#patterns .c2loom-card,#patterns .c2loom-card *{background-color:#fff!important;background-image:none!important;color:#111!important;-webkit-text-fill-color:#111!important;text-shadow:none!important;box-shadow:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+'#patterns .card button,#patterns .rp226 button{border:1.5px solid #555!important}'+'#patterns .loom181-stage{background:#fff!important;border:1.5px solid #999!important}'+'#patterns .loom181-stage svg circle,#patterns .loom181-stage svg line,#patterns .loom181-stage svg path,#patterns .loom181-stage svg polyline{stroke:#111!important;filter:none!important}'+'#patterns .loom181-stage svg [fill]:not([fill=none]){fill:#111!important}'+'#patterns .loom181-toast{display:none!important}'+'#patterns .rp226-twin canvas{border:1.5px solid #999!important}}'
 
 ].join('');document.head.appendChild(s)}
 function mini(kind){var g='',i,a;
@@ -224,4 +224,58 @@ function watch(){var el=$('patterns');if(!el||watch._on||typeof MutationObserver
 new MutationObserver(function(){try{if(typeof PAT106==='object'&&PAT106.unit==='loom')decorate();else if(PAT106&&PAT106.unit==='quilt')fixQuilt()}catch(e){}}).observe(el,{childList:true,subtree:true})}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){install();watch()});else watch();
 root.addEventListener('load',function(){install();watch()});
+
+/* r134: Gears and Flower curve are <canvas> pictures painted with the Night colours (dark panel, gold line).
+   For printing, swap those pixels to dark ink on white, then put the screen pixels back afterwards. */
+(function(){
+'use strict';
+var MARK='_lpLoomPrintInk134';
+if(window[MARK])return;
+window[MARK]=1;
+var saved=[];
+function lum(r,g,b){return 0.2126*r+0.7152*g+0.0722*b}
+function inkCanvas(cv){
+try{
+var c=cv.getContext('2d'),W=cv.width,H=cv.height;
+if(!W||!H)return;
+var img=c.getImageData(0,0,W,H),d=img.data;
+var bg=lum(d[0],d[1],d[2]);
+if(bg>=140)return; /* already a light panel (day look): leave it */
+var copy=new Uint8ClampedArray(d);
+saved.push({c:c,data:copy,w:W,h:H});
+var i,L,a,v;
+for(i=0;i<d.length;i+=4){
+L=lum(d[i],d[i+1],d[i+2]);
+a=(L-bg)/(255-bg);
+if(a<0)a=0;if(a>1)a=1;
+a=Math.min(1,a*1.6);
+v=Math.round(255*(1-a));
+d[i]=v;d[i+1]=v;d[i+2]=v;d[i+3]=255;
+}
+c.putImageData(img,0,0);
+}catch(e){}
+}
+function before(){
+if(saved.length)return;
+var list=document.querySelectorAll('#patterns canvas[data-rp226-gear],#patterns canvas[data-rp226-rose]'),i;
+for(i=0;i<list.length;i++)inkCanvas(list[i]);
+}
+function after(){
+var k,s;
+for(k=0;k<saved.length;k++){
+s=saved[k];
+try{var im=s.c.createImageData(s.w,s.h);im.data.set(s.data);s.c.putImageData(im,0,0)}catch(e){}
+}
+saved=[];
+}
+window.addEventListener('beforeprint',before);
+window.addEventListener('afterprint',after);
+try{
+var mq=window.matchMedia&&window.matchMedia('print');
+if(mq){
+var onch=function(e){if(e.matches)before();else after()};
+if(mq.addEventListener)mq.addEventListener('change',onch);else if(mq.addListener)mq.addListener(onch);
+}
+}catch(e2){}
+})();
 })(typeof window!=='undefined'?window:this);
