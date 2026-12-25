@@ -3,7 +3,8 @@ if(root.MS206)return;
 function hasMark(f,m){for(var i=0;f&&i<64;i++){if(f[m])return true;f=f._lpPrev}return false}
 function wrapG(o,n,mark,make){var p=o&&o[n];if(typeof p!=='function'||hasMark(p,mark))return false;var x=make(p);x[mark]=1;x._lpPrev=p;o[n]=x;return true}
 function $(id){return document.getElementById(id)}
-function tt(s,o){try{return typeof gT==='function'?gT(s,o):s}catch(e){return s}}
+function tt(s,o){try{/* Spanish fill r132: in Measure, 'How long?' asks about length, not time (the shared key says '¿Cuánto tiempo?') */
+if(s==='How long?'){var esM=false;try{esM=(typeof LANG==='string'&&LANG==='es')||/^es/.test(document.documentElement.lang||'')}catch(e2){}if(esM)return '¿Cuánto mide?'}return typeof gT==='function'?gT(s,o):s}catch(e){return s}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function num(n){try{return typeof gNum==='function'?gNum(n):String(n)}catch(e){return String(n)}}
 function reduced(){try{return (typeof lampReduced73==='function'&&lampReduced73())||(root.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)}catch(e){return false}}

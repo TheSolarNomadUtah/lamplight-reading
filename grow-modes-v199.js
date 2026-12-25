@@ -48,6 +48,7 @@ var ES={
 'Each branch splits in 2, turns {a}°, and shrinks to {s}%.':
 'Cada rama se parte en 2, gira {a}° y se encoge al {s}%.',
 '{n} branch tips':' {n} puntas de rama'.trim(),
+'{n} branch tip':'{n} punta de rama',
 '{n} branches drawn':'{n} ramas dibujadas',
 'Draw a leaf':'Dibuja una hoja',
 'Clear leaf':'Borrar la hoja',
@@ -395,7 +396,7 @@ return t('Each branch splits in 2, turns {a}°, and shrinks to {s}%.',{a:String(
 }
 function treeCountText(){
 var p=ST.plant;
-return '<b>'+esc(t('{n} branch tips',{n:String(p.tips)}))+'</b> · '+esc(t('{n} branches drawn',{n:String(p.segs.length)}));
+return '<b>'+esc(p.tips===1?t('{n} branch tip',{n:String(p.tips)}):t('{n} branch tips',{n:String(p.tips)}))+'</b> · '+esc(t('{n} branches drawn',{n:String(p.segs.length)}));
 }
 function bindTree(stage){
 var a=$id('gm-ang'),l=$id('gm-len'),s=$id('gm-sh');

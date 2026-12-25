@@ -45,7 +45,7 @@ $('kids').innerHTML=`<div class="card"><h2>👧 Kids on this device</h2><p class
  <div class="card"><h3>Backup (good for daycares)</h3><p class="soft">Save all kids' progress to a file, or load it back on this or another device. Loading replaces what is on this device.</p>
  <button onclick="exportAll()">⬇️ Save all kids to a file</button> <label><button onclick="$('impf').click()">⬆️ Load from a file</button><input id="impf" type="file" accept=".json,application/json" class="hidden" onchange="importAll(this.files[0])"></label> <span id="impmsg" class="soft"></span></div>`;editP(null)}
 function editP(id){const P=getProfiles(),p=id?P.list.find(x=>x.id===id):{name:'',band:'k',av:AVS[P.list.length%AVS.length]};
-$('pform').innerHTML=`<h3>${id?'Edit '+esc(p.name):'Add a kid'}</h3><label>Nickname</label><input id="pn" maxlength="20" value="${esc(p.name)}" placeholder="e.g. Mia or Bear">
+$('pform').innerHTML=`<h3>${id?(typeof gT==='function'?gT('Edit'):'Edit')+' '+esc(p.name):'Add a kid'}</h3><label>Nickname</label><input id="pn" maxlength="20" value="${esc(p.name)}" placeholder="e.g. Mia or Bear">
  <label>Age</label><select id="pb">${Object.entries(BANDS).map(([k,v])=>`<option value="${k}" ${k===p.band?'selected':''}>${v}</option>`).join('')}</select>
  <label>Picture</label><div id="pa">${AVS.map(a=>`<button class="pchip ${a===p.av?'on':''}" onclick="document.querySelectorAll('#pa .pchip').forEach(x=>x.classList.remove('on'));this.classList.add('on')">${a}</button>`).join('')}</div>
  <p><button class="p" onclick="saveP(${id?`'${id}'`:'null'})">${id?'Save':'Add kid'}</button>${id?' <button onclick="editP(null)">Cancel</button>':''}</p>`}

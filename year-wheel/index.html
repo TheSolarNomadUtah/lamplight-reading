@@ -149,6 +149,13 @@ function monthAng(){
   for(let m=0;m<12;m++){const a0=a,a1=a+days[m]/tot*2*Math.PI;out.push([a0,a1]);a=a1}
   return out;
 }
+/* Spanish fill r132: on the southern half of Earth the seasons are swapped, so the Spanish month facts that name a season,
+   solstice or equinox use the southern wording (matching the English southern facts). Northern facts stay as they were. */
+var YW_SOUTH_ES={2:"Su nombre viene de Marte, el dios romano de la guerra. El oto\u00f1o empieza cerca del 20 de marzo (el equinoccio de oto\u00f1o), cuando el d\u00eda y la noche duran casi lo mismo.",5:"Cerca del 20\u201321 de junio es el solsticio de invierno: el d\u00eda m\u00e1s corto del a\u00f1o aqu\u00ed.",6:"Su nombre viene de Julio C\u00e9sar. La Tierra est\u00e1 m\u00e1s lejos del Sol a principios de julio, y aqu\u00ed es invierno.",8:"Septem significa 7 en lat\u00edn. Septiembre era el mes 7 del antiguo calendario romano. La primavera empieza cerca del 22 de septiembre.",11:"Decem significa 10 en lat\u00edn. Cerca del 21 de diciembre es el solsticio de verano: el d\u00eda m\u00e1s largo del a\u00f1o aqu\u00ed."};
+function ywFactEs(m){
+  if(hemi==="S"&&lang==="es"&&Object.prototype.hasOwnProperty.call(YW_SOUTH_ES,m))return YW_SOUTH_ES[m];
+  return T().facts[m];
+}
 function wheel(){
   const s=$("wheel");s.innerHTML="";const R=150,r=58,ang=monthAng(),ink=document.documentElement.classList.contains("dark")?"#120e18":"#2f2a24",yearFill=document.documentElement.classList.contains("dark")?"#f6ecd8":"#2f2a24";
   for(let m=0;m<12;m++){
@@ -163,7 +170,7 @@ function wheel(){
   }
   const c=el("text",{x:0,y:0,"text-anchor":"middle","dominant-baseline":"middle","font-size":15,fill:yearFill},s);c.textContent=Y;
   const note=hemi==="S"?`<p class="soft">${TX("southNote")}</p>`:"";
-  $("info").innerHTML=`<h2>${T().months[sel]}</h2><p>${T().mi(sel+1,DIM(sel),T().seasons[SEA(sel)])}</p><p>${T().facts[sel]}</p>${note}`;
+  $("info").innerHTML=`<h2>${T().months[sel]}</h2><p>${T().mi(sel+1,DIM(sel),T().seasons[SEA(sel)])}</p><p>${ywFactEs(sel)}</p>${note}`;
 }
 function doy(d){return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,0))/864e5)}
 const YD=leap(Y)?366:365,DO=(m,d)=>doy(new Date(Y,m,d)),EQ=[DO(2,20),DO(5,21),DO(8,22),DO(11,21)];

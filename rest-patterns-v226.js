@@ -249,7 +249,32 @@ var MOON_ES = ["Luna nueva", "Creciente", "Cuarto creciente", "Gibosa creciente"
 var SUN = [1, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987, 1597, 2584, 4181, 6765, 10946, 17711, 28657, 46368, 75025, 121393, 196418, 317811];
 var AMIN = 90, AMAX = 150, GOLD = 137.5;
 
-function T(k, o) { var s = RP226_S[k] || k, p; if (o) for (p in o) s = s.split("{" + p + "}").join(String(o[p])); return s; }
+/* Spanish fill r132: Spanish for the r106 Rest of Patterns strings (drafts from es-drafts-rest-patterns.json, plus the later controls). */
+var RP226_ES = {
+  seedsTitle: "Cabeza de semillas",
+  seedsHint: "Gira el \u00e1ngulo. Las semillas llenan mejor la cabeza con el \u00e1ngulo dorado.",
+  seedsArms: "{n} espirales en un sentido, {m} en el otro.",
+  seedsRays: "{n} rayos rectos",
+  seedsRayOne: "1 rayo recto",
+  seedsAngle: "\u00c1ngulo",
+  seedsGold: "Dorado 137.5\u00b0",
+  moonTitle: "Mes de la luna",
+  moonDay: "D\u00eda {n} del mes de la luna",
+  quiltTitle: "Prueba un bloque",
+  quiltSize: "Tama\u00f1o de la colcha", quiltSym: "Simetr\u00eda", quiltFree: "Libre",
+  quiltFabric: "Tela", quiltSwap: "Cambiar", quiltSwapped: "Cambiar las dos telas",
+  qpal_berry: "Baya",
+  quiltCell: "fila {r}, columna {c}",
+  b_ninepatch: "Nueve cuadros", b_pinwheel: "Molinillo", b_geese: "Gansos volando", b_logcabin: "Caba\u00f1a de troncos", b_path: "Camino que serpentea",
+  gearsTitle: "Engranajes",
+  gearsHint: "Elige el aro y el engranaje. El l\u00e1piz dibuja hasta que la l\u00ednea se une con ella misma.",
+  gearsLoop: "{n} puntas, se cierra despu\u00e9s de {m} vueltas",
+  gearsLoopOne: "{n} puntas, se cierra despu\u00e9s de 1 vuelta",
+  gearsRing: "Dientes del aro", gearsGear: "Dientes del engranaje", gearsPen: "Agujero del l\u00e1piz", gearsAgain: "Dibujar otra vez",
+  roseTitle: "Curva de flor",
+  rosePetals: "{n} p\u00e9talos"
+};
+function T(k, o) { var s = (isES() && RP226_ES[k]) || RP226_S[k] || k, p; if (o) for (p in o) s = s.split("{" + p + "}").join(String(o[p])); return s; }
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 function $(id) { return document.getElementById(id); }
 function isES() { try { if (typeof LANG === "string" && LANG === "es") return true; } catch (e) {} try { return /^es/i.test(document.documentElement.lang || ""); } catch (e2) { return false; } }
@@ -812,7 +837,7 @@ root.addEventListener("load", function () { install(); });
   var CAPS = ["That is as far as this seed grows.", "Hasta aquí llega esta semilla."];
   var TXT = {
     en: "All grown for now! Pinch or drag the picture to look closer, or try Zoom a Fractal on the Patterns page.",
-    es: "¡Ya creció todo por ahora! Pellizca o arrastra el dibujo para mirar más de cerca, o prueba Zoom a Fractal en la página de Patrones."
+    es: "¡Ya creció todo por ahora! Pellizca o arrastra el dibujo para mirar más de cerca, o prueba Acercar un fractal en la página de Patrones."
   };
   function $(id) { return document.getElementById(id); }
   function isES() { try { if (typeof LANG === "string" && LANG === "es") return true; } catch (e) {} try { return /^es/i.test(document.documentElement.lang || ""); } catch (e2) { return false; } }
