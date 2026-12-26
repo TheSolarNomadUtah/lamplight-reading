@@ -131,6 +131,8 @@ function lang() {
   try { return document.documentElement.lang || 'en'; } catch (e2) { return 'en'; }
 }
 function english() { return lang() === 'en'; }
+/* r137: the pre-Dec-25 Spanish freeze is lifted; Spanish gets the same Music Box sounds and songs as English. */
+function fullLang() { var l = lang(); return l === 'en' || l === 'es'; }
 function $$(id) { return document.getElementById(id); }
 function hasMark(f, m) { var n = 0; while (typeof f === 'function' && n < 80) { if (f[m]) return true; f = f._lpPrev; n++; } return false; }
 function wrapFn(obj, name, mark, make) {
@@ -163,7 +165,7 @@ if (M && typeof M.list === 'function') {
   wrapFn(M, 'list', '_lpMB231List', function (prev) {
     return function () {
       var l = prev.apply(this, arguments);
-      if (english()) return l;
+      if (fullLang()) return l;
       return l.filter(function (p) { return !NEW_IDS[p.id]; });
     };
   });
@@ -317,14 +319,14 @@ function rainDim(playing) {
   if (!rain) return;
   try { rain.g.gain.setTargetAtTime((glowNow() ? 0.08 : 0.12) * (playing ? 0.55 : 1), rain.c.currentTime, 0.6); } catch (e) {}
 }
-function inBox() { return !!$$('mb186') && english(); }
+function inBox() { return !!$$('mb186') && fullLang(); }
 
 if (M && typeof M.play === 'function') {
   wrapFn(M, 'play', '_lpMB231Play', function (prev) {
     return function (id, o) {
       o = o || {};
       endJob('switch');
-      var useKit = english() && timbre !== 'bells' && TIM[timbre] && BT && o.sound !== false && soundOn() && inBox();
+      var useKit = fullLang() && timbre !== 'bells' && TIM[timbre] && BT && o.sound !== false && soundOn() && inBox();
       var piece = useKit ? M.get(id) : null;
       if (!useKit || !piece) return prev.apply(this, arguments);
       try { prev.call(this, id, o); } catch (e) {}
@@ -390,9 +392,9 @@ function paintSounds(box) {
 }
 function buildSounds() {
   var card = $$('mb186'); if (!card) return;
-  if (english()) css();
+  if (fullLang()) css();
   var old = card.querySelector('[data-mb231="sounds"]');
-  if (!english()) { if (old) old.parentNode.removeChild(old); return; }
+  if (!fullLang()) { if (old) old.parentNode.removeChild(old); return; }
   if (old) { paintSounds(card); return; }
   var row = card.querySelector('.mb186-row'); if (!row) return;
   var dark = isDark();
@@ -411,7 +413,7 @@ function buildSounds() {
 var openedAt = 0;
 function onSoundTap(ev) {
   var b = ev.target && ev.target.closest && ev.target.closest('button'); if (!b) return;
-  if (!english()) return;
+  if (!fullLang()) return;
   var k = b.getAttribute('data-mb231-snd');
   if (k) {
     var playing = null;
@@ -434,7 +436,7 @@ function onSoundTap(ev) {
 
 var GROUP_OF = {}; NEW.forEach(function (p) { GROUP_OF[p.id] = p.grp; });
 function regroupNew() {
-  var list = $$('mb186list'); if (!list || !english()) return;
+  var list = $$('mb186list'); if (!list || !fullLang()) return;
   NEW.forEach(function (p) {
     var b = list.querySelector('[data-mb="' + p.id + '"]'); if (!b) return;
     var h = list.querySelector('h3[data-mb-group="' + p.grp + '"]'); if (!h) return;
@@ -455,7 +457,7 @@ function fixCredit() {
   if (id && CREDIT[id] && c.textContent !== CREDIT[id]) c.textContent = CREDIT[id];
 }
 function stripSpanish() {
-  if (english()) return;
+  if (fullLang()) return;
   var list = $$('mb186list'); if (!list) return;
   var bs = list.querySelectorAll('[data-mb]'), i, any = false;
   for (i = 0; i < bs.length; i++) if (NEW_IDS[bs[i].getAttribute('data-mb')]) { bs[i].parentNode.removeChild(bs[i]); any = true; }

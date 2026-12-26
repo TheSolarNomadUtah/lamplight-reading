@@ -1273,3 +1273,106 @@ historyCount: function () { return history.length; }
 };
 root.PAINT_BRUSHES = API;
 })(typeof window !== 'undefined' ? window : this);
+
+/* r137: Paint prints on white paper with dark-paper strokes kept, and no toolbars.
+   Night paper pixels are swapped to white only while printing (beforeprint/afterprint, like Pattern Loom),
+   then the saved pixels are put back, so no stroke is lost. Lives here so protected paint-menu-v204.js stays untouched. */
+(function (root) {
+'use strict';
+if (typeof document === 'undefined') return;
+var MARK = '_lpPaintPrint137';
+if (root[MARK]) return;
+root[MARK] = 1;
+var saved = [];
+function paintOpen() {
+var a = document.getElementById('paint'), s = document.getElementById('pstudio');
+return !!(a && !a.classList.contains('hidden') && s);
+}
+function lum(r, g, b) { return 0.2126 * r + 0.7152 * g + 0.0722 * b; }
+function whitePaper(cv) {
+try {
+if (!cv || !cv.width || !cv.height) return;
+var c = cv.getContext('2d'), W = cv.width, H = cv.height;
+var img = c.getImageData(0, 0, W, H), d = img.data;
+/* paper colour = the most common colour along the canvas border */
+var counts = {}, best = null, bestN = 0, x, y, k, i;
+function sample(px, py) {
+i = (py * W + px) * 4;
+if (d[i + 3] < 250) return;
+k = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
+counts[k] = (counts[k] || 0) + 1;
+if (counts[k] > bestN) { bestN = counts[k]; best = k; }
+}
+for (x = 0; x < W; x += 2) { sample(x, 0); sample(x, H - 1); }
+for (y = 0; y < H; y += 2) { sample(0, y); sample(W - 1, y); }
+if (best == null) return;
+var pr = (best >> 16) & 255, pg = (best >> 8) & 255, pb = best & 255;
+if (lum(pr, pg, pb) >= 140) return; /* already light paper */
+var copy = new Uint8ClampedArray(d);
+saved.push({ c: c, data: copy, w: W, h: H });
+var P = [pr, pg, pb], a, ac, ch, S, mn, v, dist;
+for (i = 0; i < d.length; i += 4) {
+dist = Math.abs(d[i] - pr) + Math.abs(d[i + 1] - pg) + Math.abs(d[i + 2] - pb);
+if (dist <= 6) { d[i] = 255; d[i + 1] = 255; d[i + 2] = 255; d[i + 3] = 255; continue; }
+/* observed = a*stroke + (1-a)*paper; recover the stroke and lay it over white */
+mn = 1;
+for (ch = 0; ch < 3; ch++) {
+v = d[i + ch];
+if (v >= P[ch]) ac = (v - P[ch]) / (255 - P[ch] || 1);
+else ac = (P[ch] - v) / (P[ch] || 1);
+if (ac > mn) mn = ac;
+}
+a = mn;
+if (a < 0.04) a = 0.04;
+for (ch = 0; ch < 3; ch++) {
+S = P[ch] + (d[i + ch] - P[ch]) / a;
+if (S < 0) S = 0; if (S > 255) S = 255;
+d[i + ch] = Math.round(a * S + (1 - a) * 255);
+}
+d[i + 3] = 255;
+}
+c.putImageData(img, 0, 0);
+} catch (e) {}
+}
+function before() {
+if (saved.length) return;
+if (!paintOpen()) return;
+try { document.body.classList.add('paint-print137'); } catch (e) {}
+whitePaper(document.getElementById('pcv'));
+}
+function after() {
+var k, s;
+for (k = 0; k < saved.length; k++) {
+s = saved[k];
+try { var im = s.c.createImageData(s.w, s.h); im.data.set(s.data); s.c.putImageData(im, 0, 0); } catch (e) {}
+}
+saved = [];
+try { document.body.classList.remove('paint-print137'); } catch (e2) {}
+}
+function css() {
+if (document.getElementById('paintPrint137css')) return;
+var st = document.createElement('style');
+st.id = 'paintPrint137css';
+st.textContent =
+'@media print{' +
+'body:has(#paint:not(.hidden) #pstudio),html body:has(#paint:not(.hidden) #pstudio){background:#fff!important;background-image:none!important}' +
+'body:has(#paint:not(.hidden) #pstudio) header,body:has(#paint:not(.hidden) #pstudio) nav,body:has(#paint:not(.hidden) #pstudio) footer,body:has(#paint:not(.hidden) #pstudio) #fhome,body:has(#paint:not(.hidden) #pstudio) #offpill,body:has(#paint:not(.hidden) #pstudio) #lightpop{display:none!important}' +
+'#pstudio .pbar,#pstudio .pbar101,#pstudio .paint-hidebtn181,#pstudio .paint-tab181,#pstudio .paint-leave181,#pstudio #plab,#pstudio #pfridge,#pstudio #pgd{display:none!important}' +
+'#paint:not(.hidden){overflow:visible!important}'+'#pstudio{background:#fff!important}' +
+'#pstudio #pcv,#pstudio #pfx,#pstudio #pmagic,#pstudio #pgd{top:0!important;height:100%!important}' +
+'#paint:not(.hidden){background:#fff!important}' +
+'}';
+(document.head || document.documentElement).appendChild(st);
+}
+css();
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', css);
+root.addEventListener('beforeprint', before);
+root.addEventListener('afterprint', after);
+try {
+var mq = root.matchMedia && root.matchMedia('print');
+if (mq) {
+var onch = function (e) { if (e.matches) before(); else after(); };
+if (mq.addEventListener) mq.addEventListener('change', onch); else if (mq.addListener) mq.addListener(onch);
+}
+} catch (e3) {}
+})(typeof window !== 'undefined' ? window : this);

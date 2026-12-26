@@ -12,15 +12,23 @@ if(!en()||typeof PAT_PAIRS106!=='object')return;
 try{Object.keys(PAT_PAIRS106).forEach(function(k){PAT_PAIRS106[k].items.forEach(function(it){if(PAIR_SRC[it.id]){if(!it._c2was)it._c2was=it.src;it.src=PAIR_SRC[it.id]}})})}catch(e){}
 }
 function swap(node,from,to){
-var t=node.textContent;if(t.indexOf('This fact follows '+from+'.')<0)return false;
-node.textContent=t.replace('This fact follows '+from+'.','This fact follows '+to+'.');return true}
+var t=node.textContent,lead=['This fact follows ','Este dato sigue a '],i,hit=false;
+for(i=0;i<lead.length;i++){if(t.indexOf(lead[i]+from+'.')>=0){t=t.replace(lead[i]+from+'.',lead[i]+to+'.');hit=true}}
+if(hit)node.textContent=t;
+return hit}
+function fixEs(){
+/* r137: Spanish cites the same verified Sound Draws Shapes source as English (si.edu) */
+var el=document.getElementById('patterns');if(!el)return;
+var h2=el.querySelector('h2'),i;
+if(h2&&h2.textContent==='El sonido dibuja formas'){var ps=el.querySelectorAll('p.soft');for(i=0;i<ps.length;i++)swap(ps[i],'britannica.com','si.edu')}
+}
 function fix(){
-if(!en())return;
+if(!en()){fixEs();return}
 var el=document.getElementById('patterns');if(!el)return;
 var lis=el.querySelectorAll('#patNature106 li'),i,b;
 for(i=0;i<lis.length;i++){b=lis[i].querySelector('b');if(b&&b.textContent==='Romanesco'){var cr=lis[i].querySelector('.pat-credit');if(cr)swap(cr,'si.edu','wisc.edu')}}
 var h2=el.querySelector('h2');
-if(h2&&h2.textContent==='Sound Draws Shapes'){var ps=el.querySelectorAll('p.soft');for(i=0;i<ps.length;i++)swap(ps[i],'britannica.com','si.edu')}
+if(h2&&(h2.textContent==='Sound Draws Shapes'||h2.textContent==='El sonido dibuja formas')){var ps=el.querySelectorAll('p.soft');for(i=0;i<ps.length;i++)swap(ps[i],'britannica.com','si.edu')}
 }
 function install(){
 pairs();

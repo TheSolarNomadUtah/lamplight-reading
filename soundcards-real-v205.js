@@ -16,6 +16,9 @@ cow:'Cow mooing. manofham, Freesound (CC0).',
 duck:'Duck quacking. gibarroule, Freesound (CC0).'
 };
 var NOTE='The cat, dog, cow and duck recordings are CC0 public-domain recordings from Freesound contributors.';
+/* r137: Spanish gets this note in Spanish (was left in English). */
+var NOTE_ES='Las grabaciones del gato, el perro, la vaca y el pato son grabaciones de dominio p\u00fablico (CC0) de colaboradores de Freesound.';
+function noteEs(){try{if(typeof LANG==='string'&&LANG==='es')return true}catch(e){}try{return document.documentElement.lang==='es'}catch(e2){}return false}
 var ok={};   /* id -> true/false once the clip file was probed */
 function hasMark(f,m){var n=0;while(typeof f==='function'&&n<80){if(f[m])return true;f=f._lpPrev;n++}return false}
 function isIn(id){return IDS.indexOf(id)>=0}
@@ -29,7 +32,7 @@ if(!S.creditsHtml._lp205scCr){
 var ch=S.creditsHtml;
 var wrapped=function(esc){
 esc=esc||function(s){return String(s).replace(/[&<>"]/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]})};
-return ch.apply(this,arguments)+'<p class="soft sc205-note">'+esc(NOTE)+'</p>';
+return ch.apply(this,arguments)+'<p class="soft sc205-note">'+esc(noteEs()?NOTE_ES:NOTE)+'</p>';
 };
 wrapped._lp205scCr=1;wrapped._lpPrev=ch;S.creditsHtml=wrapped;
 }

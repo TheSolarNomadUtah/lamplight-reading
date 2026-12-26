@@ -379,7 +379,29 @@ function css() {
  "#pcbn232 .px-tip{margin:8px 0 0;font-size:.84rem;opacity:.85;text-align:center}" +
  ".pcbn232-tile svg{display:block;margin:0 auto 4px}" +
  "@media (prefers-reduced-motion:reduce){#pcbn232 .pc-chip,#pcbn232 .px-btn{transition:none}}" +
- "@media (max-width:600px){#pcbn232{padding:6px 6px 22px}#pcbn232 .px-shell{padding:8px 8px}#pcbn232 .px-tlab{min-width:100%}}";
+ "@media (max-width:600px){#pcbn232{padding:6px 6px 22px}#pcbn232 .px-shell{padding:8px 8px}#pcbn232 .px-tlab{min-width:100%}}" +
+ /* r137: print = title + board + color key on one white page, in every theme */
+ "#pcbn232 .px-printkey{display:none}" +
+ "@media print{" +
+ "@page{background:#fff}" +
+ "html:has(body.pcbn232-open),html:has(body.pcbn232-open) body{background:#fff!important;background-image:none!important}" +
+ "body.pcbn232-open,html body.pcbn232-open,html[data-look-theme] body.pcbn232-open{background:#fff!important;background-image:none!important;color:#111!important}" +
+ "body.pcbn232-open header,body.pcbn232-open nav,body.pcbn232-open footer,body.pcbn232-open #fhome,body.pcbn232-open #offpill,body.pcbn232-open #lightpop,body.pcbn232-open #fvh233{display:none!important}" +
+ "body.pcbn232-open main>section:not(#pcbn232),body.pcbn232-open main>:not(section){display:none!important}" +
+ "body.pcbn232-open main{padding:0!important;margin:0 auto!important;max-width:none!important}" +
+ "body.pcbn232-open #pcbn232{padding:0!important;margin:0 auto!important;max-width:none!important}" +
+ "body.pcbn232-open #pcbn232 .px-shell,html[data-look-theme] body.pcbn232-open #pcbn232 .px-shell{background:#fff!important;color:#111!important;border:none!important;box-shadow:none!important;padding:0!important}" +
+ "body.pcbn232-open #pcbn232 .px-top{justify-content:center!important;margin:0 0 6px!important}" +
+ "body.pcbn232-open #pcbn232 .px-top .px-btn,body.pcbn232-open #pcbn232 .px-pick,body.pcbn232-open #pcbn232 .pc-bar,body.pcbn232-open #pcbn232 .pc-pal,body.pcbn232-open #pcbn232 .pc-msg,body.pcbn232-open #pcbn232 .px-done,body.pcbn232-open #pcbn232 .px-tip{display:none!important}" +
+ "body.pcbn232-open #pcbn232 .px-title,html[data-look-theme] body.pcbn232-open #pcbn232 .px-title{color:#111!important;font-size:20pt!important;margin:0!important}" +
+ "body.pcbn232-open #pcbn232 #pxHost,body.pcbn232-open #pcbn232 .pc-stage,html[data-look-theme] body.pcbn232-open #pcbn232 .pc-stage{background:#fff!important;border:none!important;box-shadow:none!important;outline:none!important;padding:0!important;overflow:visible!important}" +
+ "body.pcbn232-open #pcbn232 .pc-stage{display:flex!important;justify-content:center!important}" +
+ "body.pcbn232-open #pcbn232 canvas.pc-cv{max-width:6.2in!important;max-height:6.2in!important;border:1.5px solid #3f2a19!important;border-radius:4px!important}" +
+ "body.pcbn232-open #pcbn232 .px-printkey{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 14px;width:6.2in;max-width:100%;margin:10px auto 0;break-inside:avoid;page-break-inside:avoid}" +
+ "body.pcbn232-open #pcbn232 .px-pk{display:flex;align-items:center;gap:8px;color:#111!important;font-size:11pt;font-weight:700;line-height:1.2}" +
+ "body.pcbn232-open #pcbn232 .px-pk-sw{flex:none;display:inline-flex;align-items:center;justify-content:center;width:30px;height:24px;border:1.5px solid #222;border-radius:5px;font-weight:800;font-size:10.5pt}" +
+ "body.pcbn232-open #pcbn232,body.pcbn232-open #pcbn232 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}" +
+ "}";
  doc.head.appendChild(s);
 }
 
@@ -553,6 +575,86 @@ root.LAMP_PCBN232 = {
  board: function (id) { if (pc && open) loadBoard(id); },
  state: function () { var g = pc && pc.game(); return { open: open, board: cur, look: lookKind(), remaining: g ? g.remaining() : null, sel: g ? g.sel : null, w: g ? g.w : null }; }
 };
+/* r137 print: white paper + day board + color key, restored after printing */
+var PXPK_NAMES = {
+ cream: "crema", butter: "mantequilla", amber: "\u00e1mbar", orange: "naranja", coral: "coral", blush: "rosa suave", sage: "verde salvia", moss: "verde musgo",
+ teal: "verde azulado", mist: "celeste", blue: "azul", indigo: "\u00edndigo", lilac: "lila", brown: "caf\u00e9", dark: "oscuro", stone: "gris piedra",
+ sand: "arena", brick: "rojo ladrillo", peach: "durazno", glow: "amarillo luz", plum: "ciruela", mint: "menta", slate: "gris pizarra", night: "azul noche",
+ pale: "p\u00e1lido", grass: "verde pasto"
+};
+var PXPK_SAVED = null;
+function pxpkEs() { return lang() === "es"; }
+function pxpkName(letter, hex) {
+ try {
+  var set = root.PixelColorBoards, names = set && set.N ? String(set.N).split(",") : [], P = set && set.P ? String(set.P) : "";
+  var idx = P && hex ? P.indexOf(String(hex).replace("#", "").toLowerCase()) : -1;
+  var nm = idx >= 0 && idx % 6 === 0 ? names[idx / 6] : "";
+  if (!nm) return "";
+  if (pxpkEs()) return PXPK_NAMES[nm] || nm;
+  return nm;
+ } catch (e) { return ""; }
+}
+function pxpkBuild() {
+ var sec = $("pcbn232"), host = $("pxHost");
+ if (!sec || !host || !pc || !pc.game) return;
+ var old = $("pxPrintKey"); if (old && old.parentNode) old.parentNode.removeChild(old);
+ var g = pc.game(), box = doc.createElement("div"), chips = host.querySelectorAll(".pc-pal .pc-chip"), k, chip, row, sw, nm, hex, lab;
+ box.id = "pxPrintKey"; box.className = "px-printkey"; box.setAttribute("aria-hidden", "true");
+ for (k = 0; k < chips.length; k++) {
+  chip = chips[k];
+  hex = g && g.pal ? g.pal[k + 1] : "";
+  row = doc.createElement("div"); row.className = "px-pk";
+  sw = doc.createElement("span"); sw.className = "px-pk-sw";
+  sw.style.background = chip.style.background || hex; sw.style.color = chip.style.color || "#2f2a24";
+  lab = chip.querySelector(".pc-n"); sw.textContent = lab ? lab.textContent : String(k + 1);
+  nm = doc.createElement("span"); nm.className = "px-pk-nm"; nm.textContent = pxpkName(k + 1, hex);
+  row.appendChild(sw); row.appendChild(nm); box.appendChild(row);
+ }
+ if (host.parentNode) host.parentNode.insertBefore(box, host.nextSibling);
+}
+function pxpkWhite() {
+ try {
+  var cv = doc.querySelector("#pxHost canvas.pc-cv"); if (!cv) return;
+  var c = cv.getContext("2d"), img = c.getImageData(0, 0, cv.width, cv.height), d = img.data, i;
+  var r0 = d[0], g0 = d[1], b0 = d[2];
+  if (r0 > 236 && g0 > 236 && b0 > 236) return;
+  for (i = 0; i < d.length; i += 4) {
+   if (Math.abs(d[i] - r0) <= 3 && Math.abs(d[i + 1] - g0) <= 3 && Math.abs(d[i + 2] - b0) <= 3) { d[i] = 255; d[i + 1] = 255; d[i + 2] = 255; }
+  }
+  c.putImageData(img, 0, 0);
+ } catch (e) {}
+}
+function pxpkThemeBtn() { var host = $("pxHost"); if (!host) return null; return host.querySelectorAll(".pc-bar .pc-b")[1] || null; }
+function pxpkBefore() {
+ try {
+  var sec = $("pcbn232");
+  if (PXPK_SAVED || !sec || sec.classList.contains("hidden")) return;
+  var host = $("pxHost"), wasNight = !!(host && /pc-night/.test(host.className));
+  PXPK_SAVED = { night: wasNight };
+  if (wasNight) { var tb = pxpkThemeBtn(); if (tb) tb.click(); }
+  pxpkBuild();
+  pxpkWhite();
+ } catch (e) {}
+}
+function pxpkAfter() {
+ try {
+  if (!PXPK_SAVED) return;
+  var sv = PXPK_SAVED; PXPK_SAVED = null;
+  var host = $("pxHost"), isNightNow = !!(host && /pc-night/.test(host.className));
+  if (sv.night !== isNightNow) { var tb = pxpkThemeBtn(); if (tb) tb.click(); }
+  else { try { root.dispatchEvent(new Event("resize")); } catch (e3) {} }
+  var k = $("pxPrintKey"); if (k && k.parentNode) k.parentNode.removeChild(k);
+ } catch (e) {}
+}
+root.addEventListener("beforeprint", pxpkBefore);
+root.addEventListener("afterprint", pxpkAfter);
+try {
+ var pxpkMq = root.matchMedia && root.matchMedia("print");
+ if (pxpkMq) {
+  var pxpkCh = function (e) { if (e.matches) pxpkBefore(); else pxpkAfter(); };
+  if (pxpkMq.addEventListener) pxpkMq.addEventListener("change", pxpkCh); else if (pxpkMq.addListener) pxpkMq.addListener(pxpkCh);
+ }
+} catch (ePx) {}
 })(typeof window !== "undefined" ? window : this);
 
 /* qa-bugs: reloading, bookmarking or restoring #print (the story Printed Page) left the #print section empty,
