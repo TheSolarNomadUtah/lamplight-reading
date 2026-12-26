@@ -212,8 +212,9 @@ function orbit(){
   });
   const a=ang(d),ex=RX*Math.cos(a),ey=RY*Math.sin(a),tl=23.4*Math.PI/180;
   el("circle",{cx:ex,cy:ey,r:12,fill:"#7aa7d8"},s);
-  const hx=Math.cos(a+Math.PI);
-  el("path",{d:`M${ex} ${ey-12}A12 12 0 0 ${hx>0?1:0} ${ex} ${ey+12}Z`,fill:"#120e18",opacity:.4},s);
+  /* Night side faces away from the Sun: right-half shadow rotated by the Sun->Earth angle (Sun at 0,0). */
+  const sx=0,sy=0,shA=(Math.atan2(ey-sy,ex-sx)*180/Math.PI).toFixed(1);
+  el("path",{d:`M${ex} ${ey-12}A12 12 0 0 1 ${ex} ${ey+12}Z`,fill:"#120e18",opacity:.4,transform:`rotate(${shA} ${ex} ${ey})`},s);
   el("line",{x1:ex+19*Math.sin(-tl),y1:ey-19*Math.cos(tl),x2:ex-19*Math.sin(-tl),y2:ey+19*Math.cos(tl),stroke:"currentColor","stroke-width":2},s);
   const n=el("text",{x:ex+19*Math.sin(-tl)-3,y:ey-22,"font-size":10,fill:"currentColor","text-anchor":"middle"},s);n.textContent="N";
   const dt=new Date(Y,0,d),c=Math.cos(a);
