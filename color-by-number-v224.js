@@ -1123,7 +1123,7 @@ t=age/600;
 ctx.fillStyle='rgba(255,218,100,'+((1-t)*0.55).toFixed(3)+')';
 ctx.fillRect(x,y,1,1);
 }
-}else if(b.idx[i]===E.active){
+}else if(!PRINT_DAY&&b.idx[i]===E.active){
 var sh=reducedMotion()?0.42:(0.28+0.22*Math.sin(pulse+(x+y)*0.45));
 ctx.fillStyle='rgba(255,196,52,'+sh.toFixed(3)+')';
 ctx.fillRect(x,y,1,1);
@@ -1199,7 +1199,7 @@ ctx.fill();
 }else{
 ctx.fillStyle=night?PANE_NIGHT:PANE_DAY;
 ctx.fill();
-if(b.idx[i]===E.active){
+if(!PRINT_DAY&&b.idx[i]===E.active){
 var sh=reducedMotion()?0.45:(0.3+0.24*Math.sin(pulse+i*0.9));
 ctx.fillStyle='rgba(255,196,50,'+sh.toFixed(3)+')';
 ctx.fill();
@@ -1823,7 +1823,7 @@ var PK_NAMES=[
 ['black','negro'],['dark navy','azul marino oscuro'],['navy blue','azul marino'],['dark blue','azul oscuro'],['blue','azul'],['sky blue','azul cielo'],['light blue','azul claro'],
 ['indigo','índigo'],['purple','morado'],['violet','violeta'],['lavender','lila'],['dark teal','verde azulado oscuro'],['teal','verde azulado'],
 ['dark green','verde oscuro'],['green','verde'],['light green','verde claro'],['lime green','verde lima'],['olive green','verde oliva'],
-['dark brown','café oscuro'],['brown','café'],['tan','canela'],['peach','durazno'],['cream','crema'],['pale yellow','amarillo pálido'],['yellow','amarillo'],['gold','dorado'],
+['dark brown','café oscuro'],['brown','café'],['tan','canela'],['peach','durazno'],['cream','crema'],['pale yellow','amarillo pálido'],['yellow','amarillo'],['gold','dorado'],['golden yellow','amarillo dorado'],['sea green','verde mar'],['light teal','verde azulado claro'],['blue gray','gris azulado'],['dark purple','morado oscuro'],
 ['orange','naranja'],['coral','coral'],['red','rojo'],['dark red','rojo oscuro'],['pink','rosa'],['light pink','rosa claro'],['magenta','magenta'],
 ['gray','gris'],['dark gray','gris oscuro'],['slate gray','gris pizarra'],['white','blanco']
 ];
@@ -1834,19 +1834,41 @@ if(d>0){sa=d/(1-Math.abs(2*l-1));if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/
 return [h,sa,l];
 }
 function pkName(hex){
-var c=pkHsl(pkHex(hex)),h=c[0],s=c[1],l=c[2];
-if(s<0.16){if(l<0.12)return 'black';if(l<0.32)return 'dark gray';if(l<0.7)return 'gray';if(l<0.93)return 'cream';return 'white';}
-if(h<14||h>=345){if(l<0.3)return 'dark red';return l>0.72?'light pink':'red';}
-if(h<40){if(l<0.24)return 'dark brown';if(l<0.42)return 'brown';if(l>0.8)return 'peach';return h<28?'orange':'orange';}
-if(h<52){if(l<0.35)return 'brown';return l>0.8?'pale yellow':'orange';}
-if(h<68){if(l>0.86)return 'pale yellow';if(l>0.62)return 'yellow';return 'gold';}
-if(h<160){if(l<0.24)return 'dark green';if(h<90)return l>0.62?'lime green':'olive green';return l>0.62?'light green':'green';}
-if(h<196){if(l<0.26)return 'dark teal';return 'teal';}
-if(h<250){if(l<0.16)return 'dark navy';if(l<0.27)return 'navy blue';if(l<0.38)return 'dark blue';if(l>0.8)return 'light blue';if(l>0.62)return 'sky blue';return 'blue';}
-if(h<262){return l<0.3?'indigo':'purple';}
-if(h<292){if(l>0.7)return 'lavender';return l<0.3?'indigo':'purple';}
-if(h<322){return l>0.7?'light pink':'magenta';}
-return l>0.72?'light pink':'pink';
+/* r137 v2: tuned on every palette colour of all 19 Color by Number pictures so brown / orange / yellow
+   and green / teal never share a name, and no picture lists two different colours under one name. */
+var c=pkHsl(pkHex(hex)),H=c[0],S=c[1],L=c[2];
+if(S<0.22){
+if(L<0.3)return (H>=260&&H<320)?'dark purple':'dark navy';
+return 'blue gray';
+}
+if(H<12||H>=350)return 'red';
+if(H<20)return S>=0.6?'orange':'brown';
+if(H<33)return S<0.6?'brown':'orange';
+if(H<40)return 'orange';
+if(H<70){
+if(L>=0.78)return 'pale yellow';
+if(L>=0.63)return 'golden yellow';
+return 'yellow';
+}
+if(H<115)return L>=0.56?'light green':'green';
+if(H<150)return 'green';
+if(H<166){if(L<0.3)return 'dark teal';return L>=0.5?'sea green':'green';}
+if(H<196){if(L<0.3)return 'dark teal';return L>=0.5?'light teal':'teal';}
+if(H<202)return 'light blue';
+if(H<232){
+if(L<0.3)return 'navy blue';
+if(L>=0.66)return 'light blue';
+if(L<0.37)return 'dark blue';
+return 'blue';
+}
+if(H<243){
+if(L>=0.85)return 'light blue';
+if(L<0.3)return 'navy blue';
+return 'dark blue';
+}
+if(H<262)return L<0.3?'navy blue':'purple';
+if(H<300)return L<0.3?'dark purple':'purple';
+return L>=0.72?'light pink':'pink';
 }
 function pkLabel(hex){
 var n=pkName(hex),i,es=isEs();

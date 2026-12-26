@@ -96,10 +96,10 @@ if(typeof module!=="undefined"&&module.exports)module.exports=B;else r.PixelColo
    v = g.cells[i]; px = (i % w) * c; py = Math.floor(i / w) * c;
    if (!v) continue;
    if (g.done[i]) { x.fillStyle = tint(g.pal[v], T.k); x.fillRect(px, py, c, c); continue; }
-   on = o.hi !== false && v === g.sel;
+   on = o.hi !== false && v === g.sel && !root.PIXEL_PRINT_PLAIN; /* r137 v2: no active-colour tint on the printed page */
    x.fillStyle = on ? T.hi : T.empty; x.fillRect(px + 1, py + 1, c - 2, c - 2);
    if (on) { x.strokeStyle = T.line; x.lineWidth = 2; x.strokeRect(px + 2, py + 2, c - 4, c - 4); }
-   if (c >= 14) { x.globalAlpha = on ? 1 : 0.7; x.fillStyle = T.ink; x.fillText(label(o.mode, v), px + c / 2, py + c / 2 + 1); x.globalAlpha = 1; }
+   if (c >= 14) { x.globalAlpha = (on || root.PIXEL_PRINT_PLAIN) ? 1 : 0.7; x.fillStyle = root.PIXEL_PRINT_PLAIN ? "#1a1a1a" : T.ink; /* r137 v2: crisp dark numbers in print */ x.fillText(label(o.mode, v), px + c / 2, py + c / 2 + 1); x.globalAlpha = 1; }
   }
   for (i = 0; o.shine > 0 && i < w * w; i++) {
    a = Math.max(0, 1 - Math.abs(((i % w) + Math.floor(i / w)) / (2 * w) - o.shine * 1.5 + 0.25) * 5) * 0.3;
@@ -631,7 +631,9 @@ function pxpkBefore() {
   if (PXPK_SAVED || !sec || sec.classList.contains("hidden")) return;
   var host = $("pxHost"), wasNight = !!(host && /pc-night/.test(host.className));
   PXPK_SAVED = { night: wasNight };
+  root.PIXEL_PRINT_PLAIN = 1;
   if (wasNight) { var tb = pxpkThemeBtn(); if (tb) tb.click(); }
+  try { root.dispatchEvent(new Event("resize")); } catch (e4) {}
   pxpkBuild();
   pxpkWhite();
  } catch (e) {}
@@ -640,6 +642,7 @@ function pxpkAfter() {
  try {
   if (!PXPK_SAVED) return;
   var sv = PXPK_SAVED; PXPK_SAVED = null;
+  root.PIXEL_PRINT_PLAIN = 0;
   var host = $("pxHost"), isNightNow = !!(host && /pc-night/.test(host.className));
   if (sv.night !== isNightNow) { var tb = pxpkThemeBtn(); if (tb) tb.click(); }
   else { try { root.dispatchEvent(new Event("resize")); } catch (e3) {} }
