@@ -68,6 +68,7 @@ function groupHub(){
  grid.classList.add('gr234wrap');
  grid.setAttribute('data-gr234','1');
  grid.setAttribute('data-gr234placed',String(placed));
+ retitleLampMath();
 }
 function addCSS(){
  if(document.getElementById('gr234css'))return;
@@ -97,6 +98,16 @@ function addCSS(){
  document.head.appendChild(s);
 }
 
+/* Lamp Math hub tile subtitle: counting moved into Counting, so the tile says "Add and subtract". */
+function retitleLampMath(){
+ try{
+  var t=document.querySelector('#games .hubtile[data-g="lm"] small');
+  if(!t)return;
+  var want=T('Add and subtract');
+  if(t.textContent!==want)t.textContent=want;
+ }catch(e){}
+}
+
 /* ---------- 2. Lamp Math level 1 moves into Counting ---------- */
 function lmRedirect(args){
  try{
@@ -113,6 +124,16 @@ function tidyLampMath(){
   var g=document.getElementById('games');if(!g)return;
   var b=g.querySelector('.l61levels button[data-level="1"]');
   if(b&&b.parentNode)b.parentNode.removeChild(b);
+  /* Show the two remaining levels as Level 1 (Add) and Level 2 (Subtract). Internal levels and saved stars stay lm_2 / lm_3. */
+  var lv=[].slice.call(g.querySelectorAll('.l61levels button[data-level]')),i;
+  for(i=0;i<lv.length;i++){
+   var d=+lv[i].getAttribute('data-level');
+   if(d===2||d===3){
+    var want=T('Level {n}',{n:N(d-1)}),tn=lv[i].firstChild;
+    if(tn&&tn.nodeType===3){if(tn.nodeValue!==want)tn.nodeValue=want}else lv[i].insertBefore(document.createTextNode(want),lv[i].firstChild);
+    if(lv[i].getAttribute('data-gr234shown')!==String(d-1))lv[i].setAttribute('data-gr234shown',String(d-1));
+   }
+  }
   if(typeof L61==='object'&&L61&&L61.s&&L61.s.k==='lm'&&L61.s.lv===1&&typeof l61Start==='function')l61Start('lm',2);
  }catch(e){}
 }
