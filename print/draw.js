@@ -238,10 +238,19 @@ PHASES.forEach(function (ph, i) {
 var a = (-90 + i * 45) * Math.PI / 180;
 var x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R;
 parts.push(litMoon(x, y, mr, ph.frac));
-var lx = cx + Math.cos(a) * (R + 86), ly = cy + Math.sin(a) * (R + 86);
 var name = L === "es" ? ph.es : ph.en;
-var lines = wrapText(name, 130, 13);
-parts.push(tspans(lines, lx, ly - (lines.length - 1) * 8, 13, INK, "middle"));
+/* r140: phase labels sit fully outside the dashed cut circle. Two-word names wrap onto two lines; side labels anchor away from the wheel so long names never reach the cut line or a moon. */
+var words = String(name).split(/\s+/);
+var lines = words.length > 1 ? words : [name];
+var size = 15, lh = size * 1.2, cutR = R + 58, gap = 16;
+var ca = Math.cos(a), sa = Math.sin(a);
+var anchor = ca > 0.35 ? "start" : (ca < -0.35 ? "end" : "middle");
+var lx = cx + ca * (cutR + gap);
+var ly;
+if (sa < -0.35) ly = cy + sa * (cutR + gap) - (lines.length - 1) * lh - 3;
+else if (sa > 0.35) ly = cy + sa * (cutR + gap) + size;
+else ly = cy + sa * (cutR + gap) - (lines.length - 1) * lh / 2 + size * 0.35;
+parts.push(tspans(lines, lx, ly, size, INK, anchor));
 });
 return sheetOpen(copy.moon) + titleBlock(copy.moon, 56) +
 tspans(wrapText(copy.moonHint, 680, 16), 408, 92, 16, MID, "middle") +

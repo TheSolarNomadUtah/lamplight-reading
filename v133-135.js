@@ -35,6 +35,23 @@ s.textContent=`
   body #fhome,body.v20float #fhome,body.bedtime #fhome,#fhome{display:none!important;visibility:hidden!important}
   #offpill,#lightpop{display:none!important}
 }
+/* r140: Read Together (#session) prints like the #print story page: dark ink on white paper in every look (Night, High Contrast), no parent-only cards or controls. */
+@media print{
+  html,body,main{background:#fff!important;background-image:none!important;color:#111!important}
+  html:has(#session:not(.hidden)){color-scheme:light!important}
+  #session,#session .card,#session .card .card{background:#fff!important;background-image:none!important;color:#111!important;box-shadow:none!important;border-color:#bbb!important}
+  #session *:not(svg):not(svg *){color:#111!important;-webkit-text-fill-color:#111!important;text-shadow:none!important}
+  #session .soft,#session .soft *{color:#333!important;-webkit-text-fill-color:#333!important}
+  #session .card.coach,#session .dailyMeta64,#session .noprint,#session button,#session textarea,#session label,#session .timer,#session input,#session select{display:none!important}
+  #session .card:has(> textarea),#session .card:has(> label){display:none!important}
+  #session .w.miss{background:#fff!important;text-decoration:underline dotted #333 2px!important}
+  #session .w.ok,#session .w.cur{background:#fff!important}
+  #session .lt,#session .lt.lt-dark,#session svg.lt{--lt-field:#fff!important;--lt-g:#fff!important;--lt-ga:0!important;--lt-frame:#555!important;--lt-dot:#555!important;--lt-ink:#111!important;--lt-rim:#555!important;--lt-case:#555!important;--lt-core:#ddd!important;--lt-leaf:#555!important;--lt-pet:#777!important;--lt-fc:#999!important}
+  #session .lt .lt-p{fill:#fff!important;stroke:#555!important}
+  #session .lt .lt-gl{display:none!important}
+  #session .lt-hi-plate{display:none!important}
+  #session .lt-drop,#session .lt-pre{color:#111!important;-webkit-text-fill-color:#111!important}
+}
 `;
 (document.documentElement||document.head).appendChild(s);
 }
