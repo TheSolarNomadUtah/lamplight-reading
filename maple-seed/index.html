@@ -255,6 +255,7 @@
     @page { size: letter portrait; margin: 0; background: #fff; }
     html, body { background: #FFFFFF !important; color: #111111 !important; color-scheme: light !important; height: auto; overflow: visible; margin: 0 !important; padding: 0 !important; }
     body * { visibility: hidden !important; box-shadow: none !important; text-shadow: none !important; }
+    body > *:not(#sheet) { display: none !important; } /* calm print pass: hidden header/stage still paginated onto a blank 2nd page */
     #sheet, #sheet * { visibility: visible !important; }
     #sheet { display: block; position: absolute; left: 0; top: 0; width: 8.5in; height: 11in; overflow: hidden; background: #FFFFFF !important; page-break-inside: avoid; break-inside: avoid; }
     #sheet svg { display: block; width: 8.5in; height: 11in; background: #FFFFFF !important; page-break-inside: avoid; break-inside: avoid; }

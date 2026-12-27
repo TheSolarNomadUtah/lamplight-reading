@@ -3017,17 +3017,22 @@
     ptr.down = false;
   }
 
-  /* ---------- Color-and-Fly Printable Pack (v4): 3 flyers + Drop Test Journal ----------
-     Fuses Professor Pi's verified flight geometry (ENDLESS_SKY_PRINT_GEOMETRY.md:
-     exact 72 deg 5-petal shuttlecock, 27.692 deg 13-tab crown, 21 golden-angle Vogel dots,
-     paperclip keel marks) with Art Director's botanical line art and layout (PRINT_PACK_SPEC.md).
-     SVG units: viewBox 0 0 850 1100, 100 units = 1 in. Pure black-on-white, offline, ES5. */
+  /* ---------- Color-and-Fly Printable Pack (v4, calm pass): 3 flyers + light Drop Test Journal ----------
+     Art Director's calm printout simplification: active language only (en OR es), a light borderless
+     1-line key, big open crayon zones (lattice veins, diagonal folds, side-vein ticks, wedge cuts,
+     nested petals and the centre tab removed), and a light 3-column mini journal.
+     Cuts #111 1.8 pt, folds #555 dashed 1.1 pt, botanical colouring lines #999 0.7 pt.
+     Keeps Professor Pi's verified flight geometry (ENDLESS_SKY_PRINT_GEOMETRY.md): exact 72 deg
+     5-petal shuttlecock outline and pentagon fold, 13-fold crown spacing, 21 golden-angle Vogel dots.
+     SVG units: viewBox 0 0 850 1100, 100 units = 1 in. Black/grey on white, offline, ES5. */
   function buildPrintSheet() {
     var sh = $('sheet');
     if (!sh) return;
-    var INK = '#111111', FOLD = '#333333', VEIN = '#444444', SOFT = '#555555';
+    var es = (lang === 'es');
+    function L(en, sp) { return es ? sp : en; }
+    var INK = '#111111', FOLD = '#555555', PETAL = '#333333', RIB = '#999999', SEED = '#888888', DOT = '#777777', HAIR = '#888888';
     var PT = 100 / 72;
-    var CUT_W = 1.8 * PT, FOLD_W = 1.2 * PT, VEIN_W = 0.85 * PT;
+    var CUT_W = 1.8 * PT, FOLD_W = 1.1 * PT, RIB_W = 0.7 * PT;
     var SERIF = "'Noto Serif', Georgia, 'DejaVu Serif', serif";
     var SANS = "'Noto Sans', 'DejaVu Sans', Arial, sans-serif";
     var PI = Math.PI, D2R = PI / 180;
@@ -3045,11 +3050,11 @@
     function fold(d) {
       out.push('<path d="' + d + '" fill="none" stroke="' + FOLD + '" stroke-width="' + f(FOLD_W) + '" stroke-dasharray="6 4" stroke-linecap="round"/>');
     }
-    function guide(d) {
-      out.push('<path d="' + d + '" fill="none" stroke="' + SOFT + '" stroke-width="' + f(0.8 * PT) + '" stroke-dasharray="1.6 3.2" stroke-linecap="round"/>');
+    function rib(d) {
+      out.push('<path d="' + d + '" fill="none" stroke="' + RIB + '" stroke-width="' + f(RIB_W) + '" stroke-linecap="round" stroke-linejoin="round"/>');
     }
-    function vein(d, w, color) {
-      out.push('<path d="' + d + '" fill="none" stroke="' + (color || VEIN) + '" stroke-width="' + f(w || VEIN_W) + '" stroke-linecap="round" stroke-linejoin="round"/>');
+    function solid(x1, y1, x2, y2, color, w) {
+      out.push('<path d="M ' + f(x1) + ' ' + f(y1) + ' L ' + f(x2) + ' ' + f(y2) + '" fill="none" stroke="' + color + '" stroke-width="' + f(w) + '" stroke-linecap="round"/>');
     }
     function line(x1, y1, x2, y2) { return 'M ' + f(x1) + ' ' + f(y1) + ' L ' + f(x2) + ' ' + f(y2); }
     function poly(pts, close) {
@@ -3068,32 +3073,29 @@
     }
     function arrow(x1, y1, x2, y2) {
       var a = Math.atan2(y2 - y1, x2 - x1), h = 5.5;
-      vein(line(x1, y1, x2, y2), 1.3, FOLD);
-      vein('M ' + f(x2 - h * Math.cos(a - 0.45)) + ' ' + f(y2 - h * Math.sin(a - 0.45)) + ' L ' + f(x2) + ' ' + f(y2) +
-        ' L ' + f(x2 - h * Math.cos(a + 0.45)) + ' ' + f(y2 - h * Math.sin(a + 0.45)), 1.3, FOLD);
+      solid(x1, y1, x2, y2, FOLD, 1.3);
+      out.push('<path d="M ' + f(x2 - h * Math.cos(a - 0.45)) + ' ' + f(y2 - h * Math.sin(a - 0.45)) + ' L ' + f(x2) + ' ' + f(y2) +
+        ' L ' + f(x2 - h * Math.cos(a + 0.45)) + ' ' + f(y2 - h * Math.sin(a + 0.45)) + '" fill="none" stroke="' + FOLD + '" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>');
     }
 
-    out.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 1100" width="8.5in" height="11in" role="img" aria-label="Endless-Sky Seeds Color-and-Fly Printable Pack">');
-    out.push('<style>.pp-halo{paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;stroke-linecap:round}</style>');
+    out.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 1100" width="8.5in" height="11in" role="img" aria-label="' +
+      esc(L('Endless-Sky Seeds Color-and-Fly Printable Pack', 'Semillas del cielo sin fin: paquete para colorear, cortar y volar')) + '">');
+    out.push('<style>.pp-halo{paint-order:stroke;stroke:#ffffff;stroke-width:5px;stroke-linejoin:round;stroke-linecap:round}</style>');
     out.push('<rect x="0" y="0" width="850" height="1100" fill="#FFFFFF"/>');
 
-    /* ---------------- header + legend ---------------- */
-    text(46, 72, 'Endless-Sky Seeds', 25, 'start', INK, SERIF);
-    text(46, 92, 'Color-and-Fly Printable Pack \u00b7 Paquete para colorear, cortar y volar', 11.5, 'start', FOLD);
-    var LX = 512, LY = 46, LW = 292, LH = 50;
-    out.push('<rect x="' + LX + '" y="' + LY + '" width="' + LW + '" height="' + LH + '" rx="8" fill="none" stroke="' + SOFT + '" stroke-width="1"/>');
-    out.push('<line x1="' + (LX + 12) + '" y1="' + (LY + 18) + '" x2="' + (LX + 48) + '" y2="' + (LY + 18) + '" stroke="' + INK + '" stroke-width="' + f(CUT_W) + '" stroke-linecap="round"/>');
-    text(LX + 30, LY + 40, 'Cut \u00b7 Corta', 10);
-    out.push('<line x1="' + (LX + 104) + '" y1="' + (LY + 18) + '" x2="' + (LX + 142) + '" y2="' + (LY + 18) + '" stroke="' + FOLD + '" stroke-width="' + f(FOLD_W) + '" stroke-dasharray="6 4" stroke-linecap="round"/>');
-    text(LX + 123, LY + 40, 'Fold \u00b7 Dobla', 10);
-    paperclip(LX + 196, LY + 18, 0.62);
-    text(LX + 232, LY + 40, 'Paperclip \u00b7 Clip', 10);
-    out.push('<line x1="' + (LX + 92) + '" y1="' + (LY + 8) + '" x2="' + (LX + 92) + '" y2="' + (LY + 42) + '" stroke="' + SOFT + '" stroke-width="0.7"/>');
-    out.push('<line x1="' + (LX + 164) + '" y1="' + (LY + 8) + '" x2="' + (LX + 164) + '" y2="' + (LY + 42) + '" stroke="' + SOFT + '" stroke-width="0.7"/>');
-    out.push('<line x1="46" y1="104" x2="804" y2="104" stroke="' + SOFT + '" stroke-width="0.8"/>');
+    /* ---------------- header + light borderless 1-line key (active language only) ---------------- */
+    text(46, 70, L('Endless-Sky Seeds', 'Semillas del cielo sin fin'), 25, 'start', INK, SERIF);
+    text(46, 91, L('Color-and-Fly Printable Pack', 'Paquete para colorear, cortar y volar'), 11.5, 'start', FOLD);
+    var KY = 114, kx = 48;
+    solid(kx, KY - 4, kx + 36, KY - 4, INK, CUT_W); kx += 44;
+    text(kx, KY, L('Cut', 'Cortar'), 10.5, 'start', '#333333'); kx += (es ? 40 : 24) + 30;
+    out.push('<path d="' + line(kx, KY - 4, kx + 36, KY - 4) + '" fill="none" stroke="' + FOLD + '" stroke-width="' + f(FOLD_W) + '" stroke-dasharray="6 4" stroke-linecap="round"/>'); kx += 44;
+    text(kx, KY, L('Fold', 'Doblar'), 10.5, 'start', '#333333'); kx += (es ? 40 : 27) + 30;
+    paperclip(kx + 5, KY - 4, 0.6, 0, '#333333'); kx += 18;
+    text(kx, KY, L('Paperclip', 'Clip'), 10.5, 'start', '#333333');
 
-    /* ---------------- flyer 1: botanical maple samara whirligig (Art Director) ---------------- */
-    var MX = 176, MY = 152, sgn, bi, g;
+    /* ---------------- flyer 1: maple samara whirligig, 3 gentle ribs per blade ---------------- */
+    var MX = 176, MY = 168, sgn;   /* calm pass: +16 units below the key line */
     out.push('<g id="flyer-maple" transform="translate(' + MX + ' ' + MY + ')">');
     cut('M 0 -4 C -34 -10 -92 -8 -116 6 C -128 14 -128 40 -124 70 C -121 130 -122 210 -122 262 ' +
       'L -122 300 C -122 318 -104 326 -84 328 L -58 336 ' +
@@ -3104,56 +3106,34 @@
     scissors(-17, 150, 90, 1.25);
     fold('M -122 300 L -4 300');
     fold('M 4 300 L 122 300');
-    fold('M -58 336 L -19 336 L -19 612');
-    fold('M 58 336 L 19 336 L 19 612');
-    var branches = [[250, 66, 200, 104], [200, 72, 150, 106], [150, 78, 104, 106], [104, 86, 62, 104],
-      [236, 40, 176, 14], [184, 44, 124, 18], [132, 48, 76, 24], [84, 52, 36, 30]];
-    var cross = [70, 120, 170, 220, 265];
+    /* side folds: vertical dashes stop well above and below "Fold sides in", leaving a clean white lane */
+    fold('M -58 336 L -19 336 L -19 362');
+    fold('M -19 404 L -19 612');
+    fold('M 58 336 L 19 336 L 19 362');
+    fold('M 19 404 L 19 612');
+    /* 3 gentle curved ribs per blade, nested and non-crossing, kept clear of the scissors and labels */
     for (sgn = -1; sgn <= 1; sgn += 2) {
-      vein('M ' + (sgn * 112) + ' 296 C ' + (sgn * 114) + ' 220 ' + (sgn * 114) + ' 120 ' + (sgn * 112) + ' 40');
-      vein('M ' + (sgn * 62) + ' 296 C ' + (sgn * 70) + ' 220 ' + (sgn * 84) + ' 120 ' + (sgn * 100) + ' 26');
-      vein('M ' + (sgn * 30) + ' 294 C ' + (sgn * 34) + ' 220 ' + (sgn * 40) + ' 130 ' + (sgn * 52) + ' 18');
-      for (bi = 0; bi < branches.length; bi++) {
-        g = branches[bi];
-        vein('M ' + (sgn * g[1]) + ' ' + g[0] + ' Q ' + (sgn * (g[1] + g[3]) / 2) + ' ' + ((g[0] + g[2]) / 2 - 10) + ' ' + (sgn * g[3]) + ' ' + g[2]);
-      }
-      for (bi = 0; bi < cross.length; bi++) {
-        vein('M ' + (sgn * 14) + ' ' + (cross[bi] + 6) + ' Q ' + (sgn * 60) + ' ' + (cross[bi] - 4) + ' ' + (sgn * 108) + ' ' + (cross[bi] + 2));
-      }
+      rib('M ' + (sgn * 44) + ' 44 C ' + (sgn * 50) + ' 100 ' + (sgn * 50) + ' 170 ' + (sgn * 44) + ' 226');
+      rib('M ' + (sgn * 72) + ' 32 C ' + (sgn * 80) + ' 95 ' + (sgn * 80) + ' 170 ' + (sgn * 72) + ' 228');
+      rib('M ' + (sgn * 99) + ' 40 C ' + (sgn * 107) + ' 100 ' + (sgn * 107) + ' 170 ' + (sgn * 100) + ' 226');
     }
-    vein('M -40 350 L -40 540', VEIN_W * 0.8, SOFT);
-    vein('M 40 350 L 40 540', VEIN_W * 0.8, SOFT);
-    vein('M 0 548 C -26 548 -34 566 -34 580 C -34 598 -18 610 0 610 C 18 610 34 598 34 580 C 34 566 26 548 0 548 Z');
-    vein('M -22 566 Q 0 576 22 566');
-    vein('M -26 584 Q 0 594 26 584');
     paperclip(0, 580, 1.25);
     out.push('</g>');
 
-    text(MX, MY - 26, '1 \u00b7 Maple Samara', 15, 'middle', INK, SERIF);
-    text(MX, MY - 11, 'Semilla de arce', 11, 'middle', FOLD, SERIF, 'italic');
-    text(MX - 62, MY + 34, 'Wing A', 12, 'middle', FOLD, SERIF, 'normal', true);
-    text(MX + 62, MY + 34, 'Wing B', 12, 'middle', FOLD, SERIF, 'normal', true);
+    text(MX, MY - 22, L('1 \u00b7 Maple Samara', '1 \u00b7 Semilla de arce'), 15, 'middle', INK, SERIF);
     arrow(MX - 104, MY + 282, MX - 30, MY + 282);
-    text(MX - 66, MY + 262, 'Dobla adelante', 8.5, 'middle', SOFT, SANS, 'normal', true);
-    text(MX - 66, MY + 274, 'Fold forward', 9.5, 'middle', FOLD, SANS, 'normal', true);
+    text(MX - 66, MY + 272, L('Fold forward', 'Dobla adelante'), 9.5, 'middle', FOLD, SANS, 'normal', true);
     arrow(MX + 104, MY + 282, MX + 30, MY + 282);
-    text(MX + 66, MY + 262, 'Dobla atr\u00e1s', 8.5, 'middle', SOFT, SANS, 'normal', true);
-    text(MX + 66, MY + 274, 'Fold back', 9.5, 'middle', FOLD, SANS, 'normal', true);
-    text(MX, MY + 372, 'Fold', 10, 'middle', FOLD, SANS, 'normal', true);
-    text(MX, MY + 384, 'sides in', 10, 'middle', FOLD, SANS, 'normal', true);
-    text(MX, MY + 398, 'Dobla los', 8.5, 'middle', SOFT, SANS, 'normal', true);
-    text(MX, MY + 409, 'lados', 8.5, 'middle', SOFT, SANS, 'normal', true);
+    text(MX + 66, MY + 272, L('Fold back', 'Dobla atr\u00e1s'), 9.5, 'middle', FOLD, SANS, 'normal', true);
+    text(MX, MY + 388, L('Fold sides in', 'Dobla lados'), 10, 'middle', FOLD, SANS, 'normal', true);
     arrow(MX - 52, MY + 440, MX - 24, MY + 440);
     arrow(MX + 52, MY + 440, MX + 24, MY + 440);
-    text(MX, MY + 652, 'Add 1 paperclip here', 10.5, 'middle', INK);
-    text(MX, MY + 665, 'Pon 1 clip aqu\u00ed', 9.5, 'middle', FOLD);
+    text(MX, MY + 652, L('Add 1 paperclip here', 'Pon 1 clip aqu\u00ed'), 10.5, 'middle', INK);
 
-    /* ---------------- flyer 2: 5-petal lotus shuttlecock (Pi geometry, Art veins) ---------------- */
-    var SX = 566, SY = 322, S2 = 2.45;           /* units per mm; R_out 58 mm -> 152 units */
+    /* ---------------- flyer 2: 5-petal lotus shuttlecock, open petals ---------------- */
+    var SX = 566, SY = 338, S2 = 2.45;           /* calm pass: shifted down with flyer 1 */           /* units per mm; R_out 58 mm -> 152 units */
     var HUBR = 17, APO = 17 * Math.cos(PI / 5), HALFE = 17 * Math.sin(PI / 5), ROUT = 58;
-    var k, i, t, u, w, a0, cs, sn, N = 60;
-    /* Tip polish: keep Pi's contour up to t = 0.76, then taper with a cubic Hermite
-       (matching slope) down to a pointed tip at t = 1, removing the notch near t = 0.93. */
+    var k, i, t, a0, N = 60;
     var TIP_T0 = 0.76;
     function hwPi(tt) {
       var uu = APO + (ROUT - APO) * tt;
@@ -3167,11 +3147,11 @@
     function hw(tt) {
       if (tt <= TIP_T0) return hwPi(tt);
       if (tt >= 1) return 0;
-      var h = 1e-4, L = 1 - TIP_T0, s = (tt - TIP_T0) / L;
+      var h = 1e-4, Lh = 1 - TIP_T0, s = (tt - TIP_T0) / Lh;
       var w0 = hwPi(TIP_T0), m0 = (hwPi(TIP_T0) - hwPi(TIP_T0 - h)) / h, m1 = -10;
       var h00 = 2 * s * s * s - 3 * s * s + 1, h10 = s * s * s - 2 * s * s + s;
       var h11 = s * s * s - s * s;
-      return h00 * w0 + h10 * L * m0 + h11 * L * m1;
+      return h00 * w0 + h10 * Lh * m0 + h11 * Lh * m1;
     }
     function P2(uu, vv, ang) {
       var c = Math.cos(ang), s = Math.sin(ang);
@@ -3179,8 +3159,7 @@
     }
     function axis(kk) { return (-90 + 72 * kk + 36) * D2R; }
     out.push('<g id="flyer-shuttle">');
-    /* outer cut silhouette: each petal edge from its left base corner round the tip to its right base corner;
-       neighbouring petals share the pentagon vertex, so the outline closes through the 5 notches */
+    /* outer cut silhouette: 5 open petals with the 5 slits between them */
     var sil = [];
     for (k = 0; k < 5; k++) {
       a0 = axis(k);
@@ -3188,130 +3167,81 @@
       for (i = N; i >= 0; i--) { t = i / N; sil.push(P2(APO + (ROUT - APO) * t, hw(t), a0)); }
     }
     cut(poly(sil, true));
-    /* pentagon hub edges = coning folds (dashed) */
+    /* one dashed inner pentagon: fold the petals gently up */
     var pent = [];
     for (k = 0; k < 5; k++) {
       a0 = (-90 + 72 * k) * D2R;
       pent.push([SX + HUBR * Math.cos(a0) * S2, SY + HUBR * Math.sin(a0) * S2]);
     }
     fold(poly(pent, true));
-    /* petal veins + pitch-twist folds, same sense on all 5 petals */
+    /* clean centre circle with 5 light seed dots */
+    out.push('<circle cx="' + SX + '" cy="' + SY + '" r="24" fill="none" stroke="' + SEED + '" stroke-width="' + f(RIB_W) + '"/>');
     for (k = 0; k < 5; k++) {
-      a0 = axis(k);
-      var L0 = APO, L1 = ROUT;
-      function along(fr) { return L0 + (L1 - L0) * fr; }
-      vein(poly([P2(along(0.08), 0, a0), P2(along(0.5), 0, a0), P2(along(0.9), 0, a0)]));
-      vein(poly([P2(along(0.16), -0.10 * HALFE, a0), P2(along(0.5), -0.55 * hw(0.5), a0), P2(along(0.82), -0.42 * hw(0.82), a0)]), VEIN_W * 0.85);
-      vein(poly([P2(along(0.16), 0.10 * HALFE, a0), P2(along(0.5), 0.55 * hw(0.5), a0), P2(along(0.82), 0.42 * hw(0.82), a0)]), VEIN_W * 0.85);
-      /* pitch fold: from (u, v) = (13.75, -3.0) outward at -20 deg to the petal axis until it meets the petal edge */
-      var pu = APO, pv = -3.0, du = Math.cos(-20 * D2R), dv = Math.sin(-20 * D2R);
-      var hit = null, step;
-      for (step = 0.05; step < 60; step += 0.05) {
-        var qu = pu + du * step, qv = pv + dv * step;
-        var tt2 = (qu - APO) / (ROUT - APO);
-        if (tt2 >= 1 || Math.abs(qv) >= hw(Math.max(0, Math.min(1, tt2))) || qu >= ROUT) { hit = [qu, qv]; break; }
-      }
-      if (hit) fold(poly([P2(pu, pv, a0), P2(hit[0], hit[1], a0)]));
+      a0 = (-90 + 72 * k) * D2R;
+      out.push('<circle cx="' + f(SX + 12 * Math.cos(a0)) + '" cy="' + f(SY + 12 * Math.sin(a0)) + '" r="3.2" fill="none" stroke="' + SEED + '" stroke-width="' + f(RIB_W) + '"/>');
     }
-    /* centre keel tab: 10 x 12 mm, pointing down; cut 3 free sides, dashed fold on the top side */
-    var kw = 5 * S2, ktop = SY - 6 * S2, kbot = SY + 6 * S2;
-    cut('M ' + f(SX - kw) + ' ' + f(ktop) + ' L ' + f(SX - kw) + ' ' + f(kbot) + ' L ' + f(SX + kw) + ' ' + f(kbot) + ' L ' + f(SX + kw) + ' ' + f(ktop));
-    fold(line(SX - kw, ktop, SX + kw, ktop));
-    paperclip(SX, SY + 0.6 * S2, 0.5);
     out.push('</g>');
 
-    text(SX, 124, '2 \u00b7 Lotus Shuttlecock', 15, 'middle', INK, SERIF);
-    text(SX, 139, 'Loto giratorio \u00b7 5 petals, 72\u00b0', 11, 'middle', FOLD, SERIF, 'italic');
-    text(SX, 490, 'Cut the outline \u00b7 fold each petal up on the dashed pentagon \u00b7 fold every diagonal the same way', 9.5, 'middle', INK);
-    text(SX, 503, 'Corta el contorno \u00b7 dobla cada p\u00e9talo en el pent\u00e1gono \u00b7 dobla cada diagonal igual', 9, 'middle', FOLD);
-    text(SX, 516, 'Fold the centre tab down \u00b7 clip 1 paperclip on it \u00b7 Dobla la leng\u00fceta central y pon 1 clip', 9, 'middle', FOLD);
+    text(SX, 144, L('2 \u00b7 Lotus Shuttlecock', '2 \u00b7 Loto giratorio'), 15, 'middle', INK, SERIF);
+    text(SX, 510, L('Cut slits \u00b7 fold petals up \u00b7 tape 1 paperclip under center', 'Corta ranuras \u00b7 dobla p\u00e9talos \u00b7 pega 1 clip abajo'), 10, 'middle', '#333333');
 
-    /* ---------------- flyer 3: 13-petal star-lotus crown (Pi geometry, Art engraving) ---------------- */
-    var CX = 566, CY = 704, S3 = 2.40, RC = 56, RH = 21, STEP = 360 / 13, GA = 137.507764;
-    /* Pointed lotus petal (Art Director slimPetal curves) drawn radially outward along angle mid,
-       from radius r0 to tip r1 (mm), half-width wMax (mm). Local petal axis points outward. */
+    /* ---------------- flyer 3: star-lotus crown, pure colouring mandala glider ---------------- */
+    var CX = 566, CY = 704, S3 = 2.40, RC = 56, STEP = 360 / 13, GA = 137.507764;
     function crownPetal(r0, r1, wMax, mid, color, wdt) {
-      var L = r1, base = r0, w = wMax;
       function bez(p0, p1, p2, p3, tt) {
         var uu = 1 - tt;
         return [uu * uu * uu * p0[0] + 3 * uu * uu * tt * p1[0] + 3 * uu * tt * tt * p2[0] + tt * tt * tt * p3[0],
                 uu * uu * uu * p0[1] + 3 * uu * uu * tt * p1[1] + 3 * uu * tt * tt * p2[1] + tt * tt * tt * p3[1]];
       }
       function place(p) {
-        /* p = [across, radius] */
         var rad = p[1], acr = p[0];
         return [CX + (rad * Math.cos(mid) - acr * Math.sin(mid)) * S3, CY + (rad * Math.sin(mid) + acr * Math.cos(mid)) * S3];
       }
       var pts = [], j, q, M = 26;
-      var A = [0, base], B = [w, base + (L - base) * 0.30], C = [w * 0.72, L * 0.80], Dp = [0, L];
-      var E = [-w * 0.72, L * 0.80], F = [-w, base + (L - base) * 0.30];
+      var A = [0, r0], B = [wMax, r0 + (r1 - r0) * 0.30], C = [wMax * 0.72, r1 * 0.80], Dp = [0, r1];
+      var E = [-wMax * 0.72, r1 * 0.80], F = [-wMax, r0 + (r1 - r0) * 0.30];
       for (j = 0; j <= M; j++) { q = bez(A, B, C, Dp, j / M); pts.push(place(q)); }
       for (j = 1; j <= M; j++) { q = bez(Dp, E, F, A, j / M); pts.push(place(q)); }
-      out.push('<path d="' + poly(pts, true) + '" fill="#FFFFFF" stroke="' + color + '" stroke-width="' + f(wdt) + '" stroke-linejoin="round"/>');
+      out.push('<path d="' + poly(pts, true) + '" fill="none" stroke="' + color + '" stroke-width="' + f(wdt) + '" stroke-linejoin="round"/>');
     }
     out.push('<g id="flyer-crown">');
     out.push('<circle cx="' + CX + '" cy="' + CY + '" r="' + f(RC * S3) + '" fill="none" stroke="' + INK + '" stroke-width="' + f(CUT_W) + '"/>');
-    var dots = [], n, r, th;
-    for (n = 1; n <= 21; n++) {
-      r = 3.5 * Math.sqrt(n);
-      th = n * GA * D2R;
-      dots.push([CX + r * Math.cos(th) * S3, CY + r * Math.sin(th) * S3]);
-    }
     for (k = 0; k < 13; k++) {
-      th = k * STEP * D2R;
-      /* radial slit, cut from r = 56 inward to r = 21 */
-      cut(line(CX + RH * Math.cos(th) * S3, CY + RH * Math.sin(th) * S3, CX + RC * Math.cos(th) * S3, CY + RC * Math.sin(th) * S3), CUT_W * 0.85);
-      /* Art Director's pointed lotus petals inside tab k: outer sepal + inner petal, open colouring cells */
-      var mid = (k + 0.5) * STEP * D2R;
-      crownPetal(23.0, 53.6, 6.6, mid, VEIN, VEIN_W);
-      crownPetal(24.0, 42.5, 3.9, mid, INK, VEIN_W * 1.15);
-      vein(poly([
-        [CX + 28.5 * Math.cos(mid) * S3, CY + 28.5 * Math.sin(mid) * S3],
-        [CX + 38.0 * Math.cos(mid) * S3, CY + 38.0 * Math.sin(mid) * S3]]), VEIN_W * 0.8);
-      /* pitch fold: hub at 0.30 across the tab -> outer edge at 0.75 across the tab, same handedness on all 13 */
-      var a1 = (k * STEP + 0.30 * STEP) * D2R, a2 = (k * STEP + 0.75 * STEP) * D2R;
-      fold(line(CX + RH * Math.cos(a1) * S3, CY + RH * Math.sin(a1) * S3, CX + RC * Math.cos(a2) * S3, CY + RC * Math.sin(a2) * S3));
+      crownPetal(23.0, 52.5, 6.4, (k + 0.5) * STEP * D2R, PETAL, 1.0 * PT);
     }
-    /* hub circle = dashed dish fold */
-    out.push('<circle cx="' + CX + '" cy="' + CY + '" r="' + f(RH * S3) + '" fill="none" stroke="' + FOLD + '" stroke-width="' + f(FOLD_W) + '" stroke-dasharray="6 4"/>');
-    /* 21 golden-angle Vogel dots, open and colourable, radius 1 mm */
-    for (i = 0; i < dots.length; i++) {
-      out.push('<circle cx="' + f(dots[i][0]) + '" cy="' + f(dots[i][1]) + '" r="' + f(1.0 * S3) + '" fill="#FFFFFF" stroke="' + VEIN + '" stroke-width="' + f(VEIN_W) + '"/>');
+    /* 21 golden-angle Vogel dots, open and colourable */
+    var r, th;
+    for (k = 1; k <= 21; k++) {
+      r = 3.5 * Math.sqrt(k);
+      th = k * GA * D2R;
+      out.push('<circle cx="' + f(CX + r * Math.cos(th) * S3) + '" cy="' + f(CY + r * Math.sin(th) * S3) + '" r="' + f(1.0 * S3) + '" fill="none" stroke="' + DOT + '" stroke-width="' + f(RIB_W) + '"/>');
     }
-    /* paperclip mark in the widest gap between the Vogel dots (local -13.3, +8.9 mm; ~5 mm clear of every dot) */
-    paperclip(CX - 13.3 * S3, CY + 8.9 * S3, 0.42, 35, FOLD);
     out.push('</g>');
 
-    text(CX, 545, '3 \u00b7 Star-Lotus Crown', 15, 'middle', INK, SERIF);
-    text(CX, 560, 'Loto estrellado \u00b7 13 petals, 137.5\u00b0 spiral', 11, 'middle', FOLD, SERIF, 'italic');
+    text(CX, 548, L('3 \u00b7 Star-Lotus Crown', '3 \u00b7 Loto estrellado'), 15, 'middle', INK, SERIF);
+    text(CX, 862, L('Color \u00b7 cut circle \u00b7 drop flat to glide', 'Colorea \u00b7 corta c\u00edrculo \u00b7 suelta plano'), 10, 'middle', '#333333');
 
-    /* ---------------- Drop Test Journal ---------------- */
-    var JX = 46, JY = 856, JW = 758, JH = 174;
-    out.push('<rect x="' + JX + '" y="' + JY + '" width="' + JW + '" height="' + JH + '" rx="6" fill="none" stroke="' + INK + '" stroke-width="1.4"/>');
-    text(JX + 12, JY + 20, 'Drop Test Journal \u00b7 Diario de vuelos', 12.5, 'start', INK, SERIF);
-    var hy = JY + 28;
-    out.push('<line x1="' + JX + '" y1="' + hy + '" x2="' + (JX + JW) + '" y2="' + hy + '" stroke="' + INK + '" stroke-width="1.1"/>');
-    var cols = [46, 242, 376, 478, 620, 804];
-    var heads = ['Flyer / Volador', 'Colors / Colores', 'Spins / Giros', 'Drop Time (s) / Tiempo (s)', 'Notes / Notas'];
-    var rowh = (JY + JH - (hy + 24)) / 4;
-    for (i = 1; i < 4; i++) {
-      out.push('<line x1="' + JX + '" y1="' + f(hy + 24 + i * rowh) + '" x2="' + (JX + JW) + '" y2="' + f(hy + 24 + i * rowh) + '" stroke="' + SOFT + '" stroke-width="0.8"/>');
+    /* ---------------- light 3-column mini journal (~1.1 in tall) ---------------- */
+    var JX = 150, JY = 936, JW = 550, JH = 110;
+    out.push('<rect x="' + JX + '" y="' + JY + '" width="' + JW + '" height="' + JH + '" rx="8" fill="none" stroke="' + HAIR + '" stroke-width="0.8"/>');
+    text(JX + 14, JY + 18, L('Drop Test Journal', 'Diario de vuelos'), 11.5, 'start', '#444444', SERIF);
+    var hy = JY + 26, hh = 20;
+    out.push('<line x1="' + JX + '" y1="' + hy + '" x2="' + (JX + JW) + '" y2="' + hy + '" stroke="' + HAIR + '" stroke-width="0.6"/>');
+    var cols = [JX, JX + 250, JX + 390, JX + JW];
+    var heads = [L('Flyer', 'Volador'), L('Spins', 'Giros'), L('Best drop', 'Mejor ca\u00edda')];
+    var rowh = (JY + JH - (hy + hh)) / 3;
+    for (i = 0; i < 3; i++) {
+      out.push('<line x1="' + JX + '" y1="' + f(hy + hh + i * rowh) + '" x2="' + (JX + JW) + '" y2="' + f(hy + hh + i * rowh) + '" stroke="' + HAIR + '" stroke-width="0.6"/>');
     }
-    for (i = 1; i < cols.length - 1; i++) {
-      out.push('<line x1="' + cols[i] + '" y1="' + hy + '" x2="' + cols[i] + '" y2="' + (JY + JH) + '" stroke="' + SOFT + '" stroke-width="0.8"/>');
+    for (i = 1; i < 3; i++) {
+      out.push('<line x1="' + cols[i] + '" y1="' + hy + '" x2="' + cols[i] + '" y2="' + (JY + JH) + '" stroke="' + HAIR + '" stroke-width="0.6"/>');
     }
-    for (i = 0; i < heads.length; i++) text((cols[i] + cols[i + 1]) / 2, hy + 16, heads[i], 10.5);
-    var rows = [['1. Maple Samara', 'Semilla de arce'], ['2. Lotus Shuttlecock', 'Loto giratorio'], ['3. Star-Lotus Crown', 'Loto estrellado'], ['4. ____________', '']];
+    for (i = 0; i < heads.length; i++) text((cols[i] + cols[i + 1]) / 2, hy + 14, heads[i], 10, 'middle', '#444444');
+    var rows = [L('1. Maple Samara', '1. Semilla de arce'), L('2. Lotus Shuttlecock', '2. Loto giratorio'), L('3. Star-Lotus Crown', '3. Loto estrellado')];
     for (i = 0; i < rows.length; i++) {
-      var ry = hy + 24 + i * rowh;
-      if (rows[i][1]) {
-        text(JX + 10, ry + 14, rows[i][0], 11, 'start');
-        text(JX + 10, ry + 26, rows[i][1], 9.5, 'start', FOLD, SERIF, 'italic');
-      } else {
-        text(JX + 10, ry + rowh / 2 + 4, rows[i][0], 11, 'start');
-      }
+      text(JX + 12, hy + hh + i * rowh + rowh / 2 + 3.5, rows[i], 10.5, 'start', '#333333');
     }
-    text(425, 1048, 'Lamplight Learning \u00b7 Endless-Sky Seeds \u00b7 Color, Cut, Fold & Fly / Colorea, corta, dobla y vuela', 10, 'middle', FOLD);
+    text(425, 1072, L('Lamplight Learning \u00b7 Endless-Sky Seeds \u00b7 Color, Cut, Fold & Fly', 'Lamplight Learning \u00b7 Semillas del cielo sin fin \u00b7 Colorea, corta, dobla y vuela'), 9.5, 'middle', HAIR);
     out.push('</svg>');
     sh.innerHTML = out.join('');
   }
