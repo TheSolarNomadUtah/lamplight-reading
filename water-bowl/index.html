@@ -75,8 +75,28 @@ body.hc #wbBack,.hc .wb7-ibtn,.hc .wb7-pill,.hc .wb7-drawer,.hc .wb7-modal,.hc .
 
   /* Keep the page background in step when the bowl's own theme button is used. */
   var themeBtn = bowl.elTop.querySelector('[data-act="theme"]');
-  if (themeBtn) themeBtn.addEventListener('click', function () {
-    document.body.className = bowl.theme === 'warm' ? 'paper' : '';
+  /* The bowl handles the theme click on its top bar (it bubbles up from the button), so a
+     listener on the button itself would read the old theme. Watch the bowl's own root class
+     instead: it changes only after setTheme has run, so Back and the page follow at once. */
+  var startedHc = theme === 'hc';
+  function syncShellTheme() {
+    var want = bowl.root.classList.contains('wb7-warm') ? 'paper' : (startedHc ? 'hc' : '');
+    if (document.body.className !== want) document.body.className = want;
+  }
+  syncShellTheme();
+  if (typeof MutationObserver === 'function') {
+    new MutationObserver(syncShellTheme).observe(bowl.root, { attributes: true, attributeFilter: ['class'] });
+  }
+  if (themeBtn) themeBtn.addEventListener('click', function () { setTimeout(syncShellTheme, 0); });
+
+  /* Esc closes the Bowl Studio drawer, like its × and the Options button. */
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' && e.key !== 'Esc') return;
+    if (bowl.elModalBg && bowl.elModalBg.classList.contains('wb7-show')) {
+      bowl.elModalBg.classList.remove('wb7-show');
+      return;
+    }
+    if (bowl.drawerOpen) { bowl.setDrawer(false); e.preventDefault(); }
   });
 
   if (!es) return;
@@ -172,13 +192,17 @@ body.hc #wbBack,.hc .wb7-ibtn,.hc .wb7-pill,.hc .wb7-drawer,.hc .wb7-modal,.hc .
   };
   function tr(s) {
     if (s == null) return s;
-    var k = String(s).replace(/\s+/g, ' ').trim(), v, m;
+    var raw = String(s);
+    var k = raw.replace(/\s+/g, ' ').trim(), v, m;
     if (!k) return s;
-    if (ES[k]) return ES[k];
+    /* Keep the spaces around the text (e.g. the space after "</strong> Label:"), so
+       "dedos: El" does not collapse into "dedos:El". */
+    var lead = /^\s/.test(raw) ? ' ' : '', tail = /\s$/.test(raw) ? ' ' : '';
+    if (ES[k]) return lead + ES[k] + tail;
     if ((m = /^Liquid Look: (.+)$/.exec(k))) return 'Aspecto del líquido: ' + (ES[m[1]] || m[1]);
     if ((m = /^Raindrops: (On|Off)$/.exec(k))) return 'Gotas de lluvia: ' + (m[1] === 'On' ? 'Sí' : 'No');
     if ((m = /^Two-Note: (.+)$/.exec(k))) return 'Dos notas: ' + (m[1] === 'Off' ? 'Apagado' : m[1]);
-    if ((m = /^(.+) ▾$/.exec(k))) { v = ES[m[1]]; if (v) return v + ' ▾'; }
+    if ((m = /^(.+) ▾$/.exec(k))) { v = ES[m[1]]; if (v) return lead + v + ' ▾' + tail; }
     return s;
   }
   var ATTRS = ['title', 'aria-label', 'data-tip', 'data-hint'];
@@ -197,8 +221,32 @@ body.hc #wbBack,.hc .wb7-ibtn,.hc .wb7-pill,.hc .wb7-drawer,.hc .wb7-modal,.hc .
     }
     for (i = 0; i < node.childNodes.length; i++) walk(node.childNodes[i]);
   }
+  /* Physics bullets 1 and 3 contain inline <em>n</em> / <em>F0</em>, which split the body into
+     several text nodes, so the text-node lookup never sees the whole sentence. Translate those
+     list items as a whole (innerHTML), keeping the italic symbols. */
+  var LI_ES = [
+    ['See-Through Snell Refraction & Floor Caustics:',
+     '<strong>Refracción de Snell transparente y cáusticas del fondo:</strong> Los rayos se doblan en la superficie del agua (<em>n</em> = 1.333) hacia un fondo cóncavo de bronce en forma de paraboloide; las crestas de las ondas actúan como lentes convergentes cuyo jacobiano 2×2 enfoca una luz dorada danzante sobre el loto grabado y los guijarros.'],
+    ['3D Tilt & Schlick Fresnel:',
+     '<strong>Inclinación 3D y Fresnel de Schlick:</strong> Una suave vista inclinada de 16° muestra la pared curva de bronce, el menisco vivo y los reflejos de faroles de papel que siguen la óptica de Fresnel (<em>F</em><sub>0</sub> = 0.0204).']
+  ];
+  function fixPhysicsItems(node) {
+    if (!node || node.nodeType !== 1) return;
+    var lis = node.matches && node.matches('li') ? [node] : [];
+    var found = node.querySelectorAll ? node.querySelectorAll('li') : [];
+    for (var a = 0; a < found.length; a++) lis.push(found[a]);
+    for (var b = 0; b < lis.length; b++) {
+      var li = lis[b], st = li.querySelector('strong');
+      if (!st || !li.querySelector('em')) continue;
+      var label = st.textContent.replace(/\s+/g, ' ').trim();
+      for (var c = 0; c < LI_ES.length; c++) {
+        if ((label === LI_ES[c][0] || label === ES[LI_ES[c][0]]) && li.innerHTML !== LI_ES[c][1]) { li.innerHTML = LI_ES[c][1]; break; }
+      }
+    }
+  }
   var rootEl = bowl.root;
   walk(rootEl);
+  fixPhysicsItems(rootEl);
   if (typeof MutationObserver === 'function') {
     new MutationObserver(function (list) {
       var i, j, r;
@@ -206,7 +254,7 @@ body.hc #wbBack,.hc .wb7-ibtn,.hc .wb7-pill,.hc .wb7-drawer,.hc .wb7-modal,.hc .
         r = list[i];
         if (r.type === 'characterData') walk(r.target);
         else if (r.type === 'attributes') walk(r.target);
-        else for (j = 0; j < r.addedNodes.length; j++) walk(r.addedNodes[j]);
+        else for (j = 0; j < r.addedNodes.length; j++) { walk(r.addedNodes[j]); fixPhysicsItems(r.addedNodes[j]); }
       }
     }).observe(rootEl, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
   }

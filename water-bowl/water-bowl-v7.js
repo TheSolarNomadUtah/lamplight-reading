@@ -2962,6 +2962,18 @@
     this._syncUI();
   };
 
+  /* Flat top-down outline for the printable sheet (round, rounded square, flat-top hexagon),
+     using the same perimeter as _shapeOutlinePts. R is the pixel radius of bowl radius 1. */
+  WaterBowlV7.prototype._traceShapePath = function (ctx, C, R, shapeIdx) {
+    var pts = this._shapeOutlinePts(1, 0, shapeIdx);
+    ctx.beginPath();
+    for (var i = 0; i < pts.length; i++) {
+      var x = C + pts[i][0] * R, y = C + pts[i][1] * R;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  };
+
   /* ======================= Print Mandala Coloring Sheet (The Council) ======================= */
   WaterBowlV7.prototype.generateMandalaSheet = function () {
     var size = 768, C = size / 2, Rw = size * 0.42;
@@ -3030,7 +3042,7 @@
     ctx.fillStyle = '#4A3E32';
     ctx.font = '600 16px system-ui,sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Lamplight Sound Water Bowl — Standing-Wave Mandala', C, size - 20);
+    ctx.fillText(this.lang === 'es' ? 'Cuenco de agua sonoro de Lamplight — Mandala de onda estacionaria' : 'Lamplight Sound Water Bowl — Standing-Wave Mandala', C, size - 20);
     this.lastPrintCanvas = cv;
     return cv;
   };
