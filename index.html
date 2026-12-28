@@ -199,7 +199,7 @@ function renderLetters(){const p=getLet(),known=AB.filter(L=>(p[L]||0)>=3).lengt
  <select style="width:auto" onchange="LG.set=this.value;renderLetters()"><option value="all" ${LG.set==='all'?'selected':''}>A–Z</option><option value="a-m" ${LG.set==='a-m'?'selected':''}>A–M</option><option value="n-z" ${LG.set==='n-z'?'selected':''}>N–Z</option></select>
  <label class="soft" style="display:inline"><input type="checkbox" style="width:auto" ${LG.say?'checked':''} onchange="LG.say=this.checked"> 🔊 Say letters out loud</label>
  <div id="lgame" style="text-align:center;margin-top:12px"></div>
- <p class="soft">Letters learned (matched 3+ times): <b id="lk">${known}</b> / 26</p><p style="word-spacing:6px">${AB.map(L=>`<span title="${p[L]||0}" style="opacity:${(p[L]||0)>=3?1:.3}">${L}${L.toLowerCase()}</span>`).join(' ')}</p></div>`;
+ <p class="soft">Letters learned (matched 3+ times): <b id="lk">${known}</b> / ${AB.length}</p><p class="letstrip151" style="word-spacing:6px">${AB.map(L=>`<span title="${p[L]||0}" style="opacity:${(p[L]||0)>=3?1:.78}">${L}${L.toLowerCase()}</span>`).join(' ')}</p></div>`;
  $('letters').innerHTML=head;LG.mode==='find'?findRound():pairsRound()}
 function findRound(){const pool=letPool(),T=pool[Math.floor(Math.random()*pool.length)];const opts=shuf([T,...shuf(AB.filter(x=>x!==T)).slice(0,3)]);
  $('lgame').innerHTML=`<p style="font-size:1.4rem">Find the little letter for</p><div class="tile" style="display:inline-flex;align-items:center;justify-content:center;font-size:clamp(4rem,16vw,7rem)" onclick="LG.say&&speak('${T}')">${T}</div><div>${opts.map(o=>`<button class="tile" onclick="findPick(this,'${o}','${T}')">${o.toLowerCase()}</button>`).join('')}</div><p id="lfb" style="font-size:1.3rem;min-height:1.6em"></p>`;
@@ -403,6 +403,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){const hadSW=!!navi
 <script src="printables-craft-v228.js"></script>
 <script src="math-sense-v229.js"></script>
 <script src="writing-craft-v230.js"></script>
+<script src="playaround-r151.js"></script>
 <script src="music-box-v231.js"></script><script src="pixel-cbn-v232.js"></script><script src="first-visit-hint-v233.js"></script><script src="games-regroup-v234.js"></script><script src="endless-sky-seeds-v235.js"></script><script src="space-zoom-v236.js"></script><script src="water-bowl-v237.js"></script><script src="precession-lookup-v238.js"></script>
 <!-- grow-modes-v199.js is precached and lazy-loaded from v199.js on first Grow open, so hub friend-switch long tasks stay under the CMPF limit. -->
 </body></html>

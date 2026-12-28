@@ -483,7 +483,7 @@ return m?m[1]:String(raw);
 function composeSky132(date,figureMarkup){
 const inner=duskInner132(date);
 const m=inner.match(/^(<rect\b[^>]*\/?>(?:<\/rect>)?)(<ellipse\b[^>]*\/?>(?:<\/ellipse>)?)([\s\S]*)$/i);
-if(m) return m[1]+m[2]+figureMarkup+m[3];
+if(m) return m[1]+m[2]+m[3]+figureMarkup; /* r151: draw the stars above the moon and lantern so they are not hidden */
 return figureMarkup+inner;
 }
 function stageWidth132(){
@@ -711,7 +711,7 @@ const fact=factOk132()?`<p class="soft toy132-fact">${e132(t132(fig.fact))}</p>`
 const claim=SC.tonight?'':`<p class="soft">${e132(t132('A dipper of seven stars.'))}</p>`;
 const nLit=(SC.lit||[]).filter(Boolean).length;
 let chooser='';
-if(SC.offer.length>1){
+if(SC.offer.length>0){ /* r151: keep the constellation selector visible even when only one figure is up */
 chooser='<div class="toy132-row" role="group" aria-label="'+e132(t132('Star Count Tonight'))+'">'+
 SC.offer.map(id=>{
 const on=id===SC.id;

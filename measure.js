@@ -199,7 +199,7 @@ for(var j=0;j<(it.hop||0);j++){var a=x1+j*U;g+='<path class="ms-hop" d="M'+a+' 7
 return '<button class="ms-hit" data-ms="help" aria-label="'+esc(tt('Ruler'))+'">'+g+'</svg></button>'+numsRow(it.ch,null)}
 var LVI={1:'len',2:'up',3:'lay',4:'count',5:'ruler'};
 var LVL={1:'Compare',2:'Order',3:'Lay',4:'Count',5:'Ruler'};
-function prompt(){var s=MS.s,it=s.it,k,w;if(s.phase==='demo'||s.phase==='demodone')return ['watch','Watch'];
+function prompt(){var s=MS.s,it=s.it,k,w;if(s.phase==='demo'||s.phase==='demodone'){k=it.kind;w={len:'Longer?',hgt:'Taller?',wt:'Heavier?',cap:'Holds more?'}[k];if(w)return [k,w];return ['watch','Watch'];}
 if(s.lv===1){k=it.kind;w={len:'Longer?',hgt:'Taller?',wt:'Heavier?',cap:'Holds more?'}[k]}
 if(s.lv===2){k=it.dir;w=it.dir==='up'?'Short to long':'Long to short'}
 if(s.lv===3){k=it.placed>=it.n?'count':'lay';w=it.placed>=it.n?'How long?':'Put them in a row.'}

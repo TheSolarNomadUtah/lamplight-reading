@@ -1055,6 +1055,10 @@ var card=w.parentNode,cs=getComputedStyle(card),cr=card.getBoundingClientRect();
 var vw=document.documentElement.clientWidth||innerWidth,vh=innerHeight;
 var side=Math.round(Math.min(vw-12,Math.max(260,vh-120),560));
 var inner=cr.width-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+var phonePad151=(vw<=640)?22:0;
+if(phonePad151)inner=Math.max(180,inner-phonePad151*2);
+/* r151: keep the tracing canvas inside its card, and inset it on phones so the floating Home button cannot cover its lower-left corner */
+if(inner>0)side=Math.min(side,Math.floor(inner));
 w.style.width=side+'px';w.style.height=side+'px';
 if(side>inner){var contentLeft=cr.left+parseFloat(cs.paddingLeft),want=(vw-side)/2;w.style.marginLeft=Math.round(want-contentLeft)+'px';w.style.marginRight=Math.round(contentLeft+inner-(want+side))+'px'}
 else{w.style.marginLeft='auto';w.style.marginRight='auto'}
