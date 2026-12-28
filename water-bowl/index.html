@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sound Water Bowl · Lamplight Learning</title>
+<link rel="icon" href="data:,">
+<style>
+html,body{margin:0;padding:0;background:#0B0913;overflow:hidden}
+body.paper{background:#EED7AC}
+body.hc{background:#000}
+#wb{position:absolute;left:0;top:0;right:0;bottom:0}
+/* Back to Patterns (same lantern-calm pill as the bowl's own top buttons) */
+#wbBack{position:absolute;top:12px;left:14px;z-index:11;height:38px;min-width:38px;padding:0 13px 0 10px;border-radius:999px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;font:500 13.5px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;border:1px solid rgba(245,183,66,.26);background:rgba(28,22,40,.78);color:#F3DFB6}
+body.paper #wbBack{background:rgba(250,240,216,.85);color:#4E3A26;border-color:rgba(160,118,58,.32)}
+#wbBack:focus-visible{outline:3px solid #F5B742;outline-offset:2px}
+body.paper #wbBack:focus-visible{outline-color:#CF7E19}
+#wbBack svg{width:18px;height:18px;display:block}
+/* High Contrast (theme=hc): pure black chrome, white 2px borders, yellow headings, like Space Zoom / Endless-Sky Seeds */
+body.hc #wbBack,.hc .wb7-ibtn,.hc .wb7-pill,.hc .wb7-drawer,.hc .wb7-modal,.hc .wb7-hint,.hc .wb7-lock-badge{background:#000!important;color:#fff!important;border:2px solid #fff!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.hc .wb7-root{background:#000!important;color:#fff!important}
+.hc .wb7-pbtn,.hc .wb7-chip,.hc .wb7-info,.hc .wb7-hint{color:#fff!important}
+.hc .wb7-chip{background:#000!important;border:2px solid #fff!important}
+.hc .wb7-pbtn.wb7-on,.hc .wb7-chip.wb7-on{background:#ffe46b!important;color:#000!important;border-color:#ffe46b!important}
+.hc .wb7-pbtn.wb7-on .wb7-opts-ico{color:#000!important}
+.hc .wb7-dtitle,.hc .wb7-dlbl,.hc .wb7-modal h3{color:#ffe46b!important;opacity:1!important}
+.hc .wb7-tip{background:#000!important;color:#fff!important;border:2px solid #ffe46b}
+.hc .wb7-dhint{background:#000!important;border:1px solid #fff}
+#wbBack.hc-btn:focus-visible{outline-color:#ffe46b}
+/* Phone / tablet: v7 sizes the drawer content-box, so its 16px side padding pushed it past both screen edges
+   (390px phone: x -5..395). border-box keeps the 12px margins and the whole Bowl Studio inside the screen. */
+@media (max-width:1019px){.wb7-drawer{box-sizing:border-box;width:calc(100vw - 24px);max-width:460px}}
+@media (max-width:640px){
+  /* Phone: the hint pill moves under the top row so it never runs into Back or the icon cluster */
+  .wb7-hint{top:58px!important}
+  .wb7-lock-badge{top:92px!important}
+  #wbBack{padding:0 10px 0 8px}
+}
+</style>
+</head>
+<body>
+<div id="wb"></div>
+<button type="button" id="wbBack" title="Back to Patterns"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="wbBackLbl">Back</span></button>
+<script src="water-bowl-v7.js"></script>
+<script>
+/* water-bowl page shell (r143): language, theme, Back, Spanish UI text.
+   The bowl itself is Sound Water Bowl v7 unchanged (water-bowl-v7.js is byte-identical
+   to the approved preview). Spanish is applied to the rendered UI text here. */
+(function () {
+  'use strict';
+  var q = location.search || '';
+  var lang = /[?&]lang=es(?:&|$)/.test(q) ? 'es' : 'en';
+  if (lang === 'en' && !/[?&]lang=/.test(q)) {
+    try { var k = localStorage.getItem('lamp_lang') || localStorage.getItem('lamp_lang_device'); if (k === 'es') lang = 'es'; } catch (e) {}
+  }
+  var theme = /[?&]theme=warm(?:&|$)/.test(q) ? 'warm' : (/[?&]theme=hc(?:&|$)/.test(q) ? 'hc' : 'night');
+  var fromPatterns = /[?&]from=patterns(?:&|$)/.test(q);
+  var es = lang === 'es';
+  document.documentElement.lang = lang;
+  document.title = (es ? 'Cuenco de agua sonoro' : 'Sound Water Bowl') + ' · Lamplight Learning';
+  if (theme === 'warm') document.body.className = 'paper';
+  if (theme === 'hc') document.body.className = 'hc';
+
+  var back = document.getElementById('wbBack');
+  document.getElementById('wbBackLbl').textContent = es ? 'Atrás' : 'Back';
+  back.title = es ? 'Volver a Patrones' : 'Back to Patterns';
+  back.setAttribute('aria-label', back.title);
+  back.onclick = function () {
+    if (window.wb7 && window.wb7.dispose) { try { window.wb7.dispose(); } catch (e) {} }
+    location.href = '../index.html?from=patterns' + (es ? '&lang=es' : '');
+  };
+
+  var bowl = new window.WaterBowlV7(document.getElementById('wb'), { theme: theme === 'warm' ? 'warm' : 'night', liquid: 'gold', lang: lang });
+  window.wb7 = bowl;
+
+  /* Keep the page background in step when the bowl's own theme button is used. */
+  var themeBtn = bowl.elTop.querySelector('[data-act="theme"]');
+  if (themeBtn) themeBtn.addEventListener('click', function () {
+    document.body.className = bowl.theme === 'warm' ? 'paper' : '';
+  });
+
+  if (!es) return;
+
+  var ES = {
+    'Touch water · Rub rim': 'Toca el agua · Frota el borde',
+    '✦ Resonance Lock': '✦ Resonancia fijada',
+    'Sound on / off': 'Sonido sí / no',
+    'Sound on or off': 'Activar o apagar el sonido',
+    'Switch Night / Warm Paper': 'Cambiar Noche / Papel cálido',
+    'Switch theme': 'Cambiar tema',
+    'Bowl shape: Round → Hexagon → Square': 'Forma del cuenco: Redondo → Hexágono → Cuadrado',
+    'Switch bowl shape': 'Cambiar la forma del cuenco',
+    'Cycle musical scale': 'Cambiar la escala musical',
+    'Cycle liquid look': 'Cambiar el aspecto del líquido',
+    'Gentle raindrop plinks (on / off)': 'Suaves gotas de lluvia (sí / no)',
+    'Hum or clap softly (stays on your device)': 'Tararea o aplaude suavemente (se queda en tu dispositivo)',
+    'Rain': 'Lluvia',
+    'Mic': 'Micrófono',
+    'For grown-ups: the real physics': 'Para adultos: la física real',
+    'Bowl Studio': 'Estudio del cuenco',
+    'Close Studio': 'Cerrar el estudio',
+    'Shape the vessel, liquid, optical depth, raindrop plinks, and acoustic world. Hold Shift + tap for Co-Play.': 'Da forma al cuenco, al líquido, a la profundidad, a las gotas de lluvia y al mundo sonoro. Mantén Mayús y toca para jugar en compañía.',
+    'Bowl Shape': 'Forma del cuenco',
+    'Liquid Look': 'Aspecto del líquido',
+    'Vessel Voice': 'Voz del cuenco',
+    'Water Depth': 'Profundidad del agua',
+    'Ambient World Bed': 'Ambiente de fondo',
+    'Rain, Harmony & Tools': 'Lluvia, armonía y herramientas',
+    'Round': 'Redondo',
+    'Hexagon': 'Hexágono',
+    'Square': 'Cuadrado',
+    'Classic circular singing bowl with concentric rings and radial petals.': 'Cuenco tibetano circular clásico con anillos concéntricos y pétalos radiales.',
+    'Six-sided bronze basin that reflects ripples into 6-fold crystal symmetry.': 'Cuenco de bronce de seis lados que refleja las ondas en una simetría cristalina de seis partes.',
+    'Four-walled basin that weaves crisp Chladni lattice squares.': 'Cuenco de cuatro paredes que teje nítidos cuadrados de Chladni.',
+    'Lantern Gold': 'Oro de farol',
+    'Moonlit Mercury': 'Mercurio a la luz de la luna',
+    'Seafoam Abyss': 'Abismo de espuma de mar',
+    'Opal Honey': 'Miel de ópalo',
+    'Warm lantern amber on deep nocturnal water — sunlit jade-gold on Warm Paper.': 'Ámbar cálido de farol sobre agua nocturna profunda; jade dorado al sol sobre Papel cálido.',
+    'Soft silver-champagne liquid metal that catches crisp geometric reflections.': 'Metal líquido suave color plata champán que atrapa reflejos geométricos nítidos.',
+    'Deep nocturnal teal-jade tide with warm pearl-foam light filaments.': 'Marea nocturna profunda verde azulada con filamentos de luz como espuma de perla.',
+    'Warm hearth honey with a soft rose-pearl sheen.': 'Miel cálida de hogar con un suave brillo rosa perla.',
+    'Bronze Bowl': 'Cuenco de bronce',
+    'Crystal': 'Cristal',
+    'Handpan': 'Handpan',
+    'Hand-hammered singing bronze with rich warm overtones.': 'Bronce cantor martillado a mano con ricos armónicos cálidos.',
+    'Pure quartz crystal harmonics that ring clear and long.': 'Armónicos puros de cristal de cuarzo que suenan claros y largos.',
+    'Soft woody-steel handpan resonance with gentle bloom.': 'Resonancia suave de handpan de acero y madera con un florecimiento delicado.',
+    'Shallow': 'Poca',
+    'Medium': 'Media',
+    'Deep': 'Profunda',
+    'Shallow water (H0=0.22) rings +6% higher with crisp caustics and bright plinks.': 'El agua poco profunda (H0=0.22) suena un 6% más aguda, con cáusticas nítidas y plincs brillantes.',
+    'Balanced bowl depth (H0=0.30) — true refraction, warm caustics, and liquid chimes.': 'Profundidad equilibrada (H0=0.30): refracción real, cáusticas cálidas y campanillas líquidas.',
+    'Deep water (H0=0.38) lowers pitch -8% with deeper refraction and rounder bloops.': 'El agua profunda (H0=0.38) baja el tono un 8%, con refracción más profunda y blops más redondos.',
+    'Off': 'Apagado',
+    "Sun's Heartbeat": 'Latido del Sol',
+    'Earth Schumann': 'Schumann de la Tierra',
+    'Saturn Rings': 'Anillos de Saturno',
+    'Soft Rain': 'Lluvia suave',
+    'Bedtime Glow': 'Brillo de la hora de dormir',
+    'Quiet water — every sound comes directly from your touch.': 'Agua tranquila: cada sonido viene directamente de tu toque.',
+    'Real SOHO solar oscillation (128.1 Hz) pulsing softly in the water.': 'Oscilación solar real medida por SOHO (128.1 Hz) que late suavemente en el agua.',
+    'Earth ionosphere hum (156.6 Hz with gentle 7.83 Hz shimmer).': 'Zumbido de la ionosfera terrestre (156.6 Hz con un suave destello de 7.83 Hz).',
+    'Slow bandpass-swept harmonic rings (196–392 Hz).': 'Anillos armónicos lentos que barren entre 196 y 392 Hz.',
+    'Filtered warm rain bed (300–2200 Hz) with gentle droplets.': 'Fondo de lluvia cálida filtrada (300–2200 Hz) con gotas suaves.',
+    'Warm 520 Hz Bedtime Glow lullaby pad for winding down.': 'Colchón cálido de canción de cuna Brillo de la hora de dormir (520 Hz) para relajarse.',
+    'Pentatonic': 'Pentatónica',
+    'Just Fifths': 'Quintas justas',
+    'Healing': 'Sanadora',
+    'Organic Poisson raindrop plinks with Minnaert bubble chirps and soft ripples.': 'Gotas de lluvia orgánicas al azar con gorjeos de burbuja de Minnaert y ondas suaves.',
+    'Pair every touch with a consonant harmonic interval (3:2, 4:3, or 2:1).': 'Acompaña cada toque con un intervalo armónico consonante (3:2, 4:3 o 2:1).',
+    'Calm the water smoothly back to gentle breathing stillness.': 'Devuelve el agua con suavidad a una quietud que respira despacio.',
+    'Freeze the current standing wave into a crisp black-on-white coloring sheet.': 'Congela la onda estacionaria actual en una hoja para colorear nítida en blanco y negro.',
+    'Still Water': 'Agua quieta',
+    'Print Mandala': 'Imprimir mandala',
+    'Print Standing-Wave Mandala': 'Imprimir mandala de onda estacionaria',
+    'Your live water resonance, frozen into a crisp black-on-white coloring sheet.': 'La resonancia de tu agua en vivo, congelada en una hoja para colorear nítida en blanco y negro.',
+    'Save PNG': 'Guardar PNG',
+    'Print': 'Imprimir',
+    'Close': 'Cerrar',
+    'The Real Physics Inside This Bowl': 'La física real dentro de este cuenco',
+    'Every ripple, floor caustic, golden pollen mandala, and musical overtone is computed live on your device — zero recordings, zero network requests.': 'Cada onda, cada cáustica del fondo, cada mandala de polen dorado y cada armónico musical se calcula en vivo en tu dispositivo: sin grabaciones y sin conexión a internet.',
+    'See-Through Snell Refraction & Floor Caustics:': 'Refracción de Snell transparente y cáusticas del fondo:',
+    'Rays bend at the water surface (n = 1.333) onto a concave bronze paraboloid floor; wave crests act as converging lenses whose 2×2 Jacobian focuses dancing golden light across the engraved lotus and pebbles.': 'Los rayos se doblan en la superficie del agua (n = 1.333) hacia un fondo cóncavo de bronce en forma de paraboloide; las crestas de las ondas actúan como lentes convergentes cuyo jacobiano 2×2 enfoca una luz dorada danzante sobre el loto grabado y los guijarros.',
+    'Chladni Pollen Mandalas & Finger Wakes:': 'Mandalas de polen de Chladni y estelas de los dedos:',
+    'Floating golden pollen drifts downhill into the quiet nodal lines of Neumann Bessel standing waves, while drags inject curl-free Lamb-Oseen vortex dipoles.': 'El polen dorado que flota se desliza hacia las tranquilas líneas nodales de las ondas estacionarias de Bessel-Neumann, mientras que los arrastres crean dipolos de vórtices de Lamb-Oseen.',
+    '3D Tilt & Schlick Fresnel:': 'Inclinación 3D y Fresnel de Schlick:',
+    'A gentle 16° view reveals the curved bronze wall, live meniscus, and paper-lantern reflections governed by Fresnel optics (F0 = 0.0204).': 'Una suave vista inclinada de 16° muestra la pared curva de bronce, el menisco vivo y los reflejos de faroles de papel que siguen la óptica de Fresnel (F0 = 0.0204).',
+    'Minnaert Raindrop Plinks:': 'Plincs de gotas de lluvia de Minnaert:',
+    'Optional organic raindrops pair an upward air-bubble chirp with sympathetic bronze, crystal, or handpan vessel overtones.': 'Las gotas de lluvia opcionales unen el gorjeo ascendente de una burbuja de aire con los armónicos del cuenco de bronce, cristal o handpan.',
+    'Back to the bowl': 'Volver al cuenco'
+  };
+  function tr(s) {
+    if (s == null) return s;
+    var k = String(s).replace(/\s+/g, ' ').trim(), v, m;
+    if (!k) return s;
+    if (ES[k]) return ES[k];
+    if ((m = /^Liquid Look: (.+)$/.exec(k))) return 'Aspecto del líquido: ' + (ES[m[1]] || m[1]);
+    if ((m = /^Raindrops: (On|Off)$/.exec(k))) return 'Gotas de lluvia: ' + (m[1] === 'On' ? 'Sí' : 'No');
+    if ((m = /^Two-Note: (.+)$/.exec(k))) return 'Dos notas: ' + (m[1] === 'Off' ? 'Apagado' : m[1]);
+    if ((m = /^(.+) ▾$/.exec(k))) { v = ES[m[1]]; if (v) return v + ' ▾'; }
+    return s;
+  }
+  var ATTRS = ['title', 'aria-label', 'data-tip', 'data-hint'];
+  function walk(node) {
+    var i, a, nv;
+    if (!node) return;
+    if (node.nodeType === 3) {
+      nv = tr(node.nodeValue);
+      if (nv !== node.nodeValue) node.nodeValue = nv;
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    for (i = 0; i < ATTRS.length; i++) {
+      a = ATTRS[i];
+      if (node.hasAttribute(a)) { nv = tr(node.getAttribute(a)); if (nv !== node.getAttribute(a)) node.setAttribute(a, nv); }
+    }
+    for (i = 0; i < node.childNodes.length; i++) walk(node.childNodes[i]);
+  }
+  var rootEl = bowl.root;
+  walk(rootEl);
+  if (typeof MutationObserver === 'function') {
+    new MutationObserver(function (list) {
+      var i, j, r;
+      for (i = 0; i < list.length; i++) {
+        r = list[i];
+        if (r.type === 'characterData') walk(r.target);
+        else if (r.type === 'attributes') walk(r.target);
+        else for (j = 0; j < r.addedNodes.length; j++) walk(r.addedNodes[j]);
+      }
+    }).observe(rootEl, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  }
+  window.WB143_ES = ES;
+})();
+</script>
+</body>
+</html>
