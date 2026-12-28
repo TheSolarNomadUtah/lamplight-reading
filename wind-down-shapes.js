@@ -98,7 +98,7 @@ cv=document.createElement('canvas');
 cv.width=cv.height=480;
 cv.setAttribute('role','img');
 cv.setAttribute('aria-label',o.ariaLabel||'Two soft tones draw a slowly turning loop that gets smaller and fades.');
-cv.style.cssText='display:block;width:min(86vw,420px);aspect-ratio:1;margin:0 auto;border-radius:16px;background:'+lookPal()[0];
+cv.style.cssText='display:block;width:min(86vw,420px);max-width:100%;box-sizing:border-box;height:auto;aspect-ratio:1;margin:0 auto;border-radius:16px;background:'+lookPal()[0];
 host.appendChild(cv);cv._wds=1;
 }
 var my=++gen,c=null,snd=null;

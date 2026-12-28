@@ -87,6 +87,8 @@
              border: 1px solid rgba(240, 194, 122, 0.45); color: #ffe2a8; }
   #prcBack svg { width: 18px; height: 18px; display: block; }
   #head { top: 58px; }
+  /* r149: on desktop the intro paragraph stays left of the star map's upper-left rim (it used to reach 520px and cross it) */
+  @media (min-width: 701px) { #head p { max-width: 340px; } }
   body.warm #prcBack { background: rgba(255, 249, 238, 0.93); border-color: rgba(140, 96, 40, 0.5); color: #7a4a12; }
   body.hc #prcBack { background: #000; border: 2px solid #fff; color: #fff; }
   /* Phone */

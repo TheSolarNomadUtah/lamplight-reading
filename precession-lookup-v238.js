@@ -35,7 +35,10 @@ function css(){
  if(document.getElementById('prc238-css'))return;
  var s=document.createElement('style');s.id='prc238-css';
  s.textContent='#lookup .ns211-actions button[data-prc238]{display:inline-flex;align-items:center;gap:9px;padding:6px 18px 6px 10px}'
-  +'#lookup .ns211-actions button[data-prc238] .prc238-art{display:block;flex:0 0 auto;border-radius:50%}';
+  +'#lookup .ns211-actions button[data-prc238] .prc238-art{display:block;flex:0 0 auto;border-radius:50%}'
+  /* r149: on phones the floating Home button (#fhome, x 10..54, fixed at the lower left) must never cover the Time Travel button or its icon, at any scroll position.
+     Equal side insets keep the row centred and put its left edge right of x 54; a little bottom clearance lets the row scroll clear of it. */
+  +'@media (max-width:640px){#lookup [data-ns211="sky"] .ns211-actions{padding:0 40px 64px;box-sizing:border-box}#lookup .ns211-actions button[data-prc238]{max-width:100%;box-sizing:border-box}#lookup .ns211-actions button[data-prc238] .prc238-lbl{min-width:0;text-align:center}';
  (document.head||document.documentElement).appendChild(s);
 }
 function add(){
