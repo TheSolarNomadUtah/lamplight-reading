@@ -35,10 +35,14 @@ function small(){var w=Math.min(root.innerWidth||800,root.innerHeight||800),mem=
 function plateCircle(){try{return !(typeof PAT106==='object'&&PAT106.ch&&PAT106.ch.plate==='square')}catch(e){return true}}
 function findStop(n,m){var j;for(j=0;j<K;j++)if(MODES[j][0]===n&&MODES[j][1]===m)return j;return -1}
 function drive(u,out){
-var A=0,j,a,sum=0,f,d;
-for(j=0;j<K;j++){a=(1/(1+((u-j)/SIGMA)*((u-j)/SIGMA))-FLOOR)/(1-FLOOR);out.w[j]=a>0?a:0;sum+=out.w[j]} /* FLOOR: on a stop the neighbours' weight is exactly 0, so a resonance draws its pure shape */
-for(j=0;j<K;j++)out.w[j]/=(sum||1);
-j=Math.min(K-2,Math.floor(u));if(j<0)j=0;f=u-j;
+var j,f,sm,d;
+for(j=0;j<K;j++)out.w[j]=0;
+/* Wave 1 polish 4.2: between two neighbouring stops only those two modes sound, blended by the C1 cubic Hermite smoothstep
+   s(f)=f*f*(3-2f) (flat slope at each stop), so the sand flows from one shape into the next with no jump at a boundary */
+if(!(u>=0))u=0;
+j=Math.min(K-2,Math.floor(u));f=Math.min(1,Math.max(0,u-j));
+sm=f*f*(3-2*f);
+out.w[j]=1-sm;if(sm>0)out.w[j+1]=sm;
 f=f<.5?.5*Math.pow(2*f,2):1-.5*Math.pow(2*(1-f),2);
 out.hz=FREQ[j]+(FREQ[j+1]-FREQ[j])*f;
 d=Math.abs(u-Math.round(u));out.A=1/(1+(d/SIGMA)*(d/SIGMA));

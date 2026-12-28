@@ -242,7 +242,15 @@ var RP226_S = {
   gearsLoopOne: "{n} points, closes after 1 lap",
   gearsRing: "Ring teeth", gearsGear: "Gear teeth", gearsPen: "Pen hole", gearsAgain: "Draw again",
   roseTitle: "Flower curve",
-  rosePetals: "{n} petals"
+  rosePetals: "{n} petals",
+  glassTitle: "Stained glass symmetry",
+  glassHint: "Draw with your finger. Every line repeats around the middle like stained glass.",
+  glassSym: "Symmetry",
+  glassD5: "10\u00d7 star",
+  glassD6: "12\u00d7 snowflake",
+  glassD10: "20\u00d7 rosette",
+  glassAgain: "Start again",
+  glassAria: "Stained glass drawing. Each line you draw is repeated with {n}-fold mirror symmetry."
 };
 /* shipped moon phase names (moon.js PHASES), used unchanged */
 var MOON_ES = ["Luna nueva", "Creciente", "Cuarto creciente", "Gibosa creciente", "Luna llena", "Gibosa menguante", "Cuarto menguante", "Menguante"];
@@ -272,7 +280,15 @@ var RP226_ES = {
   gearsLoopOne: "{n} puntas, se cierra despu\u00e9s de 1 vuelta",
   gearsRing: "Dientes del aro", gearsGear: "Dientes del engranaje", gearsPen: "Agujero del l\u00e1piz", gearsAgain: "Dibujar otra vez",
   roseTitle: "Curva de flor",
-  rosePetals: "{n} p\u00e9talos"
+  rosePetals: "{n} p\u00e9talos",
+  glassTitle: "Simetr\u00eda de vitral",
+  glassHint: "Dibuja con tu dedo. Cada l\u00ednea se repite alrededor del centro como un vitral.",
+  glassSym: "Simetr\u00eda",
+  glassD5: "Estrella de 10\u00d7",
+  glassD6: "Copo de nieve de 12\u00d7",
+  glassD10: "Roset\u00f3n de 20\u00d7",
+  glassAgain: "Empezar de nuevo",
+  glassAria: "Dibujo de vitral. Cada l\u00ednea que dibujas se repite con simetr\u00eda de espejo de {n} partes."
 };
 function T(k, o) { var s = (isES() && RP226_ES[k]) || RP226_S[k] || k, p; if (o) for (p in o) s = s.split("{" + p + "}").join(String(o[p])); return s; }
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -776,6 +792,139 @@ function roseShow(host) {
 }
 function quiltThemeRefresh() { var q = document.querySelector("#patterns [data-rp226-quilt]"); if (q) { q._h = null; quiltPaint(q); } }
 
+
+/* ======================= Wave 1 polish 4.3: Stained glass symmetry painting (Pattern Loom) =======================
+   Dihedral D_n stamping: n = 5 (10x star), 6 (12x snowflake), 10 (20x Penrose rosette). Strokes are kept as points in
+   unit coordinates (radius 1 = the glass radius), so the picture survives resize, theme and symmetry changes. */
+var GL = { n: 6, strokes: [], cur: null, drawn: false, guide: 1, fade: 0, cv: null, host: null };
+var GLASS_COLS = { day: ["#855A00", "#A5482F", "#3F6B5A", "#4B4A8A"], night: ["#E6B454", "#D98B6A", "#7FBF9F", "#9C9AE6"], hc: ["#FFE14D", "#FFFFFF", "#7FDBFF", "#FF9CEE"] };
+function glassHC() { try { return /contrast/i.test(document.documentElement.getAttribute("data-look-theme") || ""); } catch (e) { return false; } }
+function glassTheme() { return glassHC() ? "hc" : (night() ? "night" : "day"); }
+function stampDihedral(cx, cy, x, y, n, drawFn) {
+  var px = x - cx, py = y - cy, k, ang, c, s;
+  for (k = 0; k < n; k++) {
+    ang = (Math.PI * 2 * k) / n;
+    c = Math.cos(ang); s = Math.sin(ang);
+    drawFn(cx + c * px - s * py, cy + s * px + c * py, k, 0); /* rotation */
+    drawFn(cx + c * px + s * py, cy + s * px - c * py, k, 1); /* mirror reflection */
+  }
+}
+function glassSize() {
+  var cv = GL.cv, css = Math.round(cv.getBoundingClientRect().width) || 320, dpr = Math.min(2, root.devicePixelRatio || 1);
+  if (cv.width !== Math.round(css * dpr)) { cv.width = cv.height = Math.round(css * dpr); }
+  return cv.width;
+}
+function glassPaint() {
+  var cv = GL.cv; if (!cv || !cv.isConnected) return;
+  var W = glassSize(), c = cv.getContext("2d"), th = glassTheme(), bg = th === "hc" ? "#000000" : K.theme(th === "night" ? "night" : "day").bg;
+  var cols = GLASS_COLS[th], cx = W / 2, cy = W / 2, R = W * 0.47, n = GL.n, k, a, all, si, pts;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.fillStyle = bg; c.fillRect(0, 0, W, W);
+  c.lineWidth = Math.max(2, W * 0.006); c.strokeStyle = th === "day" ? "#2F2A24" : (th === "hc" ? "#FFFFFF" : "#4A3E55");
+  c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.stroke();
+  /* faint radial guide spokes: the n mirror lines give 2n spokes, opacity 0.14, fading once the child draws */
+  if (GL.guide > 0.002) {
+    c.save(); c.globalAlpha = 0.14 * GL.guide; c.strokeStyle = th === "day" ? "#2F2A24" : (th === "hc" ? "#FFFFFF" : "#F6ECD8");
+    c.lineWidth = Math.max(1, W * 0.003); c.beginPath();
+    for (k = 0; k < 2 * n; k++) { a = Math.PI * k / n; c.moveTo(cx, cy); c.lineTo(cx + R * Math.cos(a), cy + R * Math.sin(a)); }
+    c.stroke(); c.restore();
+  }
+  c.save(); c.beginPath(); c.arc(cx, cy, R - c.lineWidth, 0, Math.PI * 2); c.clip();
+  all = GL.strokes.concat(GL.cur ? [GL.cur] : []);
+  c.lineCap = "round"; c.lineJoin = "round"; c.lineWidth = Math.max(2.5, W * 0.011);
+  for (si = 0; si < all.length; si++) {
+    pts = all[si].p; c.strokeStyle = cols[all[si].c % cols.length];
+    for (k = 0; k < n; k++) {
+      a = (Math.PI * 2 * k) / n;
+      [0, 1].forEach(function (mir) {
+        var cs = Math.cos(a), sn = Math.sin(a), i, x, y, qx = 0, qy = 0;
+        c.beginPath();
+        for (i = 0; i < pts.length; i++) {
+          x = pts[i][0]; y = pts[i][1];
+          if (mir) { qx = cs * x + sn * y; qy = sn * x - cs * y; } else { qx = cs * x - sn * y; qy = sn * x + cs * y; }
+          qx = cx + qx * R; qy = cy + qy * R;
+          if (i === 0) c.moveTo(qx, qy); else c.lineTo(qx, qy);
+        }
+        if (pts.length === 1) c.lineTo(qx + 0.01, qy);
+        c.stroke();
+      });
+    }
+  }
+  c.restore();
+}
+function glassFade() {
+  if (GL.fade) return;
+  if (reduced()) { GL.guide = 0; glassPaint(); return; }
+  var t0 = null, g0 = GL.guide;
+  function f(now) {
+    if (t0 === null) t0 = now;
+    var u = Math.min(1, (now - t0) / 1400);
+    GL.guide = g0 * (1 - u * u * (3 - 2 * u)); glassPaint();
+    if (u < 1 && GL.cv && GL.cv.isConnected) GL.fade = requestAnimationFrame(f); else { GL.fade = 0; GL.guide = 0; }
+  }
+  GL.fade = requestAnimationFrame(f);
+}
+function glassPt(ev) {
+  var r = GL.cv.getBoundingClientRect(), R = r.width * 0.47;
+  return [(ev.clientX - r.left - r.width / 2) / R, (ev.clientY - r.top - r.height / 2) / R];
+}
+function glassBind(cv) {
+  cv.style.touchAction = "none";
+  cv.addEventListener("pointerdown", function (ev) {
+    if (ev.button != null && ev.button > 0) return;
+    ev.preventDefault();
+    try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
+    GL.cur = { p: [glassPt(ev)], c: GL.strokes.length };
+    if (!GL.drawn) { GL.drawn = true; glassFade(); } else glassPaint();
+  });
+  cv.addEventListener("pointermove", function (ev) {
+    if (!GL.cur) return;
+    var p = glassPt(ev), q = GL.cur.p[GL.cur.p.length - 1];
+    if (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) < 0.004) return;
+    GL.cur.p.push(p); glassPaint();
+  });
+  function up() { if (!GL.cur) return; GL.strokes.push(GL.cur); GL.cur = null; if (GL.strokes.length > 60) GL.strokes.shift(); glassPaint(); }
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+}
+function glassSyncButtons(host) {
+  Array.prototype.forEach.call(host.querySelectorAll("[data-rp226-glass-n]"), function (b) {
+    b.setAttribute("aria-pressed", +b.getAttribute("data-rp226-glass-n") === GL.n ? "true" : "false");
+  });
+  if (GL.cv) GL.cv.setAttribute("aria-label", T("glassAria", { n: 2 * GL.n }));
+}
+function glassSection() {
+  var el = $("patterns"); if (!el || unit() !== "loom") return;
+  var card = el.querySelector(".card") || el;
+  var host = el.querySelector("[data-rp226-glass]");
+  if (!host) {
+    host = document.createElement("section"); host.className = "rp226"; host.setAttribute("data-rp226-glass", "1");
+    host.innerHTML = "<h3>" + esc(T("glassTitle")) + '</h3><p class="soft">' + esc(T("glassHint")) + "</p>" +
+      '<canvas data-rp226-glasscv width="640" height="640" role="img" style="display:block;width:min(100%,360px);aspect-ratio:1;height:auto;margin:8px auto;border-radius:50%;cursor:crosshair"></canvas>' +
+      '<div class="rp226-row" role="group" aria-label="' + esc(T("glassSym")) + '">' +
+      [[5, "glassD5"], [6, "glassD6"], [10, "glassD10"]].map(function (p) {
+        return '<button type="button" data-rp226-glass-n="' + p[0] + '" title="' + esc(T(p[1])) + '">' + esc(T(p[1])) + "</button>";
+      }).join("") + "</div>" +
+      '<div class="rp226-row"><button type="button" data-rp226-glass-clear>' + esc(T("glassAgain")) + "</button></div>";
+    card.appendChild(host);
+    GL.cv = host.querySelector("[data-rp226-glasscv]"); GL.host = host;
+    glassBind(GL.cv);
+    Array.prototype.forEach.call(host.querySelectorAll("[data-rp226-glass-n]"), function (b) {
+      b.onclick = function () { if (justOpened("loom")) return; GL.n = +b.getAttribute("data-rp226-glass-n"); glassSyncButtons(host); glassPaint(); };
+    });
+    host.querySelector("[data-rp226-glass-clear]").onclick = function () {
+      if (justOpened("loom")) return;
+      GL.strokes = []; GL.cur = null; GL.drawn = false;
+      if (GL.fade) { cancelAnimationFrame(GL.fade); GL.fade = 0; }
+      GL.guide = 1; glassPaint();
+    };
+    if (!host._rsz) { host._rsz = 1; root.addEventListener("resize", function () { glassPaint(); }); }
+  }
+  if (host.parentNode !== card) card.appendChild(host);
+  GL.cv = host.querySelector("[data-rp226-glasscv]"); GL.host = host;
+  host._theme = glassTheme();
+  glassSyncButtons(host); glassPaint();
+}
+
 /* ======================= wiring ======================= */
 function syncAll() {
   css(); wrapGrow();
@@ -784,6 +933,8 @@ function syncAll() {
   try { if (u === "moon") moonMonth(); } catch (e2) { root.__rp226err = String(e2); }
   try { if (u === "quilt") quiltBlock(); } catch (e3) { root.__rp226err = String(e3); }
   try { if (u === "loom") gearsSection(); } catch (e4) { root.__rp226err = String(e4); }
+  try { if (u === "loom") glassSection(); } catch (e5) { root.__rp226err = String(e5); }
+  try { if (u === "loom" && GL.host && GL.host._theme !== glassTheme()) { GL.host._theme = glassTheme(); glassPaint(); } } catch (e6) {}
 }
 var pending = 0;
 function later() { if (pending) return; pending = 1; setTimeout(function () { pending = 0; syncAll(); }, 0); }
@@ -816,7 +967,7 @@ function install() {
   [500, 1500, 4000].forEach(function (ms) { setTimeout(function () { wrapGrow(); wrapOpen(); }, ms); });
   syncAll();
 }
-root.RP226 = { S: RP226_S, seedSentence: seedSentence, gearsLoopText: gearsLoopText, sync: syncAll, version: 226 };
+root.RP226 = { glass: GL, stampDihedral: stampDihedral, glassPaint: glassPaint, S: RP226_S, seedSentence: seedSentence, gearsLoopText: gearsLoopText, sync: syncAll, version: 226 };
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", install); else install();
 root.addEventListener("load", function () { install(); });
 })(typeof window !== "undefined" ? window : this);

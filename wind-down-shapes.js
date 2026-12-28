@@ -1,7 +1,8 @@
 (function(root){
 'use strict';
-var PAIRS={'1:1':[1,1,Math.PI/2],'1:2':[1,2,0],'2:3':[2,3,0]}; /* Pi's kid picks */
-var BASE=110, TURN=6, D=.043, HOLD=20, TAIL=75, IN=2, PEAK=.07;
+/* Wave 1 polish 4.1: the 6 pure just-intonation intervals (1:2 and 2:3 kept as older aliases) */
+var PAIRS={'1:1':[1,1,Math.PI/2],'2:1':[2,1,0],'3:2':[3,2,0],'4:3':[4,3,0],'5:4':[5,4,0],'6:5':[6,5,0],'1:2':[1,2,0],'2:3':[2,3,0]};
+var BASE=110, TURN=6.25, /* calm phase drift 0.16 Hz: one crystal turn every 6.25 s */ D=.043, HOLD=20, TAIL=75, IN=2, PEAK=.07;
 var INK='#120E18', GOLD='#E6B454', TIP='#FFE4A4';
 var S=null, gen=0;
 function ctxOf(o){
@@ -51,20 +52,37 @@ mg.connect(lp);lp.connect(m);m.connect(dest||c.destination);
 ox.start(t0);oy.start(t0);ox.stop(t0+T+.1);oy.stop(t0+T+.1);
 return {ox:ox,oy:oy,m:m,nodes:[ox,oy,gx,gy,dy,mg,lp,m]};
 }
-function draw(cv,p,t,reduced){
-var g=cv.getContext('2d'),W=cv.width,H=cv.height,R=Math.min(W,H)*.38,e=env(t);
-g.fillStyle=INK;g.fillRect(0,0,W,H);
+/* Wave 1 polish: Night ink, warm paper, true high contrast */
+var PAL={night:[INK,GOLD,TIP,'rgba(255,228,164,0)'],warm:['#F6EFE0','#8A5A12','#B8741A','rgba(184,116,26,0)'],hc:['#000000','#FFE14D','#FFFFFF','rgba(255,255,255,0)']};
+function lookPal(){
+var th='';try{th=document.documentElement.getAttribute('data-look-theme')||''}catch(e){}
+if(/contrast/i.test(th))return PAL.hc;
+if(/dark|night/i.test(th))return PAL.night;
+try{if(document.body&&(document.body.classList.contains('night76')||document.body.classList.contains('bedtime')))return PAL.night}catch(e){}
+return PAL.warm;
+}
+function draw(cv,p,t,reduced,pal){
+var g=cv.getContext('2d'),W=cv.width,H=cv.height,R=Math.min(W,H)*.38,e=env(t),P=pal||lookPal();
+g.fillStyle=P[0];g.fillRect(0,0,W,H);
 if(e<=.002)return;
 var a=p[0],b=p[1],ph=p[2]+(reduced?0:2*Math.PI*t/TURN),N=720;
+function px(s){return W/2+R*e*Math.sin(a*s+ph)}
+function py(s){return H/2-R*e*Math.sin(b*s)}
 g.lineJoin='round';g.lineCap='round';
 [[GOLD,Math.max(2,R*.05),.10*e+.04],[GOLD,Math.max(1.5,R*.016),.55*e+.15],[TIP,Math.max(1,R*.006),.6*e+.1]].forEach(function(L){
-g.strokeStyle=L[0];g.lineWidth=L[1];g.globalAlpha=Math.min(1,L[2]);g.beginPath();
+g.strokeStyle=L[0]===GOLD?P[1]:P[2];g.lineWidth=L[1];g.globalAlpha=Math.min(1,L[2]);g.beginPath();
 for(var i=0;i<=N;i++){
-var s=2*Math.PI*i/N,x=W/2+R*e*Math.sin(a*s),y=H/2-R*e*Math.sin(b*s+ph);
+var s=2*Math.PI*i/N,x=px(s),y=py(s);
 i?g.lineTo(x,y):g.moveTo(x,y);
 }
 g.stroke();
 });
+/* soft glowing tip that rides the ribbon (rests at the start with reduced motion) */
+var ts=reduced?0:2*Math.PI*((t/TURN)%1),tx0=px(ts),ty0=py(ts),tr=Math.max(6,R*.11);
+var rg=g.createRadialGradient(tx0,ty0,0,tx0,ty0,tr);
+rg.addColorStop(0,P[2]);rg.addColorStop(.35,P[2]);rg.addColorStop(1,P[3]);
+g.globalAlpha=Math.min(1,.85*e+.1);g.fillStyle=rg;g.beginPath();g.arc(tx0,ty0,tr,0,2*Math.PI);g.fill();
+g.globalAlpha=Math.min(1,.9*e+.1);g.fillStyle=P[2];g.beginPath();g.arc(tx0,ty0,Math.max(2,R*.022),0,2*Math.PI);g.fill();
 g.globalAlpha=1;
 }
 function onVis(){if(document.hidden)detach('hidden')}
@@ -80,7 +98,7 @@ cv=document.createElement('canvas');
 cv.width=cv.height=480;
 cv.setAttribute('role','img');
 cv.setAttribute('aria-label',o.ariaLabel||'Two soft tones draw a slowly turning loop that gets smaller and fades.');
-cv.style.cssText='display:block;width:min(86vw,420px);aspect-ratio:1;margin:0 auto;border-radius:16px;background:'+INK;
+cv.style.cssText='display:block;width:min(86vw,420px);aspect-ratio:1;margin:0 auto;border-radius:16px;background:'+lookPal()[0];
 host.appendChild(cv);cv._wds=1;
 }
 var my=++gen,c=null,snd=null;
@@ -129,5 +147,5 @@ return true;
 }
 function render(ctx,ratio,dest){return sound(ctx,PAIRS[ratio]||PAIRS['2:3'],0,dest)}
 root.WindDownShapes={attach:attach,detach:detach,isOn:function(){return !!S},render:render,
-env:env,total:total,draw:draw,PAIRS:PAIRS,PARAM:{BASE:BASE,TURN:TURN,D:D,HOLD:HOLD,TAIL:TAIL},version:'u5-1115'};
+env:env,total:total,draw:draw,PAIRS:PAIRS,PARAM:{BASE:BASE,TURN:TURN,D:D,HOLD:HOLD,TAIL:TAIL},lookPal:lookPal,version:'u5-1115-wave1'};
 })(typeof window!=='undefined'?window:globalThis);
