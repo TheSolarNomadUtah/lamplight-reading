@@ -1144,8 +1144,10 @@ function addMathTiles() {
   if (!el || mathUnit()) return;
   grid = el.querySelector(".math-units"); if (!grid) return;
   if (!allowed()) {
-    dropMine(grid);
-    if (allowedTang() && !grid.querySelector('[data-ms229="mstang"]')) {
+    /* Keep an existing Sombras del farol tile in place: dropping and re-adding it every sync retriggers the #math MutationObserver in a loop. */
+    var esKeep = allowedTang() ? grid.querySelector('[data-ms229="mstang"]') : null, esMine = grid.querySelectorAll("[data-ms229]"), esI;
+    for (esI = 0; esI < esMine.length; esI++) { if (esMine[esI] !== esKeep) esMine[esI].remove(); }
+    if (allowedTang() && !esKeep) {
       css();
       var tEs = tile("mstang"), aEs = grid.querySelector('[data-math="shapes"]') || grid.lastElementChild;
       tEs.innerHTML = ART.mstang + "Sombras del farol<small>Encaja las siete piezas y enciende las sombras.</small>";
