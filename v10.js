@@ -83,8 +83,8 @@ const n=Math.ceil(Math.hypot(p[0]-last[0],p[1]-last[1])/6);for(let i=1;i<=n;i++)
 cv.onpointerup=cv.onpointercancel=()=>{last=null;traceCheck(L)}}
 function traceDot(p){let near=false;TR.mask.forEach((m,i)=>{if((m[0]-p[0])**2+(m[1]-p[1])**2<26*26){TR.hit[i]=1;near=true}});TR.ink++;if(!near)TR.out++}
 function traceCheck(L){if(TR.done)return;const cov=TR.hit.reduce((a,b)=>a+b,0)/TR.mask.length,stray=TR.out/Math.max(TR.ink,1);
-if(cov>=0.6&&stray<0.45){TR.done=true;const g=safeJSON(LS.get('lamp_trace'),{});g[L]=(g[L]||0)+1;LS.set('lamp_trace',JSON.stringify(g));markDay('trace');$('trfb').textContent='⭐ Beautiful '+L+'!';speak('Yes! '+L+'!');setTimeout(()=>{if($('trfb'))renderTrace()},1800)}
-else $('trfb').textContent=cov>0.25?'Keep going! Cover the rest of the dots.':'Start at the green dot and follow the dots.';return cov}
+if(cov>=0.6&&stray<0.45){TR.done=true;const g=safeJSON(LS.get('lamp_trace'),{});g[L]=(g[L]||0)+1;LS.set('lamp_trace',JSON.stringify(g));markDay('trace');$('trfb').textContent='⭐ '+gT('Beautiful {L}!',{L:L});speak('Yes! '+L+'!');setTimeout(()=>{if($('trfb'))renderTrace()},1800)}
+else $('trfb').textContent=cov>0.25?gT('Keep going! Cover the rest of the dots.'):gT('Start at the green dot and follow the dots.');return cov}
 let RC={rec:null,chunks:[],clips:[],sid:null,stream:null};
 function recordFor(id){RC.sid=id;show('record')}
 function recStopAll(){try{if(RC.rec&&RC.rec.state!=='inactive')RC.rec.stop()}catch(e){}if(RC.stream){RC.stream.getTracks().forEach(t=>t.stop());RC.stream=null}}

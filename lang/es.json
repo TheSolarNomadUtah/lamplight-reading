@@ -2861,5 +2861,12 @@
   "blue gray": "gris azulado",
   "dark purple": "morado oscuro",
   "Words": "Palabras",
-  "Add and subtract": "Suma y resta"
+  "Add and subtract": "Suma y resta",
+  "Start at the green dot ① and follow the arrow.": "Empieza en el punto verde ① y sigue la flecha.",
+  "Line {n} done! Now line {m}: start at the green dot.": "¡Línea {n} lista! Ahora la línea {m}: empieza en el punto verde.",
+  "Nice! Try to stay on the path. Tap ↺ Again.": "¡Bien! Intenta seguir el camino. Toca ↺ Otra vez.",
+  "Beautiful {L}!": "¡Una {L} preciosa!",
+  "Keep going along the line! Lift only at the end.": "¡Sigue por la línea! Levanta el dedo solo al final.",
+  "Keep going! Cover the rest of the dots.": "¡Sigue! Cubre el resto de los puntos.",
+  "Start at the green dot and follow the dots.": "Empieza en el punto verde y sigue los puntos."
 }

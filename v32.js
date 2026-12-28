@@ -98,7 +98,16 @@ $('games').innerHTML=gCard('🎼 '+gT('Free play & compose'),`<p>${gT('Play anyt
 const SPW=['cat','dog','sun','moon','fish','tree','book','star','frog','cake','ap|ple','ti|ger','pan|da','pen|cil','ro|bot','mon|key','pic|nic','rab|bit','bas|ket','win|dow','ba|na|na','din|o|saur','el|e|phant','to|ma|to','but|ter|fly','kan|ga|roo','oc|to|pus','straw|ber|ry','um|brel|la','com|put|er','wa|ter|mel|on','cat|er|pil|lar','al|li|ga|tor','cal|cu|la|tor','tel|e|vi|sion','av|o|ca|do','mac|a|ro|ni','hel|i|cop|ter','har|mon|i|ca','ar|ma|dil|lo','hip|po|pot|a|mus','u|ni|ver|si|ty','vo|cab|u|lar|y','cu|ri|os|i|ty','re|frig|er|a|tor','tri|ce|ra|tops','ab|bre|vi|a|tion','im|ag|i|na|tion','o|ri|gin|al|i|ty'];
 const SPL={easy:['Easy',2,8],medium:['Medium',3,10],hard:['Hard',4,12],expert:['Expert',5,15]};
 const SP={lv:'easy'};const spBest=()=>safeJSON(LS.get('lamp_sprint'),{});
-function spPool(){const mx=SPL[SP.lv][1];return SPW.filter(w=>w.split('|').length<=mx)}
+/* r150: Spanish Syllable Sprint uses its own Spanish word bank with Spanish syllable splits (RAE rules: diphthongs/triphthongs stay together,
+   accented weak vowels í/ú break them, e.g. ar|co|í|ris = 4). Stored as split words so grading, hints and practice mode all count Spanish beats. */
+const SPW_ES=['sol','pan','mar','luz','flor','pez','sal','tren','miel','rey','dos','tres','seis','cien','mil','pie','mes','gol','cruz','piel',
+'ga|to','pe|rro','ca|sa','lu|na','me|sa','li|bro','ár|bol','ni|ño','ma|no','le|che','pa|to','ra|na','o|so','a|gua','co|che','nu|be','flo|res','za|pa|tos','ca|ma','bo|ca','lá|piz','ra|tón','hue|vo','fue|go','cie|lo','lla|ve','pla|ya','sie|te','nue|ve','cu|na','a|vión','re|loj',
+'pa|lo|ma','ca|mi|sa','za|pa|to','co|ne|jo','ven|ta|na','pe|lo|ta','ca|be|za','to|ma|te','ca|mi|no','es|tre|lla','man|za|na','plá|ta|no','mu|ñe|ca','co|ci|na','fa|mi|lia','a|be|ja','tor|tu|ga','ca|ba|llo','he|la|do','pá|ja|ro','ma|es|tra','ca|ra|col','co|me|ta','te|lé|fo|no',
+'ma|ri|po|sa','ar|co|í|ris','e|le|fan|te','co|co|dri|lo','bi|ci|cle|ta','cho|co|la|te','di|no|sau|rio','te|le|vi|sor','or|de|na|dor','ca|mi|se|ta','es|ca|le|ra','bi|blio|te|ca','ca|len|da|rio','a|be|ji|ta','ven|ta|ni|ta','za|na|ho|ria','te|le|vi|sión','di|ver|ti|do',
+'com|pu|ta|do|ra','re|fri|ge|ra|dor','he|li|cóp|te|ro','ma|te|má|ti|cas','u|ni|ver|si|dad','in|de|pen|dien|te','i|ma|gi|na|ción','hi|po|pó|ta|mo','ri|no|ce|ron|te','rá|pi|da|men|te',
+'ex|tra|or|di|na|rio','u|ni|ver|si|ta|rio','res|pon|sa|bi|li|dad','di|ver|ti|dí|si|mo','fe|li|ci|ta|cio|nes','in|cre|í|ble|men|te'];
+function spWords(){return LANG==='es'?SPW_ES:SPW}
+function spPool(){const mx=SPL[SP.lv][1];return spWords().filter(w=>w.split('|').length<=mx)}
 function spStart(){SP.st={i:0,t0:performance.now(),words:[]};const p=spPool();for(let i=0;i<SPL[SP.lv][2];i++){let w;do{w=p[Math.floor(Math.random()*p.length)]}while(SP.st.words.length&&w===SP.st.words[SP.st.words.length-1]);SP.st.words.push(w)}clearInterval(SP.tk);SP.tk=setInterval(spTick,100);spRender()}
 function spTick(){const e=$('sptime');if(!e||!SP.st||SP.st.done){clearInterval(SP.tk);return}e.textContent=gT('{n} s',{n:gNum((performance.now()-SP.st.t0)/1000,1)})}
 function spAns(n){const s=SP.st;if(!s||s.done)return;const w=s.words[s.i],k=w.split('|').length;
@@ -109,7 +118,7 @@ function spRender(){const s=SP.st,b=spBest(),el=$('arcade');
 el.innerHTML=`<div class="card big" style="text-align:center;background:#0b0d1c;color:#f6efe0"><h2>⚡ ${gT('Syllable Sprint')}</h2><p>${gT('How many beats (syllables) in each word? Tap the number. One miss sends you back to the start.')}</p>
  <div class="glv">${Object.entries(SPL).map(([k,[n,mx,c]])=>`<button class="${SP.lv===k?'p':''}" onclick="SP.lv='${k}';SP.st=null;spRender()">${gT(n)}<br><small>${gT('{n} words · up to {m} beats',{n:gNum(c),m:gNum(mx)})}</small><small>${b[k]!=null?'🏆 '+gT('{t} s',{t:gNum(b[k],1)}):gT('No best time yet')}</small></button>`).join('')}</div>
  ${s&&!s.done?`<p><b id="sptime">0 s</b> · ${gT('Word {i} of {n}',{i:gNum(s.i+1),n:gNum(s.words.length)})}</p><p class="lsbig" style="font-size:clamp(2rem,8vw,3.5rem)">${s.words[s.i].replace(/\|/g,'')}</p>
- <p>${[1,2,3,4,5].map(n=>`<button class="bigbtn" onclick="spAns(${n})">${gNum(n)}</button>`).join(' ')}</p>`:`<p><button class="bigbtn p" onclick="spStart()">▶ ${gT('Start')}</button></p>`}
+ <p>${Array.from({length:SPL[SP.lv][1]},(_,i)=>i+1).map(n=>`<button class="bigbtn" onclick="spAns(${n})">${gNum(n)}</button>`).join(' ')}</p>`:`<p><button class="bigbtn p" onclick="spStart()">▶ ${gT('Start')}</button></p>`}
  <p id="spfb" style="min-height:1.5em"></p><p><button class="bigbtn" onclick="clearInterval(SP.tk);AR.v=null;GM.v=null;show('games')">⬅ ${gT('Games')}</button></p></div>`}
 SG.view=SG.view||'curve';SG.cmp=SG.cmp||[0,3];
 const SGKIND={transit:['🪐','Planet dip'],binary:['👯','Eclipsing stars'],cepheid:['💓','Pulsing star'],rrlyrae:['💗','Fast pulsing star']};
@@ -167,3 +176,6 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .sbbtn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:18px;font-size:1rem;min-height:130px}.sbbtn span{font-size:3.4rem;line-height:1}.sbbtn small{font-size:1rem;font-weight:600}
 .sbbtn.say{outline:4px solid #ffd54f;transform:scale(1.04)}.sbh{text-align:center;margin:.8em 0 .4em}
 </style>`);
+
+/* r150: number keys 1..max answer Syllable Sprint, same as tapping the button (so 6 works on Master). */
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;const a=$('arcade');if(!a||a.classList.contains('hidden')||AR.v!=='syl'||!SP.st||SP.st.done)return;const t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;const k=/^(Digit|Numpad)([1-9])$/.exec(e.code||'');const n=k?+k[2]:(/^[1-9]$/.test(e.key)?+e.key:0);if(n&&n<=SPL[SP.lv][1]){e.preventDefault();spAns(n)}});

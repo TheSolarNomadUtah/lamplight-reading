@@ -619,3 +619,11 @@ root.addEventListener("load", function () { wraps(); later(); });
 root.WC230 = { state: function () { return ST; }, pal: pal, allowed: allowed, open: openWarm, close: closeWarm, redraw: drawLayer,
   warmInfo: function () { return { ribbon: ST.ribbon, pts: warmRibbon, strokes: ST.warmStrokes.length }; } };
 })(typeof window !== "undefined" ? window : this);
+
+/* r150: Cursive Ñ and ñ. cursive-hints.js (protected) has no Ñ/ñ paths, so Cursive fell back to the v59 font-outline
+   tracing, whose green start dot sits on the highest point: the tilde. Add cursive Ñ/ñ built from the cursive N/n body,
+   traced first, with the tilde as the last stroke (left to right). Only adds keys to LAMP_CURSIVE.SPEC; cursive-hints.js is untouched. */
+(function(){var C=window.LAMP_CURSIVE;if(!C||!C.SPEC)return;var S=C.SPEC;
+if(S.N&&!S['\u00d1'])S['\u00d1']=S.N.concat(['2.6,-1.35 3.05,-1.62 3.5,-1.8 3.95,-1.88 4.4,-1.8 4.85,-1.62 5.3,-1.35 5.75,-1.08 6.2,-0.9 6.65,-0.82 7.1,-0.9 7.55,-1.08 8,-1.35']);
+if(S.n&&!S['\u00f1'])S['\u00f1']=S.n.concat(['0.4,4.35 0.8,4.05 1.2,3.83 1.6,3.75 2,3.83 2.4,4.05 2.8,4.35 3.2,4.65 3.6,4.87 4,4.95 4.4,4.87 4.8,4.65 5.2,4.35']);
+})();
