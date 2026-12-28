@@ -81,9 +81,18 @@
   body.hc #ticks i { background: #fff; }
   body.hc #foot { color: #fff; }
   body.hc button:focus-visible, body.hc input:focus-visible { box-shadow: 0 0 0 3px #ffe14d; }
+  /* Back to Look Up (r147): calm pill in the top-left; the title moves below it */
+  #prcBack { position: absolute; left: 12px; top: 10px; z-index: 5; height: 40px; min-width: 40px; padding: 0 14px 0 9px; border-radius: 999px;
+             display: inline-flex; align-items: center; gap: 4px; font-size: 14px; background: rgba(14, 14, 32, 0.84);
+             border: 1px solid rgba(240, 194, 122, 0.45); color: #ffe2a8; }
+  #prcBack svg { width: 18px; height: 18px; display: block; }
+  #head { top: 58px; }
+  body.warm #prcBack { background: rgba(255, 249, 238, 0.93); border-color: rgba(140, 96, 40, 0.5); color: #7a4a12; }
+  body.hc #prcBack { background: #000; border: 2px solid #fff; color: #fff; }
   /* Phone */
   @media (max-width: 700px) {
-    #head { left: 10px; top: 8px; right: 10px; max-width: none; }
+    #prcBack { left: 10px; top: 8px; height: 44px; }
+    #head { left: 10px; top: 58px; right: 10px; max-width: none; }
     #head h1 { font-size: 19px; }
     #head p { display: none; }
     #card { left: 10px; right: 10px; top: auto; bottom: 8px; width: auto; padding: 7px 12px 8px; border-radius: 14px; }
@@ -104,6 +113,7 @@
 </head>
 <body>
 <div id="app">
+  <button type="button" id="prcBack" title="Back to Look Up"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="prcBackLbl">Back</span></button>
   <div id="skyWrap">
     <canvas id="sky" aria-label="Map of the northern sky around the north ecliptic pole" role="img"></canvas>
     <div id="head"><h1 id="title">Night Sky Time Travel</h1><p id="sub"></p></div>
@@ -238,7 +248,7 @@
   var lang = qget('lang');
   if (lang !== 'es' && lang !== 'en') {
     lang = 'en';
-    try { var sl = localStorage.getItem('lamp_lang'); if (sl === 'es') lang = 'es'; } catch (e) {}
+    try { var sl = localStorage.getItem('lamp_lang') || localStorage.getItem('lamp_lang_device'); if (sl === 'es') lang = 'es'; } catch (e) {}
   }
   var theme = qget('theme');
   if (!theme) {
@@ -538,6 +548,17 @@
   document.getElementById('title').textContent = t('title');
   document.getElementById('sub').textContent = t('sub');
   document.title = t('title') + ' \u00b7 Lamplight Learning';
+  /* Back to Look Up (r147). Returns to ../index.html#lookup (v99.js reopens Look Up); keeps Spanish with ?lang=es. */
+  (function () {
+    var back = document.getElementById('prcBack');
+    if (!back) return;
+    var lbl = lang === 'es' ? 'Atr\u00e1s' : 'Back';
+    var tip = lang === 'es' ? 'Volver a Mira arriba' : 'Back to Look Up';
+    document.getElementById('prcBackLbl').textContent = lbl;
+    back.title = tip;
+    back.setAttribute('aria-label', tip);
+    back.onclick = function () { location.href = '../index.html' + (lang === 'es' ? '?lang=es' : '') + '#lookup'; };
+  })();
   document.getElementById('slideTitle').textContent = t('year');
   document.getElementById('labMin').textContent = fmtYear(YMIN);
   document.getElementById('labMax').textContent = fmtYear(YMAX);
