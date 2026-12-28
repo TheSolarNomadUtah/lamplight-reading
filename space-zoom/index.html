@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Lamplight Space Zoom</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+  body { font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif; background: #07060d; color: #f6ead7; -webkit-tap-highlight-color: transparent; }
+  body.paper { background: #efe1c8; color: #3b2a1c; }
+  #stage { position: absolute; left: 0; top: 0; right: 0; bottom: 0; touch-action: none; cursor: grab; }
+  #stage.drag { cursor: grabbing; }
+  #view { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+  .panel { background: rgba(16, 12, 24, 0.82); border: 1px solid rgba(240, 194, 122, 0.35); border-radius: 16px; box-shadow: 0 6px 24px rgba(0,0,0,0.45); backdrop-filter: blur(6px); }
+  body.paper .panel { background: rgba(255, 248, 236, 0.92); border-color: rgba(140, 96, 40, 0.4); box-shadow: 0 6px 20px rgba(90,60,20,0.18); }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .btn { background: rgba(255, 214, 150, 0.08); border: 1px solid rgba(240, 194, 122, 0.45); border-radius: 12px; padding: 6px 10px; min-height: 40px; display: inline-flex; align-items: center; gap: 6px; line-height: 1.1; }
+  .btn:hover, .btn:focus { background: rgba(255, 214, 150, 0.2); outline: none; }
+  .btn:focus-visible { box-shadow: 0 0 0 3px rgba(255, 200, 120, 0.6); }
+  .btn.on { background: rgba(255, 196, 110, 0.38); border-color: #ffd28a; }
+  body.paper .btn { background: rgba(180, 120, 40, 0.08); border-color: rgba(140, 96, 40, 0.45); }
+  body.paper .btn.on { background: rgba(230, 170, 80, 0.45); border-color: #a86c1e; }
+  .btn .ico { font-size: 16px; font-weight: bold; min-width: 16px; text-align: center; color: #ffd28a; }
+  body.paper .btn .ico { color: #8a5410; }
+  .btn .lbl { font-size: 12px; white-space: nowrap; }
+  #top { position: absolute; left: 10px; top: 10px; right: 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; pointer-events: none; }
+  #top > * { pointer-events: auto; }
+  #brand { padding: 6px 12px; max-width: 46vw; display: flex; align-items: center; gap: 10px; }
+  #brand .btxt { min-width: 0; }
+  #bBack { min-height: 40px; padding: 6px 10px; flex: 0 0 auto; }
+  #brand h1 { margin: 0; font-size: 19px; font-weight: normal; letter-spacing: 0.5px; color: #ffd89a; }
+  body.paper #brand h1 { color: #7a4a10; }
+  #brand .sub { font-size: 13px; opacity: 0.9; margin-top: 2px; }
+  #tools { display: flex; flex-wrap: nowrap; gap: 6px; justify-content: flex-end; padding: 6px; }
+  #brand { flex: 0 1 auto; }
+  #zoombox { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; padding: 6px; }
+  #zoombox .btn { flex-direction: column; justify-content: center; min-width: 62px; padding: 6px 4px; }
+  #readout { position: absolute; right: 10px; padding: 6px 10px; text-align: center; font-size: 12px; min-width: 62px; }
+  #readout b { display: block; font-size: 17px; font-weight: normal; color: #ffd89a; }
+  body.paper #readout b { color: #7a4a10; }
+  #radar { position: absolute; left: 10px; padding: 6px; }
+  #radar canvas { display: block; border-radius: 8px; background: #000; }
+  #radar .lbl { font-size: 11px; text-align: center; margin-top: 3px; opacity: 0.9; }
+  #strip { position: absolute; left: 50%; transform: translateX(-50%); bottom: 8px; display: flex; gap: 8px; padding: 6px 8px; max-width: calc(100vw - 20px); overflow-x: auto; }
+  .thumb { background: transparent; border: 2px solid transparent; border-radius: 12px; padding: 3px; display: flex; flex-direction: column; align-items: center; width: 112px; flex: 0 0 auto; }
+  .thumb img { width: 104px; height: 62px; object-fit: cover; border-radius: 8px; display: block; background: #000; }
+  .thumb span { font-size: 11px; margin-top: 3px; text-align: center; line-height: 1.15; }
+  .thumb.sel { border-color: #ffd28a; box-shadow: 0 0 14px rgba(255, 200, 120, 0.55); }
+  body.paper .thumb.sel { border-color: #a86c1e; }
+  #pins { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; overflow: hidden; }
+  .pin { position: absolute; pointer-events: auto; transform: translate(-50%, -100%); background: transparent; border: 0; padding: 0; display: flex; flex-direction: column; align-items: center; }
+  .pin .lamp { width: 22px; height: 30px; position: relative; display: block; }
+  .pin .lamp i { position: absolute; left: 4px; top: 7px; width: 14px; height: 18px; border-radius: 6px 6px 5px 5px; background: radial-gradient(circle at 50% 45%, #fff6d8 0%, #ffd27a 45%, #f0a23c 100%); box-shadow: 0 0 14px 6px rgba(255, 196, 100, 0.55), 0 0 30px 12px rgba(255, 170, 70, 0.22); animation: glow 3.6s ease-in-out infinite; display: block; }
+  .pin .lamp b { position: absolute; left: 6px; top: 2px; width: 10px; height: 6px; border: 2px solid #d9a85a; border-bottom: 0; border-radius: 6px 6px 0 0; display: block; }
+  .pin .lamp u { position: absolute; left: 3px; top: 25px; width: 16px; height: 3px; background: #c8924a; border-radius: 2px; display: block; }
+  @keyframes glow { 0%, 100% { opacity: 0.82; } 50% { opacity: 1; } }
+  .pin .name { margin-top: 2px; font-size: 12px; padding: 2px 7px; border-radius: 9px; background: rgba(12, 9, 18, 0.78); color: #ffe6b8; border: 1px solid rgba(240, 194, 122, 0.45); white-space: nowrap; }
+  body.paper .pin .name { background: rgba(255, 248, 236, 0.9); color: #5a3a10; }
+  .pin.sel .name { background: rgba(255, 196, 110, 0.9); color: #2a1a08; }
+  #card { position: absolute; left: 10px; width: 330px; max-width: calc(100vw - 110px); padding: 12px 14px; display: none; }
+  #card.show { display: block; }
+  #card .cardhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin: 0 0 6px 0; }
+  #card h2 { margin: 0; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-size: 17px; font-weight: normal; color: #ffd89a; }
+  body.paper #card h2 { color: #7a4a10; }
+  #card p { margin: 0 0 6px 0; font-size: 14px; line-height: 1.35; }
+  #card .grown { font-size: 12.5px; opacity: 0.85; border-top: 1px dashed rgba(240, 194, 122, 0.35); padding-top: 6px; }
+  #card .close { position: static; flex: 0 0 auto; flex-shrink: 0; white-space: nowrap; background: transparent; border: 0; font-size: 13px; padding: 4px 6px; margin: -4px -6px 0 0; }
+  #scale { position: absolute; left: 10px; display: none; padding: 10px 12px; width: 300px; max-width: calc(100vw - 110px); box-sizing: border-box; overflow-y: auto; }
+  #scale.show { display: block; }
+  #scale h2 { margin: 0 0 6px 0; font-size: 15px; font-weight: normal; color: #ffd89a; }
+  body.paper #scale h2 { color: #7a4a10; }
+  #scale .row { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  #scale canvas { flex: 0 0 auto; border-radius: 8px; background: rgba(0,0,0,0.35); }
+  #scale p { margin: 0 0 5px 0; font-size: 12.5px; line-height: 1.3; }
+  #scale .small { font-size: 11px; opacity: 0.8; }
+  #drawer { position: absolute; right: 10px; top: 70px; width: 420px; max-width: calc(100vw - 20px); max-height: calc(100vh - 220px); overflow: auto; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; box-sizing: border-box; padding: 14px 16px; display: none; z-index: 5; }
+  #drawer h2 { overflow-wrap: anywhere; }
+  #drawer.show { display: block; }
+  #drawer h2 { margin: 0 0 8px 0; font-size: 17px; font-weight: normal; color: #ffd89a; }
+  body.paper #drawer h2 { color: #7a4a10; }
+  #drawer p, #drawer li { font-size: 13px; line-height: 1.4; }
+  #drawer ul { padding-left: 18px; margin: 6px 0; }
+  #drawer .close { float: right; background: transparent; border: 0; font-size: 13px; }
+  /* High Contrast look (theme=hc), matching Endless-Sky Seeds: pure black, white / yellow, 2px borders. */
+  body.hc { background: #000000; color: #ffffff; }
+  body.hc .panel { background: #000000; color: #ffffff; border: 2px solid #ffffff; box-shadow: none; backdrop-filter: none; }
+  body.hc .btn { background: #000000; color: #ffffff; border: 2px solid #ffffff; }
+  body.hc .btn:hover, body.hc .btn:focus { background: #1a1a1a; }
+  body.hc .btn:focus-visible { box-shadow: 0 0 0 3px #ffe46b; }
+  body.hc .btn.on { background: #ffe46b; color: #000000; border-color: #ffe46b; }
+  body.hc .btn .ico { color: #ffe46b; }
+  body.hc .btn.on .ico { color: #000000; }
+  body.hc #brand h1, body.hc #readout b, body.hc #card h2, body.hc #scale h2, body.hc #drawer h2 { color: #ffe46b; }
+  body.hc .thumb { border-color: #ffffff; }
+  body.hc .thumb.sel { border-color: #ffe46b; box-shadow: 0 0 0 2px #ffe46b; }
+  body.hc .pin .name { background: #000000; color: #ffffff; border: 2px solid #ffffff; }
+  body.hc .pin.sel .name { background: #ffe46b; color: #000000; border-color: #ffe46b; }
+  body.hc #card .grown { border-top-color: #ffffff; opacity: 1; }
+  body.hc #radar canvas { border: 1px solid #ffffff; }
+  #loading { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); padding: 8px 14px; font-size: 14px; display: none; }
+  @media (max-width: 980px) {
+    #top { flex-direction: column; align-items: stretch; }
+    #brand { max-width: 100%; }
+    #tools { justify-content: flex-start; flex-wrap: wrap; }
+  }
+  @media (max-width: 700px) {
+    #brand { max-width: 100%; padding: 6px 10px; }
+    #brand h1 { font-size: 16px; }
+    #brand .sub { font-size: 11.5px; }
+    #top { flex-direction: column; align-items: stretch; }
+    #tools { justify-content: flex-start; flex-wrap: wrap; }
+    .btn { padding: 5px 8px; min-height: 36px; }
+    .btn .lbl { font-size: 11px; }
+    #zoombox .btn { min-width: 52px; }
+    #zoombox { top: auto; bottom: 118px; transform: none; }
+    .thumb { width: 58px; }
+    .thumb img { width: 52px; height: 34px; }
+    .thumb span { font-size: 9px; line-height: 1.1; }
+    #strip { gap: 3px; padding: 4px 5px; }
+    #card { width: auto; right: 92px; max-width: none; box-sizing: border-box; }
+    #drawer { left: 10px; right: 10px; width: auto; max-width: calc(100vw - 20px); }
+    #scale { width: 250px; left: 8px; right: auto; transform: none; max-width: none; }
+    #scale .row { flex-direction: column; align-items: flex-start; }
+    #scale canvas { width: 120px; height: 82px; }
+    #scale p { font-size: 11px; }
+    #scale .row { flex-direction: column; align-items: flex-start; }
+  }
+  @media (max-height: 600px) {
+    #radar canvas { max-width: 104px; }
+    #scale { width: 410px; max-width: calc(100vw - 220px); padding: 7px 10px; }
+    #scale .row { flex-direction: row; align-items: flex-start; gap: 8px; }
+    #scale canvas { width: 106px; height: 72px; }
+    #scale p { font-size: 11px; line-height: 1.24; margin-bottom: 3px; }
+    #scale .small { font-size: 10.5px; margin-bottom: 0; }
+    #scale h2 { font-size: 13px; margin-bottom: 4px; }
+    .thumb img { height: 44px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="stage" aria-label="Space image"></div>
+<div id="pins"></div>
+
+<div id="top">
+  <div id="brand" class="panel">
+    <button class="btn" id="bBack" title="Back to Patterns"><span class="ico">&#8592;</span><span class="lbl" id="lBack">Back</span></button>
+    <div class="btxt">
+      <h1 id="tTitle">Space Zoom</h1>
+      <div class="sub" id="tSub"></div>
+    </div>
+  </div>
+  <div id="tools" class="panel">
+    <button class="btn on" id="bPins" title="Show or hide the lantern Wonder Spots"><span class="ico">&#9673;</span><span class="lbl" id="lPins">Wonder Spots</span></button>
+    <button class="btn" id="bScale" title="Compare the size of Roman's view with Hubble's"><span class="ico">&#9635;</span><span class="lbl" id="lScale">Compare Scale</span></button>
+    <button class="btn" id="bTheme" title="Switch between Night and Warm Paper"><span class="ico">&#9790;</span><span class="lbl" id="lTheme">Warm Paper</span></button>
+    <button class="btn" id="bLang" title="Switch language / Cambiar idioma"><span class="ico" id="lLangIco">ES</span><span class="lbl" id="lLang">Espa&ntilde;ol</span></button>
+    <button class="btn" id="bSound" title="Turn the soft chime on or off"><span class="ico">&#9834;</span><span class="lbl" id="lSound">Chime: off</span></button>
+    <button class="btn" id="bInfo" title="About Roman and image credits"><span class="ico">&#9432;</span><span class="lbl" id="lInfo">For grown-ups</span></button>
+  </div>
+</div>
+
+<div id="zoombox" class="panel">
+  <button class="btn" id="bIn" title="Zoom in"><span class="ico">+</span><span class="lbl" id="lIn">Zoom in</span></button>
+  <button class="btn" id="bOut" title="Zoom out"><span class="ico">&minus;</span><span class="lbl" id="lOut">Zoom out</span></button>
+  <button class="btn" id="bReset" title="Show the whole picture"><span class="ico">&#8634;</span><span class="lbl" id="lReset">Reset</span></button>
+</div>
+<div id="readout" class="panel" title="Zoom compared with the picture's real pixels"><b id="zVal">1.0&times;</b><span id="lZoom">zoom</span></div>
+
+<div id="radar" class="panel" title="Overview map: the gold box shows where you are looking">
+  <canvas id="radarC" width="150" height="100"></canvas>
+  <div class="lbl" id="lRadar">Overview map</div>
+</div>
+
+<div id="card" class="panel" role="dialog" aria-live="polite">
+  <div class="cardhead">
+    <h2 id="cardT"></h2>
+    <button class="close" id="bCardClose" title="Close">&#10005; <span id="lClose">Close</span></button>
+  </div>
+  <p id="cardK"></p>
+  <p class="grown" id="cardG"></p>
+</div>
+
+<div id="scale" class="panel">
+  <h2 id="sTitle">Compare Scale</h2>
+  <div class="row">
+    <canvas id="scaleC" width="190" height="130"></canvas>
+    <div>
+      <p id="sRoman"></p>
+      <p id="sHubble"></p>
+      <p id="sTvs"></p>
+      <p class="small" id="sNote"></p>
+    </div>
+  </div>
+</div>
+
+<div id="drawer" class="panel" role="dialog">
+  <button class="close" id="bDrawerClose" title="Close">&#10005; <span id="lClose2">Close</span></button>
+  <h2 id="dTitle"></h2>
+  <div id="dBody"></div>
+</div>
+
+<div id="strip" class="panel" aria-label="Choose a picture"></div>
+<div id="loading" class="panel"></div>
+
+<script>
+window.SZ_DATA = {"standalone":false,"mosaics":[{"slug":"01-milky-way-core","w":3617,"h":4000,"levels":4,"lw":[452,904,1808,3617],"lh":[500,1000,2000,4000],"thumb":"thumbs/01.webp","credit":"Image: NASA, STScI, Caltech/IPAC; Image Processing: Alyssa Pagan (STScI), Joseph DePasquale (STScI), Robert Hurt (Caltech/IPAC), Dario Fadda (STScI), Maxime Rizzo (NASA-GSFC)","fact":"This mosaic stitches together 28 Roman fields of view and holds a staggering 300 million stars in the crowded core of our Milky Way galaxy.","fields":28,"fieldsApprox":false,"en":{"title":"Milky Way Core","short":"Milky Way Core"},"es":{"title":"Núcleo de la Vía Láctea","short":"Vía Láctea"},"spots":[{"x":0.42,"y":0.665,"native":1.2,"en":{"t":"Golden heart of the galaxy","k":"Down here the stars crowd together in a warm golden glow. About 300 million stars shine in this one mosaic.","g":"The crowded core of the Milky Way, where a dense population of stars swirls around the supermassive black hole at the galaxy’s heart."},"es":{"t":"Corazón dorado de la galaxia","k":"Aquí abajo las estrellas se juntan en un cálido brillo dorado. Unos 300 millones de estrellas brillan en este mosaico.","g":"El núcleo abarrotado de la Vía Láctea, donde una densa población de estrellas gira alrededor del agujero negro supermasivo en el corazón de la galaxia."}},{"x":0.535,"y":0.4,"native":1,"en":{"t":"Dark rivers of dust","k":"These dark, twisty lanes are clouds of dust. They hide the stars behind them, like ink drawn across the sky.","g":"Dark dust clouds absorb the light of stars behind them. Roman’s infrared vision can see through more dust than visible light can."},"es":{"t":"Ríos oscuros de polvo","k":"Estos carriles oscuros y retorcidos son nubes de polvo. Esconden las estrellas de atrás, como tinta dibujada en el cielo.","g":"Las nubes oscuras de polvo absorben la luz de las estrellas que están detrás. La visión infrarroja de Roman atraviesa más polvo que la luz visible."}},{"x":0.3,"y":0.5,"native":1,"en":{"t":"Dust lanes and star clouds","k":"Ribbons of dust wind between glowing clouds of stars. Every tiny dot here is a sun.","g":"NASA notes this mosaic also holds planetary nebulae and suspected Herbig-Haro objects, clouds of gas heated by the birth of a new star."},"es":{"t":"Carriles de polvo y nubes de estrellas","k":"Cintas de polvo serpentean entre nubes brillantes de estrellas. Cada puntito aquí es un sol.","g":"La NASA señala que este mosaico también contiene nebulosas planetarias y posibles objetos Herbig-Haro, nubes de gas calentadas por el nacimiento de una estrella nueva."}},{"x":0.7,"y":0.17,"native":0.8,"en":{"t":"A quieter blue edge","k":"Near the top the sky turns soft blue and the stars spread out. We are looking away from the thickest part of the core.","g":"The upper part of the mosaic is less crowded, with dark dust filaments still threading through the star field."},"es":{"t":"Un borde azul más tranquilo","k":"Cerca de arriba el cielo se vuelve azul suave y las estrellas se separan. Miramos lejos de la parte más densa del núcleo.","g":"La parte superior del mosaico está menos abarrotada, con filamentos oscuros de polvo que aún cruzan el campo de estrellas."}}],"factEs":"Este mosaico une 28 campos de visión de Roman y contiene la asombrosa cantidad de 300 millones de estrellas en el abarrotado núcleo de nuestra galaxia, la Vía Láctea.","creditEs":"Imagen: NASA, STScI, Caltech/IPAC; Procesamiento de imagen: Alyssa Pagan (STScI), Joseph DePasquale (STScI), Robert Hurt (Caltech/IPAC), Dario Fadda (STScI), Maxime Rizzo (NASA-GSFC)"},{"slug":"02-carina-nebula-complex","w":2855,"h":1776,"levels":4,"lw":[357,714,1428,2855],"lh":[222,444,888,1776],"thumb":"thumbs/02.webp","credit":"Image: NASA, STScI, Caltech/IPAC; Image Processing: Joseph DePasquale (STScI), Alyssa Pagan (STScI), Robert Hurt (Caltech/IPAC), Dario Fadda (STScI), Maxime Rizzo (NASA-GSFC)","fact":"This billion-pixel view of the Carina Nebula Complex was assembled in just 9 hours, while previous telescopes would have needed over a month to cover the same area at similar resolution.","fields":3,"fieldsApprox":false,"en":{"title":"Carina Nebula Complex","short":"Carina Nebula"},"es":{"title":"Complejo de la nebulosa de Carina","short":"Nebulosa de Carina"},"spots":[{"x":0.265,"y":0.605,"native":1,"en":{"t":"Dust pillars","k":"Tall, dark pillars of dust stand in the glowing gas. New stars are growing inside clouds like these.","g":"Dense columns of dust and gas resist the radiation and winds from nearby massive stars, and can shelter forming stars."},"es":{"t":"Pilares de polvo","k":"Altos pilares oscuros de polvo se levantan en el gas brillante. Dentro de nubes como estas crecen estrellas nuevas.","g":"Las columnas densas de polvo y gas resisten la radiación y los vientos de las estrellas masivas cercanas, y pueden proteger a las estrellas en formación."}},{"x":0.49,"y":0.47,"native":0.6,"en":{"t":"The Gum 31 bubble","k":"Near the middle, massive stars have blown a giant bubble in the cloud. Its edge glows blue and white.","g":"NASA describes Gum 31 as a bubble sculpted by massive stars blasting high-energy radiation, near the center of the image."},"es":{"t":"La burbuja Gum 31","k":"Cerca del centro, estrellas masivas han soplado una burbuja gigante en la nube. Su borde brilla azul y blanco.","g":"La NASA describe Gum 31 como una burbuja esculpida por estrellas masivas que lanzan radiación de alta energía, cerca del centro de la imagen."}},{"x":0.715,"y":0.395,"native":1,"en":{"t":"Glowing orange clouds","k":"On the right, orange and red clouds curl around bright young stars. The colors come from glowing gas and warm dust.","g":"Roman’s infrared view reveals structure inside dust that blocks visible light. This mosaic covers more than 19,000 square light-years."},"es":{"t":"Nubes naranjas brillantes","k":"A la derecha, nubes naranjas y rojas se enroscan alrededor de estrellas jóvenes brillantes. Los colores vienen del gas brillante y el polvo tibio.","g":"La vista infrarroja de Roman revela estructuras dentro del polvo que bloquea la luz visible. Este mosaico cubre más de 19.000 años luz cuadrados."}},{"x":0.075,"y":0.525,"native":1.4,"en":{"t":"A star with splintery spikes","k":"This bright star wears long, thin spikes of light. They come from the struts that hold the telescope’s mirror.","g":"Diffraction spikes form when bright light meets the struts supporting the secondary mirror. Millions of stars with splintery spikes speckle this mosaic."},"es":{"t":"Una estrella con puntas finas","k":"Esta estrella brillante lleva puntas de luz largas y finas. Vienen de los soportes que sostienen el espejo del telescopio.","g":"Las puntas de difracción se forman cuando la luz brillante encuentra los soportes del espejo secundario. Millones de estrellas con puntas finas salpican este mosaico."}}],"factEs":"Esta vista de mil millones de píxeles del complejo de la nebulosa de Carina se armó en solo 9 horas, mientras que los telescopios anteriores habrían necesitado más de un mes para cubrir la misma zona con una resolución parecida.","creditEs":"Imagen: NASA, STScI, Caltech/IPAC; Procesamiento de imagen: Joseph DePasquale (STScI), Alyssa Pagan (STScI), Robert Hurt (Caltech/IPAC), Dario Fadda (STScI), Maxime Rizzo (NASA-GSFC)"},{"slug":"03-orion-nebula","w":3348,"h":3500,"levels":4,"lw":[418,837,1674,3348],"lh":[438,875,1750,3500],"thumb":"thumbs/03.webp","credit":"Image: NASA, STScI, Caltech/IPAC; Image Processing: Joseph DePasquale (STScI), Robert Hurt (Caltech/IPAC), Alyssa Pagan (STScI), Dario Fadda (STScI), Maxime Rizzo (NASA-GSFC)","fact":"Roman imaged the whole Orion Nebula, a busy hub of star and planet formation, in just 10 hours, sharp enough to reveal disks of gas and dust that may form planets around some very young stars.","fields":8,"fieldsApprox":false,"en":{"title":"Orion Nebula","short":"Orion Nebula"},"es":{"title":"Nebulosa de Orión","short":"Nebulosa de Orión"},"spots":[{"x":0.505,"y":0.465,"native":1.2,"en":{"t":"The bright heart","k":"The middle of the nebula shines brightest. A small group of hot young stars, the Trapezium, lights up the gas around it.","g":"The Trapezium cluster’s young, massive stars illuminate and shape the surrounding gas. Roman’s view is sharp enough to reveal disks of gas and dust that may form planets around some very young stars."},"es":{"t":"El corazón brillante","k":"El centro de la nebulosa brilla más. Un pequeño grupo de estrellas jóvenes y calientes, el Trapecio, ilumina el gas a su alrededor.","g":"Las estrellas jóvenes y masivas del cúmulo del Trapecio iluminan y dan forma al gas alrededor. La vista de Roman es tan nítida que revela discos de gas y polvo que podrían formar planetas alrededor de algunas estrellas muy jóvenes."}},{"x":0.665,"y":0.175,"native":0.8,"en":{"t":"A blue glowing cave","k":"Up here the nebula opens into a soft blue hollow, like a cave made of light.","g":"Blue tones in this infrared composite trace regions where starlight lights up gas and dust above the bright core."},"es":{"t":"Una cueva azul brillante","k":"Aquí arriba la nebulosa se abre en un hueco azul suave, como una cueva hecha de luz.","g":"Los tonos azules de esta composición infrarroja marcan regiones donde la luz de las estrellas ilumina gas y polvo por encima del núcleo brillante."}},{"x":0.47,"y":0.345,"native":1,"en":{"t":"Waves of glowing gas","k":"Ripples and folds of gas roll away from the bright center, like waves frozen in place.","g":"Winds and radiation from young stars carve ridges and waves into the nebula’s gas and dust."},"es":{"t":"Olas de gas brillante","k":"Ondas y pliegues de gas se alejan del centro brillante, como olas congeladas.","g":"Los vientos y la radiación de las estrellas jóvenes tallan crestas y olas en el gas y el polvo de la nebulosa."}},{"x":0.16,"y":0.3,"native":0.7,"en":{"t":"Dark clouds at the edge","k":"Around the glowing nebula, dark clouds of dust fade into the quiet starry sky.","g":"The Orion Nebula lies about 1,500 light-years away in Orion’s sword and covers as much sky as more than four full moons. Roman imaged it with eight fields of view."},"es":{"t":"Nubes oscuras en el borde","k":"Alrededor de la nebulosa brillante, nubes oscuras de polvo se pierden en el cielo estrellado y tranquilo.","g":"La nebulosa de Orión está a unos 1.500 años luz, en la espada de Orión, y cubre tanto cielo como más de cuatro lunas llenas. Roman la fotografió con ocho campos de visión."}}],"factEs":"Roman fotografió toda la nebulosa de Orión, un centro muy activo de formación de estrellas y planetas, en solo 10 horas, con suficiente nitidez para revelar discos de gas y polvo que podrían formar planetas alrededor de algunas estrellas muy jóvenes.","creditEs":"Imagen: NASA, STScI, Caltech/IPAC; Procesamiento de imagen: Joseph DePasquale (STScI), Robert Hurt (Caltech/IPAC), Alyssa Pagan (STScI), Dario Fadda (STScI), Maxime Rizzo (NASA-GSFC)"},{"slug":"04-large-magellanic-cloud","w":3000,"h":1792,"levels":4,"lw":[375,750,1500,3000],"lh":[224,448,896,1792],"thumb":"thumbs/04.webp","credit":"Image: NASA, STScI, Caltech/IPAC; Image Processing: Alyssa Pagan (STScI), Joseph DePasquale (STScI), Robert Hurt (Caltech/IPAC), Dario Fadda (STScI), Maxime Rizzo (NASA-GSFC), Rachel Akeson (Caltech/IPAC), Andrea Bellini (STScI)","fact":"Roman spent about 28 hours imaging the dense bar of stars in the Large Magellanic Cloud, a satellite galaxy of our Milky Way, and captured 10 to 15 million stars.","fields":4,"fieldsApprox":true,"en":{"title":"Large Magellanic Cloud Core","short":"Magellanic Cloud"},"es":{"title":"Núcleo de la Gran Nube de Magallanes","short":"Nube de Magallanes"},"spots":[{"x":0.675,"y":0.685,"native":1.1,"en":{"t":"Purple glowing loops","k":"Loops of purple light curl through the stars, like ribbons floating in a sea of suns.","g":"These glowing loops are nebulae of gas lit by nearby stars, set among the 10 to 15 million stars Roman captured in the Large Magellanic Cloud’s bar."},"es":{"t":"Lazos morados brillantes","k":"Lazos de luz morada se enroscan entre las estrellas, como cintas flotando en un mar de soles.","g":"Estos lazos brillantes son nebulosas de gas iluminadas por estrellas cercanas, entre los 10 a 15 millones de estrellas que Roman capturó en la barra de la Gran Nube de Magallanes."}},{"x":0.415,"y":0.69,"native":1.1,"en":{"t":"A violet star nursery","k":"A smaller patch of violet and pink glow sits in the crowded bar of stars.","g":"Glowing gas marks a region where stars are forming inside the dense central bar of this satellite galaxy."},"es":{"t":"Una guardería violeta de estrellas","k":"Una mancha más pequeña de brillo violeta y rosado está en la barra abarrotada de estrellas.","g":"El gas brillante marca una región donde se forman estrellas dentro de la densa barra central de esta galaxia satélite."}},{"x":0.155,"y":0.315,"native":1.6,"en":{"t":"A golden foreground star","k":"This golden star looks big and bright because it is much closer to us, inside our own Milky Way.","g":"Bright foreground stars in our galaxy sit in front of the Large Magellanic Cloud, a dwarf satellite galaxy about a tenth the size of the Milky Way."},"es":{"t":"Una estrella dorada en primer plano","k":"Esta estrella dorada se ve grande y brillante porque está mucho más cerca de nosotros, dentro de nuestra propia Vía Láctea.","g":"Las estrellas brillantes de primer plano de nuestra galaxia están delante de la Gran Nube de Magallanes, una galaxia satélite enana de cerca de un décimo del tamaño de la Vía Láctea."}},{"x":0.52,"y":0.45,"native":0.9,"en":{"t":"The crowded star bar","k":"Countless stars fill this view. Some of them are variable stars that dim and brighten very regularly.","g":"Roman observed the Large Magellanic Cloud for about 28 hours with all eight filters. More than 100,000 of the galaxy’s stars are variables."},"es":{"t":"La barra abarrotada de estrellas","k":"Incontables estrellas llenan esta vista. Algunas son estrellas variables que se apagan y se encienden con mucha regularidad.","g":"Roman observó la Gran Nube de Magallanes durante unas 28 horas con sus ocho filtros. Más de 100.000 de las estrellas de la galaxia son variables."}}],"factEs":"Roman dedicó unas 28 horas a fotografiar la densa barra de estrellas de la Gran Nube de Magallanes, una galaxia satélite de nuestra Vía Láctea, y captó entre 10 y 15 millones de estrellas.","creditEs":"Imagen: NASA, STScI, Caltech/IPAC; Procesamiento de imagen: Alyssa Pagan (STScI), Joseph DePasquale (STScI), Robert Hurt (Caltech/IPAC), Dario Fadda (STScI), Maxime Rizzo (NASA-GSFC), Rachel Akeson (Caltech/IPAC), Andrea Bellini (STScI)"},{"slug":"05-fornax-a","w":3780,"h":2497,"levels":4,"lw":[472,945,1890,3780],"lh":[312,624,1248,2497],"thumb":"thumbs/05.webp","credit":"Image: NASA, STScI, Caltech/IPAC; Image Processing: Alyssa Pagan (STScI), Joseph DePasquale (STScI), Robert Hurt (Caltech/IPAC), Dario Fadda (STScI), Maxime Rizzo (NASA-GSFC)","fact":"The shells and faint streaks of stars around Fornax A are made of individual stars and are fossil remnants of a galaxy merger that happened around 3 billion years ago.","fields":1,"fieldsApprox":false,"en":{"title":"Ghostly Galaxy Fornax A","short":"Fornax A"},"es":{"title":"La galaxia fantasmal Fornax A","short":"Fornax A"},"spots":[{"x":0.465,"y":0.425,"native":1,"en":{"t":"Fornax A and its shells","k":"Soft shells of stars ripple around this galaxy, like rings spreading on a pond. They are leftovers from galaxies crashing together.","g":"The shells and faint streaks are made of individual stars and are fossil remnants of a galaxy merger about 3 billion years ago. Fornax A is NGC 1316, about 65 million light-years away."},"es":{"t":"Fornax A y sus conchas","k":"Suaves conchas de estrellas ondulan alrededor de esta galaxia, como anillos en un estanque. Son restos de galaxias que chocaron.","g":"Las conchas y las tenues estelas están hechas de estrellas individuales y son restos fósiles de una fusión de galaxias de hace unos 3.000 millones de años. Fornax A es NGC 1316, a unos 65 millones de años luz."}},{"x":0.355,"y":0.375,"native":1.4,"en":{"t":"The spiral neighbor NGC 1317","k":"Just beside Fornax A sits a smaller spiral galaxy, a cosmic neighbor with a round, glowing middle.","g":"NASA calls the pair a galactic odd couple: the textbook spiral NGC 1317 just left of center, and the lenticular galaxy NGC 1316, Fornax A."},"es":{"t":"La vecina espiral NGC 1317","k":"Justo al lado de Fornax A hay una galaxia espiral más pequeña, una vecina cósmica con un centro redondo y brillante.","g":"La NASA llama a la pareja una extraña pareja galáctica: la espiral de manual NGC 1317 justo a la izquierda del centro, y la galaxia lenticular NGC 1316, Fornax A."}},{"x":0.5,"y":0.29,"native":1.2,"en":{"t":"Faint shells above","k":"Look above the galaxy for faint arcs of light. Zoom in and the haze turns into tiny stars.","g":"Roman’s panoramic view resolves the shells and streams around Fornax A into multitudes of individual stars."},"es":{"t":"Conchas tenues arriba","k":"Busca encima de la galaxia unos arcos tenues de luz. Al acercarte, la bruma se convierte en estrellas diminutas.","g":"La vista panorámica de Roman resuelve las conchas y corrientes alrededor de Fornax A en multitudes de estrellas individuales."}},{"x":0.875,"y":0.215,"native":1.6,"en":{"t":"A spiky foreground star","k":"This bright star has long golden spikes. It lives in our own galaxy, far in front of Fornax A.","g":"Diffraction spikes come from the struts that support the telescope’s secondary mirror."},"es":{"t":"Una estrella con puntas en primer plano","k":"Esta estrella brillante tiene largas puntas doradas. Vive en nuestra propia galaxia, muy por delante de Fornax A.","g":"Las puntas de difracción vienen de los soportes que sostienen el espejo secundario del telescopio."}}],"factEs":"Las conchas y las tenues estelas de estrellas alrededor de Fornax A están formadas por estrellas individuales y son restos fósiles de una fusión de galaxias ocurrida hace unos 3.000 millones de años.","creditEs":"Imagen: NASA, STScI, Caltech/IPAC; Procesamiento de imagen: Alyssa Pagan (STScI), Joseph DePasquale (STScI), Robert Hurt (Caltech/IPAC), Dario Fadda (STScI), Maxime Rizzo (NASA-GSFC)"},{"slug":"06-abell-3128","w":3875,"h":2625,"levels":4,"lw":[484,969,1938,3875],"lh":[328,656,1312,2625],"thumb":"thumbs/06.webp","credit":"Image: NASA, Caltech/IPAC, STScI; Image Processing: Robert Hurt (Caltech/IPAC), Alyssa Pagan (STScI), Joseph DePasquale (STScI), Dario Fadda (STScI), Vihang Mehta (Caltech/IPAC), Maxime Rizzo (NASA-GSFC)","fact":"This deep-field image centers on Abell 3128, a cluster of a few hundred galaxies about 800 million light-years away, while a handful of spiky foreground stars photobomb hundreds of thousands of more distant background galaxies.","fields":2,"fieldsApprox":true,"en":{"title":"Abell 3128 Galaxy Cluster","short":"Abell 3128"},"es":{"title":"Cúmulo de galaxias Abell 3128","short":"Abell 3128"},"spots":[{"x":0.47,"y":0.52,"native":1,"en":{"t":"The galaxy cluster","k":"These soft, glowing blobs are galaxies, each with billions of stars. A few hundred of them belong to the cluster Abell 3128.","g":"Abell 3128 is a cluster of a few hundred galaxies about 800 million light-years away. This is the only one of Roman’s first images that includes spectra."},"es":{"t":"El cúmulo de galaxias","k":"Estas manchas suaves y brillantes son galaxias, cada una con miles de millones de estrellas. Unos cientos pertenecen al cúmulo Abell 3128.","g":"Abell 3128 es un cúmulo de unos cientos de galaxias a unos 800 millones de años luz. Es la única de las primeras imágenes de Roman que incluye espectros."}},{"x":0.325,"y":0.775,"native":1.5,"en":{"t":"A photobombing star","k":"This spiky blue-white star is close to us. Behind it, far, far away, are thousands of tiny galaxies.","g":"A handful of foreground stars in our own galaxy photobomb hundreds of thousands of more distant background galaxies."},"es":{"t":"Una estrella fotobombera","k":"Esta estrella blancoazulada con puntas está cerca de nosotros. Detrás, muy muy lejos, hay miles de galaxias diminutas.","g":"Un puñado de estrellas de primer plano de nuestra galaxia se cuelan delante de cientos de miles de galaxias de fondo más lejanas."}},{"x":0.62,"y":0.3,"native":1.1,"en":{"t":"Galaxies of many shapes","k":"Some galaxies are round, some are thin streaks, and some are bumping into each other.","g":"The wide variety of galaxies, some seen interacting, showcases how Roman will study galaxy demographics across a small section of the cosmic web."},"es":{"t":"Galaxias de muchas formas","k":"Algunas galaxias son redondas, otras son rayas finas, y algunas están chocando entre sí.","g":"La gran variedad de galaxias, algunas interactuando, muestra cómo Roman estudiará la demografía de galaxias en una pequeña sección de la red cósmica."}},{"x":0.8,"y":0.62,"native":1.1,"en":{"t":"Deep background specks","k":"Almost every faint speck here is a whole galaxy, incredibly far away.","g":"The image captures a small section of the cosmic web, which Roman will map much more widely in its High-Latitude Wide-Area Survey."},"es":{"t":"Puntitos del fondo profundo","k":"Casi cada puntito tenue aquí es una galaxia entera, increíblemente lejana.","g":"La imagen captura una pequeña sección de la red cósmica, que Roman cartografiará mucho más ampliamente en su Sondeo de Gran Área en Latitudes Altas."}}],"factEs":"Esta imagen de campo profundo se centra en Abell 3128, un cúmulo de unos cientos de galaxias a unos 800 millones de años luz, mientras un puñado de estrellas con puntas en primer plano se cuelan delante de cientos de miles de galaxias de fondo más lejanas.","creditEs":"Imagen: NASA, Caltech/IPAC, STScI; Procesamiento de imagen: Robert Hurt (Caltech/IPAC), Alyssa Pagan (STScI), Joseph DePasquale (STScI), Dario Fadda (STScI), Vihang Mehta (Caltech/IPAC), Maxime Rizzo (NASA-GSFC)"}]};
+</script>
+<script>
+(function () {
+  'use strict';
+  var D = window.SZ_DATA;
+  var M = D.mosaics;
+  var STANDALONE = !!D.standalone;
+
+  var STR = {
+    en: {
+      title: 'Space Zoom', back: 'Back', sub: 'NASA\u2019s Nancy Grace Roman Space Telescope \u00b7 first light',
+      pins: 'Wonder Spots', scale: 'Compare Scale', paper: 'Warm Paper', night: 'Night Sky', lang: 'Espa\u00f1ol',
+      soundOff: 'Chime: off', soundOn: 'Chime: on', info: 'For grown-ups',
+      zin: 'Zoom in', zout: 'Zoom out', reset: 'Reset', zoom: 'zoom', radar: 'Overview map', close: 'Close',
+      sTitle: 'Compare Scale',
+      sRoman: 'Gold outline: one Roman Wide Field Instrument view (0.281 square degrees of sky).',
+      sHubble: 'Small blue box: Hubble\u2019s view. Roman\u2019s view is about 100 times bigger in area.',
+      sTvs: 'Roman\u2019s future surveys are far bigger still: showing one at full resolution would take more than 500,000 4K TVs.',
+      sNote: 'Boxes are drawn to true proportions on this picture. This mosaic is made of ',
+      sNoteOne: 'NASA says this picture was captured in a single frame. ',
+      sNoteEnd: ' Roman fields of view.', sNoteEndOne: ' Roman field of view.',
+      dTitle: 'For grown-ups: about Roman & credits',
+      dIntro: 'These are official first-light images from NASA\u2019s Nancy Grace Roman Space Telescope, released December 7, 2026. NASA content is generally not subject to copyright in the United States; please credit NASA, STScI and Caltech/IPAC.',
+      dScale: 'Scale notes: Roman\u2019s Wide Field Instrument covers 0.281 square degrees (STScI Roman documentation). NASA describes Roman\u2019s field of view as about 100 times Hubble\u2019s. For reference, Hubble\u2019s WFC3 infrared channel sees 136 \u00d7 123 arcseconds, about 1/218 of Roman\u2019s area; the small box here is drawn at 1/100 of Roman\u2019s area, matching NASA\u2019s \u201cabout 100 times\u201d. The \u201cmore than half a million 4K televisions\u201d comparison is NASA\u2019s, for displaying the future High-Latitude Wide-Area Survey at full resolution.',
+      dHow: 'Drag to glide, scroll or pinch to zoom, double-tap to zoom in. Tap a lantern to visit a Wonder Spot.',
+      loading: 'Lighting the picture\u2026'
+    },
+    es: {
+      title: 'Zoom Espacial', back: 'Atr\u00e1s', sub: 'Telescopio espacial Nancy Grace Roman de la NASA \u00b7 primera luz',
+      pins: 'Lugares asombrosos', scale: 'Comparar tama\u00f1os', paper: 'Papel c\u00e1lido', night: 'Cielo nocturno', lang: 'English',
+      soundOff: 'Campanita: no', soundOn: 'Campanita: s\u00ed', info: 'Para adultos',
+      zin: 'Acercar', zout: 'Alejar', reset: 'Reiniciar', zoom: 'zoom', radar: 'Mapa general', close: 'Cerrar',
+      sTitle: 'Comparar tama\u00f1os',
+      sRoman: 'Contorno dorado: una vista del Instrumento de Campo Amplio de Roman (0,281 grados cuadrados de cielo).',
+      sHubble: 'Cuadro azul peque\u00f1o: la vista del Hubble. La vista de Roman es unas 100 veces m\u00e1s grande en \u00e1rea.',
+      sTvs: 'Los futuros sondeos de Roman son a\u00fan mucho m\u00e1s grandes: mostrar uno a resoluci\u00f3n completa necesitar\u00eda m\u00e1s de 500.000 televisores 4K.',
+      sNote: 'Los cuadros est\u00e1n dibujados a proporci\u00f3n real sobre esta imagen. Este mosaico est\u00e1 hecho de ',
+      sNoteOne: 'La NASA dice que esta imagen se captur\u00f3 en un solo cuadro. ',
+      sNoteEnd: ' campos de visi\u00f3n de Roman.', sNoteEndOne: ' campo de visi\u00f3n de Roman.',
+      dTitle: 'Para adultos: sobre Roman y cr\u00e9ditos',
+      dIntro: 'Estas son im\u00e1genes oficiales de primera luz del Telescopio espacial Nancy Grace Roman de la NASA, publicadas el 7 de diciembre de 2026. El contenido de la NASA generalmente no est\u00e1 sujeto a derechos de autor en Estados Unidos; por favor da cr\u00e9dito a NASA, STScI y Caltech/IPAC.',
+      dScale: 'Notas de escala: el Instrumento de Campo Amplio de Roman cubre 0,281 grados cuadrados (documentaci\u00f3n de Roman de STScI). La NASA describe el campo de visi\u00f3n de Roman como unas 100 veces el del Hubble. Como referencia, el canal infrarrojo WFC3 del Hubble ve 136 \u00d7 123 segundos de arco, cerca de 1/218 del \u00e1rea de Roman; el cuadro peque\u00f1o aqu\u00ed est\u00e1 dibujado a 1/100 del \u00e1rea de Roman, de acuerdo con el \u00abunas 100 veces\u00bb de la NASA. La comparaci\u00f3n de \u00abm\u00e1s de medio mill\u00f3n de televisores 4K\u00bb es de la NASA, para mostrar a resoluci\u00f3n completa el futuro Sondeo de Gran \u00c1rea en Latitudes Altas.',
+      dHow: 'Arrastra para deslizarte, usa la rueda o pellizca para hacer zoom, toca dos veces para acercar. Toca una linterna para visitar un Lugar asombroso.',
+      loading: 'Encendiendo la imagen\u2026'
+    }
+  };
+
+  var qStr = window.location.search || '';
+  var fromPatterns = /[?&]from=patterns(?:&|$)/.test(qStr);
+  var lang = /[?&]lang=es(?:&|$)/.test(qStr) ? 'es' : 'en';
+  var paper = /[?&]theme=warm(?:&|$)/.test(qStr);
+  var hc = /[?&]theme=hc(?:&|$)/.test(qStr);
+  if (hc) document.body.className = 'hc';
+  else if (paper) document.body.className = 'paper';
+  function isHC() { return document.body.className.indexOf('hc') >= 0; }
+  var pinsOn = true, scaleOn = false, soundOn = false;
+  var cur = 1; // start on Carina
+  var cv = document.getElementById('view'), ctx = cv.getContext('2d');
+  var stage = document.getElementById('stage');
+  var VW = 0, VH = 0, DPR = 1;
+
+  // camera: cx, cy in native image pixels; s = screen CSS px per native pixel
+  var cam = { cx: 0, cy: 0, s: 1 };
+  var fitS = 1, minS = 1, maxS = 24;
+  var vel = { x: 0, y: 0 };
+  var anim = null;
+  var selPin = -1;
+
+  function m() { return M[cur]; }
+  function $(id) { return document.getElementById(id); }
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    VW = window.innerWidth; VH = window.innerHeight;
+    cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
+    var oldFit = fitS;
+    fitS = fitScale();
+    minS = fitS; maxS = 24;
+    if (oldFit && Math.abs(cam.s - oldFit) < 1e-6) { cam.s = fitS; }
+    if (cam.s < minS) cam.s = minS;
+    clampCam();
+    layoutUI();
+    drawRadarBase();
+  }
+  function fitScale() {
+    var mm = m();
+    var topPad = VW < 700 ? 118 : 76;
+    var botPad = VW < 700 ? 96 : 104;
+    var aw = VW - 24, ah = VH - topPad - botPad;
+    return Math.min(aw / mm.w, ah / mm.h);
+  }
+  function clampCam() {
+    var mm = m(), hw = VW / 2 / cam.s, hh = VH / 2 / cam.s;
+    if (mm.w * cam.s <= VW) cam.cx = mm.w / 2; else cam.cx = Math.max(hw, Math.min(mm.w - hw, cam.cx));
+    if (mm.h * cam.s <= VH) cam.cy = mm.h / 2; else cam.cy = Math.max(hh, Math.min(mm.h - hh, cam.cy));
+  }
+  function resetView(animate) {
+    fitS = fitScale();
+    var t = { cx: m().w / 2, cy: m().h / 2, s: fitS };
+    selPin = -1; hideCard();
+    if (animate) glideTo(t, 900); else { cam = t; vel.x = vel.y = 0; }
+  }
+
+  // ---------- image sources ----------
+  var imgCache = {}; // standalone images
+  var tileCache = {}; // key -> {img, ok, err}
+  var radarImgs = {};
+  function loadImg(src, cb) {
+    var im = new Image();
+    im.onload = function () { cb(im, true); };
+    im.onerror = function () { cb(im, false); };
+    im.src = src;
+    return im;
+  }
+  function standaloneImage(i, cb) {
+    if (imgCache[i]) { if (imgCache[i].ok) cb(imgCache[i].img); return; }
+    imgCache[i] = { ok: false, img: null, waiting: [cb] };
+    loadImg(M[i].embed, function (im, ok) {
+      var e = imgCache[i]; e.ok = ok; e.img = im;
+      var w = e.waiting; e.waiting = [];
+      if (ok) for (var k = 0; k < w.length; k++) w[k](im);
+    });
+  }
+  function tile(slug, z, x, y) {
+    var key = slug + '/' + z + '/' + x + '_' + y;
+    var t = tileCache[key];
+    if (t) return t;
+    t = { ok: false, img: null };
+    tileCache[key] = t;
+    t.img = loadImg('tiles/' + key + '.webp', function (im, ok) { t.ok = ok; });
+    return t;
+  }
+
+  function draw() {
+    var mm = m();
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.fillStyle = isHC() ? '#000000' : paper ? '#efe1c8' : '#07060d';
+    ctx.fillRect(0, 0, VW, VH);
+    var ox = VW / 2 - cam.cx * cam.s, oy = VH / 2 - cam.cy * cam.s;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    if (STANDALONE) {
+      var idx = cur;
+      standaloneImage(idx, function () {});
+      var e = imgCache[idx];
+      if (e && e.ok) ctx.drawImage(e.img, ox, oy, mm.w * cam.s, mm.h * cam.s);
+    } else {
+      drawTiles(mm, ox, oy);
+    }
+    if (scaleOn) drawScaleBoxes(ox, oy);
+    placePins(ox, oy);
+    updateRadar();
+    updateReadout();
+  }
+
+  function drawTiles(mm, ox, oy) {
+    var L = mm.levels, T = 512;
+    // pick level: level pixel density relative to native
+    var z = L - 1;
+    var need = cam.s * DPR;
+    for (var k = L - 1; k >= 0; k--) {
+      var f = mm.lw[k] / mm.w; // level px per native px
+      if (f >= need) z = k; // lower levels that are still dense enough
+    }
+    // always paint lowest level first as a base so nothing is blank
+    paintLevel(mm, 0, ox, oy, true);
+    if (z !== 0) paintLevel(mm, z, ox, oy, false);
+  }
+  function paintLevel(mm, z, ox, oy, base) {
+    var T = 512;
+    var f = mm.lw[z] / mm.w;
+    var lw = mm.lw[z], lh = mm.lh[z];
+    var nx = Math.ceil(lw / T), ny = Math.ceil(lh / T);
+    // visible native rect
+    var vx0 = (0 - ox) / cam.s, vy0 = (0 - oy) / cam.s, vx1 = (VW - ox) / cam.s, vy1 = (VH - oy) / cam.s;
+    var tx0 = Math.max(0, Math.floor(vx0 * f / T)), ty0 = Math.max(0, Math.floor(vy0 * f / T));
+    var tx1 = Math.min(nx - 1, Math.floor(vx1 * f / T)), ty1 = Math.min(ny - 1, Math.floor(vy1 * f / T));
+    for (var y = ty0; y <= ty1; y++) {
+      for (var x = tx0; x <= tx1; x++) {
+        var t = tile(mm.slug, z, x, y);
+        var tw = Math.min(T, lw - x * T), th = Math.min(T, lh - y * T);
+        var dx = ox + (x * T / f) * cam.s, dy = oy + (y * T / f) * cam.s;
+        var dw = (tw / f) * cam.s, dh = (th / f) * cam.s;
+        if (t.ok) {
+          ctx.drawImage(t.img, dx, dy, dw + 0.5, dh + 0.5);
+        } else if (!base) {
+          // fall back to a coarser loaded level
+          drawFallback(mm, z, x, y, dx, dy, dw, dh);
+        }
+      }
+    }
+  }
+  function drawFallback(mm, z, x, y, dx, dy, dw, dh) {
+    var T = 512;
+    for (var zz = z - 1; zz >= 0; zz--) {
+      var r = Math.pow(2, z - zz);
+      var ax = Math.floor(x / r), ay = Math.floor(y / r);
+      var t = tileCache[mm.slug + '/' + zz + '/' + ax + '_' + ay];
+      if (t && t.ok) {
+        var lw = mm.lw[zz], lh = mm.lh[zz];
+        var atw = Math.min(T, lw - ax * T), ath = Math.min(T, lh - ay * T);
+        var sx = (x / r - ax) * T, sy = (y / r - ay) * T;
+        var sw = T / r, sh = T / r;
+        if (sx + sw > atw) sw = atw - sx;
+        if (sy + sh > ath) sh = ath - sy;
+        if (sw > 0 && sh > 0) ctx.drawImage(t.img, sx, sy, sw, sh, dx, dy, dw + 0.5, dh + 0.5);
+        return;
+      }
+    }
+  }
+
+  // ---------- scale overlay ----------
+  // Roman WFI effective area 0.281 sq deg. Mosaic field counts from NASA (MW 28, Orion 8, Fornax A "a single frame").
+  function romanFieldNativePx(mm) {
+    if (!mm.fields) return 0;
+    return Math.sqrt(mm.w * mm.h / mm.fields);
+  }
+  function drawScaleBoxes(ox, oy) {
+    var mm = m();
+    var side = romanFieldNativePx(mm);
+    if (!side) return;
+    var area = side * side;
+    var bhN = side, bwN = side;
+    if (bhN > mm.h * 0.96) { bhN = mm.h * 0.96; bwN = area / bhN; }
+    if (bwN > mm.w * 0.98) { bwN = mm.w * 0.98; bhN = area / bwN; }
+    var bw = bwN * cam.s, bh = bhN * cam.s;
+    // If the box is huge on screen, still draw it
+    var x = VW / 2 - bw / 2, y = VH / 2 - bh / 2;
+    ctx.save();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = 'rgba(255, 206, 120, 0.95)';
+    ctx.fillStyle = 'rgba(255, 200, 110, 0.07)';
+    ctx.fillRect(x, y, bw, bh);
+    ctx.strokeRect(x, y, bw, bh);
+    // Hubble box: 1/100 area => 1/10 side, in the corner of the Roman box
+    var hs = Math.sqrt(bw * bh) / 10;
+    var hx = x + bw * 0.05, hy = y + bh - hs - bh * 0.05;
+    ctx.strokeStyle = 'rgba(150, 205, 255, 0.98)';
+    ctx.fillStyle = 'rgba(120, 190, 255, 0.22)';
+    ctx.lineWidth = 2;
+    ctx.fillRect(hx, hy, hs, hs);
+    ctx.strokeRect(hx, hy, hs, hs);
+    ctx.font = '13px "Trebuchet MS", sans-serif';
+    ctx.fillStyle = 'rgba(255, 220, 160, 0.98)';
+    ctx.fillText(lang === 'es' ? 'Una vista de Roman' : 'One Roman view', x + 8, y + 20);
+    if (hs > 26) {
+      ctx.fillStyle = 'rgba(190, 225, 255, 1)';
+      ctx.fillText('Hubble', hx + 4, hy - 5);
+    } else {
+      ctx.fillStyle = 'rgba(190, 225, 255, 1)';
+      ctx.fillText('Hubble', hx + hs + 5, hy + hs - 2);
+    }
+    ctx.restore();
+  }
+  function drawScaleLegend() {
+    var c = $('scaleC'), g = c.getContext('2d');
+    var W = c.width, H = c.height;
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = isHC() ? '#000000' : paper ? '#f6ecda' : '#0b0914';
+    g.fillRect(0, 0, W, H);
+    var side = 104, x = 12, y = 14;
+    g.strokeStyle = '#ffce78'; g.lineWidth = 2;
+    g.fillStyle = 'rgba(255, 200, 110, 0.10)';
+    g.fillRect(x, y, side, side); g.strokeRect(x, y, side, side);
+    var hs = side / 10;
+    g.strokeStyle = '#96cdff'; g.fillStyle = 'rgba(120, 190, 255, 0.35)';
+    g.fillRect(x + 7, y + side - hs - 7, hs, hs); g.strokeRect(x + 7, y + side - hs - 7, hs, hs);
+    g.fillStyle = isHC() ? '#ffe46b' : paper ? '#5a3a10' : '#ffe0aa';
+    g.font = '12px "Trebuchet MS", sans-serif';
+    g.fillText('Roman', x + side + 10, y + 16);
+    g.fillStyle = isHC() ? '#ffffff' : paper ? '#1d4f80' : '#b9dcff';
+    g.fillText('Hubble', x + side + 10, y + 36);
+    g.fillStyle = isHC() ? '#ffe46b' : paper ? '#5a3a10' : '#ffe0aa';
+    g.font = '11px "Trebuchet MS", sans-serif';
+    g.fillText(lang === 'es' ? '\u2248 100\u00d7 \u00e1rea' : '\u2248 100\u00d7 area', x + side + 10, y + 56);
+    // proportion bar: 1/10 of Roman side
+    var bx = x + side + 10, by = y + 80;
+    g.strokeStyle = '#96cdff'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + hs, by); g.moveTo(bx, by - 4); g.lineTo(bx, by + 4); g.moveTo(bx + hs, by - 4); g.lineTo(bx + hs, by + 4); g.stroke();
+    g.fillStyle = isHC() ? '#ffffff' : paper ? '#1d4f80' : '#b9dcff';
+    g.fillText(lang === 'es' ? '1/10 del lado' : '1/10 of side', bx, by + 18);
+  }
+
+  // ---------- pins ----------
+  var pinEls = [];
+  function buildPins() {
+    var host = $('pins');
+    host.innerHTML = '';
+    pinEls = [];
+    var spots = m().spots;
+    for (var i = 0; i < spots.length; i++) {
+      (function (i) {
+        var b = document.createElement('button');
+        b.className = 'pin';
+        b.title = spots[i][lang].t;
+        b.innerHTML = '<span class="lamp"><b></b><i></i><u></u></span><span class="name"></span>';
+        b.onclick = function (ev) { ev.stopPropagation(); visitSpot(i); };
+        host.appendChild(b);
+        pinEls.push(b);
+      })(i);
+    }
+    labelPins();
+  }
+  function labelPins() {
+    var spots = m().spots;
+    for (var i = 0; i < pinEls.length; i++) {
+      pinEls[i].getElementsByClassName('name')[0].textContent = spots[i][lang].t;
+      pinEls[i].title = spots[i][lang].t;
+      pinEls[i].className = 'pin' + (i === selPin ? ' sel' : '');
+    }
+  }
+  function placePins(ox, oy) {
+    var mm = m();
+    var zb = $('zoombox'), zr = zb.getBoundingClientRect();
+    var phoneZoomedOut = (VW < 640 && cam.s <= fitS * 1.35);
+    var order = [];
+    for (var i = 0; i < pinEls.length; i++) { if (i === selPin) order.unshift(i); else order.push(i); }
+    var placed = [];
+    for (var k = 0; k < order.length; k++) {
+      var idx = order[k];
+      var sp = mm.spots[idx];
+      var x = ox + sp.x * mm.w * cam.s, y = oy + sp.y * mm.h * cam.s;
+      var el = pinEls[idx];
+      if (!pinsOn || x < -80 || x > VW + 80 || y < -40 || y > VH + 60) { el.style.display = 'none'; continue; }
+      el.style.display = 'flex';
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      var nm = el.getElementsByClassName('name')[0];
+      if (phoneZoomedOut && idx !== selPin) {
+        nm.style.display = 'none';
+        continue;
+      }
+      nm.style.display = '';
+      nm.style.position = 'relative'; nm.style.left = '0px';
+      var nw = nm.offsetWidth || 80, nh = nm.offsetHeight || 22;
+      var shift = 0;
+      if (x - nw / 2 < 6) shift = 6 - (x - nw / 2);
+      if (x + nw / 2 > VW - 6) shift = (VW - 6) - (x + nw / 2);
+      var labTop = y + 2, labBot = y + 2 + nh;
+      if (labBot > zr.top - 4 && labTop < zr.bottom + 4 && x + nw / 2 + shift > zr.left - 6) {
+        shift = (zr.left - 8) - (x + nw / 2);
+        if (x - nw / 2 + shift < 6) shift = 6 - (x - nw / 2);
+      }
+      var rx0 = x - nw / 2 + shift - 3, rx1 = x + nw / 2 + shift + 3;
+      var ry0 = labTop - 2, ry1 = labBot + 2;
+      var hit = false;
+      for (var j = 0; j < placed.length; j++) {
+        var r = placed[j];
+        if (rx0 < r.x1 && rx1 > r.x0 && ry0 < r.y1 && ry1 > r.y0) { hit = true; break; }
+      }
+      if (hit && idx !== selPin) {
+        nm.style.display = 'none';
+      } else {
+        nm.style.left = shift + 'px';
+        placed.push({ x0: rx0, x1: rx1, y0: ry0, y1: ry1 });
+      }
+    }
+  }
+  function visitSpot(i) {
+    var mm = m(), sp = mm.spots[i];
+    selPin = i;
+    var target = Math.max(fitS * sp.zoom, Math.min(sp.native || 0.9, maxS));
+    if (sp.native) target = sp.native;
+    glideTo({ cx: sp.x * mm.w, cy: sp.y * mm.h, s: target }, 1800);
+    showCard(i);
+    labelPins();
+    chime();
+  }
+  function showCard(i) {
+    var sp = m().spots[i];
+    $('cardT').textContent = sp[lang].t;
+    $('cardK').textContent = sp[lang].k;
+    $('cardG').textContent = sp[lang].g;
+    $('card').className = 'panel show';
+    layoutUI();
+  }
+  function hideCard() { $('card').className = 'panel'; }
+
+  // ---------- animation ----------
+  function glideTo(t, ms) {
+    vel.x = vel.y = 0;
+    anim = { from: { cx: cam.cx, cy: cam.cy, ls: Math.log(cam.s) }, to: { cx: t.cx, cy: t.cy, ls: Math.log(t.s) }, start: now(), ms: ms };
+  }
+  function now() { return window.performance && performance.now ? performance.now() : new Date().getTime(); }
+  function ease(p) { return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; }
+  function tick() {
+    if (anim) {
+      var p = Math.min(1, (now() - anim.start) / anim.ms), e = ease(p);
+      cam.cx = anim.from.cx + (anim.to.cx - anim.from.cx) * e;
+      cam.cy = anim.from.cy + (anim.to.cy - anim.from.cy) * e;
+      cam.s = Math.exp(anim.from.ls + (anim.to.ls - anim.from.ls) * e);
+      if (p >= 1) anim = null;
+      clampCam();
+    } else if (vel.x || vel.y) {
+      cam.cx -= vel.x / cam.s; cam.cy -= vel.y / cam.s;
+      vel.x *= 0.92; vel.y *= 0.92;
+      if (Math.abs(vel.x) < 0.05) vel.x = 0;
+      if (Math.abs(vel.y) < 0.05) vel.y = 0;
+      clampCam();
+    }
+    if (zoomAnim) {
+      var q = Math.min(1, (now() - zoomAnim.start) / zoomAnim.ms), eq = ease(q);
+      var s = Math.exp(zoomAnim.ls0 + (zoomAnim.ls1 - zoomAnim.ls0) * eq);
+      zoomAround(zoomAnim.px, zoomAnim.py, s / cam.s);
+      if (q >= 1) zoomAnim = null;
+    }
+    draw();
+    window.requestAnimationFrame(tick);
+  }
+  var zoomAnim = null;
+  function zoomAround(px, py, factor) {
+    var ix = cam.cx + (px - VW / 2) / cam.s, iy = cam.cy + (py - VH / 2) / cam.s;
+    var ns = Math.max(minS, Math.min(maxS, cam.s * factor));
+    cam.s = ns;
+    cam.cx = ix - (px - VW / 2) / cam.s;
+    cam.cy = iy - (py - VH / 2) / cam.s;
+    clampCam();
+  }
+  function smoothZoom(factor) {
+    anim = null;
+    var base = zoomAnim ? Math.exp(zoomAnim.ls1) : cam.s;
+    zoomAnim = { ls0: Math.log(cam.s), ls1: Math.log(Math.max(minS, Math.min(maxS, base * factor))), px: VW / 2, py: VH / 2, start: now(), ms: 320 };
+  }
+
+  // ---------- input ----------
+  var pointers = {}, pcount = 0, lastDrag = null, pinchD = 0, moved = 0, lastTap = 0;
+  function ppos(e) { var r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  stage.addEventListener('pointerdown', function (e) {
+    stage.setPointerCapture && stage.setPointerCapture(e.pointerId);
+    pointers[e.pointerId] = ppos(e); pcount++;
+    anim = null; zoomAnim = null; vel.x = vel.y = 0; moved = 0;
+    stage.className = 'drag';
+    if (pcount === 2) { var a = twoPts(); pinchD = dist(a[0], a[1]); }
+    lastDrag = now();
+  });
+  function twoPts() { var a = []; for (var k in pointers) if (pointers.hasOwnProperty(k)) a.push(pointers[k]); return a; }
+  function dist(a, b) { return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)); }
+  stage.addEventListener('pointermove', function (e) {
+    if (!pointers[e.pointerId]) return;
+    var p = ppos(e), o = pointers[e.pointerId];
+    if (pcount === 1) {
+      var dx = p.x - o.x, dy = p.y - o.y;
+      moved += Math.abs(dx) + Math.abs(dy);
+      cam.cx -= dx / cam.s; cam.cy -= dy / cam.s;
+      var t = now(), dt = Math.max(1, t - lastDrag);
+      vel.x = 0.7 * dx * (16 / dt) + 0.3 * vel.x; vel.y = 0.7 * dy * (16 / dt) + 0.3 * vel.y;
+      lastDrag = t;
+      clampCam();
+    }
+    pointers[e.pointerId] = p;
+    if (pcount === 2) {
+      var a = twoPts(), d = dist(a[0], a[1]);
+      if (pinchD > 0 && d > 0) {
+        zoomAround((a[0].x + a[1].x) / 2, (a[0].y + a[1].y) / 2, d / pinchD);
+      }
+      pinchD = d; moved += 10;
+    }
+  });
+  function up(e) {
+    if (!pointers[e.pointerId]) return;
+    delete pointers[e.pointerId]; pcount--;
+    if (pcount <= 0) {
+      pcount = 0; stage.className = '';
+      if (now() - lastDrag > 80) { vel.x = vel.y = 0; }
+      if (moved < 6) {
+        var t = now();
+        if (t - lastTap < 320) { var p = ppos(e); anim = null; zoomAnim = { ls0: Math.log(cam.s), ls1: Math.log(Math.min(maxS, cam.s * 2)), px: p.x, py: p.y, start: now(), ms: 380 }; }
+        lastTap = t;
+      }
+    }
+    pinchD = 0;
+  }
+  stage.addEventListener('pointerup', up);
+  stage.addEventListener('pointercancel', up);
+  stage.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    anim = null;
+    var p = ppos(e);
+    var dy = e.deltaY;
+    if (e.deltaMode === 1) dy *= 16;
+    var f = Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0018));
+    zoomAround(p.x, p.y, f);
+  }, { passive: false });
+
+  // ---------- radar ----------
+  var radarBase = null;
+  function drawRadarBase() {
+    var c = $('radarC'), mm = m();
+    var maxW = VW < 700 ? 104 : 150;
+    var s = Math.min(maxW / mm.w, (maxW * 0.8) / mm.h);
+    c.width = Math.max(40, Math.round(mm.w * s)); c.height = Math.max(30, Math.round(mm.h * s));
+    var src = mm.thumb;
+    if (radarImgs[cur] && radarImgs[cur].ok) { paintRadarBase(radarImgs[cur].img); }
+    else if (!radarImgs[cur]) {
+      radarImgs[cur] = { ok: false, img: null };
+      loadImg(src, function (im, ok) { radarImgs[cur].ok = ok; radarImgs[cur].img = im; });
+    }
+  }
+  function paintRadarBase(im) {
+    var c = $('radarC'), g = c.getContext('2d');
+    g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(im, 0, 0, c.width, c.height);
+  }
+  function updateRadar() {
+    var c = $('radarC'), g = c.getContext('2d'), mm = m();
+    var r = radarImgs[cur];
+    if (r && r.ok) paintRadarBase(r.img);
+    var sx = c.width / mm.w, sy = c.height / mm.h;
+    var x0 = (cam.cx - VW / 2 / cam.s) * sx, y0 = (cam.cy - VH / 2 / cam.s) * sy;
+    var w = VW / cam.s * sx, h = VH / cam.s * sy;
+    x0 = Math.max(0, x0); y0 = Math.max(0, y0);
+    w = Math.min(c.width - x0, w); h = Math.min(c.height - y0, h);
+    g.strokeStyle = '#ffd27a'; g.lineWidth = 2;
+    g.strokeRect(x0 + 1, y0 + 1, Math.max(3, w - 2), Math.max(3, h - 2));
+  }
+  function updateReadout() {
+    var v = cam.s;
+    $('zVal').textContent = (v < 1 ? v.toFixed(2) : v.toFixed(1)) + '\u00d7';
+  }
+
+  // ---------- sound ----------
+  var actx = null;
+  function chime() {
+    if (!soundOn) return;
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      var t = actx.currentTime;
+      var notes = [523.25, 659.25, 783.99];
+      for (var i = 0; i < notes.length; i++) {
+        var o = actx.createOscillator(), g = actx.createGain();
+        o.type = 'sine'; o.frequency.value = notes[i];
+        var st = t + i * 0.16;
+        g.gain.setValueAtTime(0.0001, st);
+        g.gain.exponentialRampToValueAtTime(0.045, st + 0.06);
+        g.gain.exponentialRampToValueAtTime(0.0001, st + 1.6);
+        o.connect(g); g.connect(actx.destination);
+        o.start(st); o.stop(st + 1.7);
+      }
+    } catch (err) {}
+  }
+
+  // ---------- UI ----------
+  function buildStrip() {
+    var host = $('strip'); host.innerHTML = '';
+    for (var i = 0; i < M.length; i++) {
+      (function (i) {
+        var b = document.createElement('button');
+        b.className = 'thumb' + (i === cur ? ' sel' : '');
+        b.title = M[i][lang].title;
+        var im = document.createElement('img'); im.src = M[i].thumb; im.alt = M[i][lang].title;
+        var s = document.createElement('span'); s.textContent = M[i][lang].short;
+        b.appendChild(im); b.appendChild(s);
+        b.onclick = function () { selectMosaic(i); };
+        host.appendChild(b);
+      })(i);
+    }
+  }
+  function selectMosaic(i) {
+    cur = i; selPin = -1; hideCard();
+    buildPins(); buildStrip();
+    fitS = fitScale(); minS = fitS;
+    cam = { cx: m().w / 2, cy: m().h / 2, s: fitS };
+    anim = null; zoomAnim = null; vel.x = vel.y = 0;
+    drawRadarBase();
+    applyText();
+    if (STANDALONE) standaloneImage(cur, function () {});
+  }
+  function applyText() {
+    var s = STR[lang];
+    document.documentElement.lang = lang;
+    $('tTitle').textContent = s.title;
+    $('lBack').textContent = s.back;
+    $('bBack').title = lang === 'es' ? 'Volver a Patrones' : 'Back to Patterns';
+    $('tSub').textContent = m()[lang].title + ' \u00b7 ' + s.sub;
+    $('lPins').textContent = s.pins; $('lScale').textContent = s.scale;
+    $('lTheme').textContent = paper ? s.night : s.paper;
+    $('lLang').textContent = s.lang; $('lLangIco').textContent = lang === 'en' ? 'ES' : 'EN';
+    $('lSound').textContent = soundOn ? s.soundOn : s.soundOff;
+    $('lInfo').textContent = s.info;
+    $('lIn').textContent = s.zin; $('lOut').textContent = s.zout; $('lReset').textContent = s.reset;
+    $('lZoom').textContent = s.zoom; $('lRadar').textContent = s.radar;
+    $('lClose').textContent = s.close; $('lClose2').textContent = s.close;
+    $('sTitle').textContent = s.sTitle; $('sRoman').textContent = s.sRoman; $('sHubble').textContent = s.sHubble; $('sTvs').textContent = s.sTvs;
+    var mm = m();
+    if (mm.fields === 1) $('sNote').textContent = s.sNoteOne;
+    else if (mm.fields) $('sNote').textContent = mm.fieldsApprox ? (lang === 'es' ? 'Los cuadros están dibujados a proporción real. El cuadro de Roman muestra el tamaño aproximado de una vista de Roman en este mosaico.' : 'Boxes are drawn to true proportions. The Roman box shows the approximate size of one Roman view within this mosaic.') : s.sNote + mm.fields + (mm.fields === 1 ? s.sNoteEndOne : s.sNoteEnd);
+    else $('sNote').textContent = lang === 'es' ? 'El cuadro de Roman muestra el tama\u00f1o aproximado de una vista de Roman en este mosaico.' : 'The Roman box shows the approximate size of one Roman view within this mosaic.';
+    $('dTitle').textContent = s.dTitle;
+    var h = '<p>' + s.dIntro + '</p><p>' + s.dHow + '</p><ul>';
+    for (var i = 0; i < M.length; i++) h += '<li><b>' + M[i][lang].title + '</b> (' + M[i].w + '\u00d7' + M[i].h + ' px): ' + (lang === 'es' && M[i].factEs ? M[i].factEs : M[i].fact) + '<br><i>' + (lang === 'es' && M[i].creditEs ? M[i].creditEs : M[i].credit) + '</i></li>';
+    h += '</ul><p>' + s.dScale + '</p>';
+    $('dBody').innerHTML = h;
+    labelPins();
+    if (selPin >= 0) showCard(selPin);
+    drawScaleLegend();
+    var th = $('strip').getElementsByClassName('thumb');
+    for (var k = 0; k < th.length; k++) { th[k].title = M[k][lang].title; th[k].getElementsByTagName('span')[0].textContent = M[k][lang].short; }
+  }
+  function top0() { return $('top').offsetHeight + 10; }
+  function layoutUI() {
+    var strip = $('strip'), sh = strip.offsetHeight;
+    var t0 = top0();
+    var radar = $('radar');
+    radar.style.top = (t0 + 10) + 'px';
+    var readout = $('readout');
+    var zb = $('zoombox');
+    zb.style.top = '';
+    zb.style.transform = '';
+    var zr = zb.getBoundingClientRect();
+    var rh = readout.offsetHeight || 46;
+    var rTop = Math.round(zr.top - rh - 10);
+    if (rTop < t0 + 8) {
+      rTop = t0 + 8;
+      zb.style.top = (rTop + rh + 8) + 'px';
+      zb.style.transform = 'none';
+    }
+    readout.style.top = rTop + 'px';
+    var card = $('card');
+    card.style.bottom = (sh + 16) + 'px';
+    var sc = $('scale');
+    var scTop;
+    if (VH <= 600 && VW >= 640) {
+      scTop = t0 + 10;
+      sc.style.left = (radar.offsetLeft + radar.offsetWidth + 10) + 'px';
+    } else {
+      scTop = t0 + radar.offsetHeight + 18;
+      sc.style.left = (VW < 700 ? '8px' : '10px');
+    }
+    sc.style.top = scTop + 'px';
+    sc.style.maxHeight = Math.max(120, VH - scTop - sh - 16) + 'px';
+    var top = $('top');
+    var dr = $('drawer'), dTop = top.offsetHeight + 16;
+    dr.style.top = dTop + 'px';
+    dr.style.maxHeight = Math.max(120, VH - dTop - sh - 12) + 'px';
+  }
+
+  $('bBack').onclick = function () {
+    window.location.href = '../index.html' + (fromPatterns ? '?from=patterns' + (lang === 'es' ? '&lang=es' : '') : (lang === 'es' ? '?lang=es' : ''));
+  };
+  $('bIn').onclick = function () { smoothZoom(1.6); };
+  $('bOut').onclick = function () { smoothZoom(1 / 1.6); };
+  $('bReset').onclick = function () { resetView(true); };
+  $('bPins').onclick = function () { pinsOn = !pinsOn; this.className = 'btn' + (pinsOn ? ' on' : ''); if (!pinsOn) { hideCard(); selPin = -1; } };
+  $('bScale').onclick = function () { scaleOn = !scaleOn; this.className = 'btn' + (scaleOn ? ' on' : ''); $('scale').className = 'panel' + (scaleOn ? ' show' : ''); layoutUI(); };
+  $('bTheme').onclick = function () { paper = isHC() ? true : !paper; document.body.className = paper ? 'paper' : ''; applyText(); };
+  $('bLang').onclick = function () { lang = lang === 'en' ? 'es' : 'en'; applyText(); layoutUI(); };
+  $('bSound').onclick = function () { soundOn = !soundOn; this.className = 'btn' + (soundOn ? ' on' : ''); applyText(); if (soundOn) chime(); };
+  $('bInfo').onclick = function () { var d = $('drawer'); d.className = 'panel' + (d.className.indexOf('show') >= 0 ? '' : ' show'); layoutUI(); d.scrollTop = 0; };
+  $('bDrawerClose').onclick = function () { $('drawer').className = 'panel'; };
+  $('bCardClose').onclick = function () { hideCard(); selPin = -1; labelPins(); };
+  window.addEventListener('resize', resize);
+  window.addEventListener('keydown', function (e) {
+    if (e.key === '+' || e.key === '=') smoothZoom(1.6);
+    else if (e.key === '-') smoothZoom(1 / 1.6);
+    else if (e.key === '0') resetView(true);
+    else if (e.key === 'Escape') { hideCard(); $('drawer').className = 'panel'; }
+  });
+
+  // expose for testing
+  window.SZ = { cam: function () { return { cx: cam.cx, cy: cam.cy, s: cam.s, fit: fitS }; }, select: selectMosaic, visit: visitSpot, current: function () { return cur; } };
+
+  buildStrip(); buildPins();
+  resize();
+  resetView(false);
+  applyText();
+  layoutUI();
+  window.requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

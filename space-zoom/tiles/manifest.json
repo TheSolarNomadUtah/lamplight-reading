@@ -1,0 +1,237 @@
+{
+ "01-milky-way-core": {
+  "width": 3617,
+  "height": 4000,
+  "tileSize": 512,
+  "levels": 4,
+  "maxZ": 3,
+  "quality": 80,
+  "levelSizes": [
+   {
+    "z": 0,
+    "w": 452,
+    "h": 500,
+    "tiles": 1,
+    "bytes": 42370
+   },
+   {
+    "z": 1,
+    "w": 904,
+    "h": 1000,
+    "tiles": 4,
+    "bytes": 233376
+   },
+   {
+    "z": 2,
+    "w": 1808,
+    "h": 2000,
+    "tiles": 16,
+    "bytes": 1300202
+   },
+   {
+    "z": 3,
+    "w": 3617,
+    "h": 4000,
+    "tiles": 64,
+    "bytes": 6368612
+   }
+  ],
+  "bytes": 7944560
+ },
+ "02-carina-nebula-complex": {
+  "width": 2855,
+  "height": 1776,
+  "tileSize": 512,
+  "levels": 4,
+  "maxZ": 3,
+  "quality": 80,
+  "levelSizes": [
+   {
+    "z": 0,
+    "w": 357,
+    "h": 222,
+    "tiles": 1,
+    "bytes": 16714
+   },
+   {
+    "z": 1,
+    "w": 714,
+    "h": 444,
+    "tiles": 2,
+    "bytes": 70356
+   },
+   {
+    "z": 2,
+    "w": 1428,
+    "h": 888,
+    "tiles": 6,
+    "bytes": 294132
+   },
+   {
+    "z": 3,
+    "w": 2855,
+    "h": 1776,
+    "tiles": 24,
+    "bytes": 1213656
+   }
+  ],
+  "bytes": 1594858
+ },
+ "03-orion-nebula": {
+  "width": 3348,
+  "height": 3500,
+  "tileSize": 512,
+  "levels": 4,
+  "maxZ": 3,
+  "quality": 80,
+  "levelSizes": [
+   {
+    "z": 0,
+    "w": 418,
+    "h": 438,
+    "tiles": 1,
+    "bytes": 16128
+   },
+   {
+    "z": 1,
+    "w": 837,
+    "h": 875,
+    "tiles": 4,
+    "bytes": 57336
+   },
+   {
+    "z": 2,
+    "w": 1674,
+    "h": 1750,
+    "tiles": 16,
+    "bytes": 200588
+   },
+   {
+    "z": 3,
+    "w": 3348,
+    "h": 3500,
+    "tiles": 49,
+    "bytes": 698848
+   }
+  ],
+  "bytes": 972900
+ },
+ "04-large-magellanic-cloud": {
+  "width": 3000,
+  "height": 1792,
+  "tileSize": 512,
+  "levels": 4,
+  "maxZ": 3,
+  "quality": 80,
+  "levelSizes": [
+   {
+    "z": 0,
+    "w": 375,
+    "h": 224,
+    "tiles": 1,
+    "bytes": 13094
+   },
+   {
+    "z": 1,
+    "w": 750,
+    "h": 448,
+    "tiles": 2,
+    "bytes": 75126
+   },
+   {
+    "z": 2,
+    "w": 1500,
+    "h": 896,
+    "tiles": 6,
+    "bytes": 402638
+   },
+   {
+    "z": 3,
+    "w": 3000,
+    "h": 1792,
+    "tiles": 24,
+    "bytes": 1998544
+   }
+  ],
+  "bytes": 2489402
+ },
+ "05-fornax-a": {
+  "width": 3780,
+  "height": 2497,
+  "tileSize": 512,
+  "levels": 4,
+  "maxZ": 3,
+  "quality": 80,
+  "levelSizes": [
+   {
+    "z": 0,
+    "w": 472,
+    "h": 312,
+    "tiles": 1,
+    "bytes": 13102
+   },
+   {
+    "z": 1,
+    "w": 945,
+    "h": 624,
+    "tiles": 4,
+    "bytes": 58238
+   },
+   {
+    "z": 2,
+    "w": 1890,
+    "h": 1248,
+    "tiles": 12,
+    "bytes": 263418
+   },
+   {
+    "z": 3,
+    "w": 3780,
+    "h": 2497,
+    "tiles": 40,
+    "bytes": 1283654
+   }
+  ],
+  "bytes": 1618412
+ },
+ "06-abell-3128": {
+  "width": 3875,
+  "height": 2625,
+  "tileSize": 512,
+  "levels": 4,
+  "maxZ": 3,
+  "quality": 80,
+  "levelSizes": [
+   {
+    "z": 0,
+    "w": 484,
+    "h": 328,
+    "tiles": 1,
+    "bytes": 20648
+   },
+   {
+    "z": 1,
+    "w": 969,
+    "h": 656,
+    "tiles": 4,
+    "bytes": 80920
+   },
+   {
+    "z": 2,
+    "w": 1938,
+    "h": 1312,
+    "tiles": 12,
+    "bytes": 301490
+   },
+   {
+    "z": 3,
+    "w": 3875,
+    "h": 2625,
+    "tiles": 48,
+    "bytes": 1052290
+   }
+  ],
+  "bytes": 1455348
+ },
+ "_total_bytes": 16075480
+}
